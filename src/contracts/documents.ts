@@ -1,11 +1,17 @@
 /**
- * Document templates, record shapes, repeatable table rows, and field-level pinning contracts.
- * Mirrors docs/canon/template-schema.json and docs/canon/case-documents.json.
- * Status: DRAFT — awaiting Head Agent and Codex review.
+ * Normalized document templates, canonical JSON input types, repeatable rows,
+ * and player-facing DocumentView projections for native HTML/CSS rendering.
+ * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
  */
 
-import type { DocumentSealId } from './assets';
-import type { ContextualQuestionId, DocumentFieldId, DocumentRecordId, SubjectId } from './ids';
+import type { DocumentPortraitSlot, DocumentSealId } from './assets';
+import type {
+  DocumentFieldId,
+  DocumentRecordId,
+  DocumentRowId,
+  EvidenceId,
+  SubjectId,
+} from './ids';
 
 export const DOCUMENT_TEMPLATE_IDS = [
   'hra',
@@ -42,7 +48,7 @@ export type DocumentTemplateKind =
 export interface DocumentFieldSchema {
   readonly fieldId: DocumentFieldId;
   readonly label: string;
-  readonly fullWidth?: boolean;
+  readonly fullWidth: boolean;
 }
 
 export interface DocumentTableColumnSchema {
@@ -51,59 +57,93 @@ export interface DocumentTableColumnSchema {
   readonly widthPercent: number;
 }
 
-export interface DocumentTemplateSchema {
+/**
+ * Normalized public template descriptor for all 17 templates,
+ * including observations report columns and portrait/seal metadata.
+ */
+export interface NormalizedDocumentTemplateSchema {
   readonly templateId: DocumentTemplateId;
   readonly title: string;
   readonly kind: DocumentTemplateKind;
-  readonly seal?: DocumentSealId;
-  readonly agency?: string;
-  readonly tagline?: string;
-  readonly subtitle?: string;
-  readonly issuerLabel?: string;
-  readonly classification?: string;
-  readonly priorVerdict?: boolean;
-  readonly fields?: readonly DocumentFieldSchema[];
-  readonly sections?: readonly DocumentFieldSchema[];
-  readonly table?: readonly DocumentTableColumnSchema[];
+  readonly seal: DocumentSealId | null;
+  readonly agency: string | null;
+  readonly tagline: string | null;
+  readonly subtitle: string | null;
+  readonly issuerLabel: string | null;
+  readonly classification: string | null;
+  readonly hasPortraitSlot: boolean;
+  readonly hasPriorVerdictSlot: boolean;
+  readonly isVerdictTargetTemplate: boolean;
+  readonly fields: readonly DocumentFieldSchema[];
+  readonly sections: readonly DocumentFieldSchema[];
+  readonly tableColumns: readonly DocumentTableColumnSchema[];
 }
 
-export type DocumentFieldValues = Readonly<Record<DocumentFieldId, string>>;
-export type DocumentTableRow = Readonly<Record<string, string>>;
+export type CanonicalDocumentFieldValues = Readonly<Record<string, string | undefined>>;
+export type CanonicalDocumentRowValues = Readonly<Record<string, string | undefined>>;
 
 /**
- * Authored document record matching docs/canon/case-documents.json.
+ * Raw authored document record shape matching docs/canon/case-documents.json.
  */
 export interface CanonicalDocumentRecord {
   readonly id: DocumentRecordId;
   readonly type: DocumentTemplateId;
-  readonly fields: DocumentFieldValues;
-  readonly rows?: readonly DocumentTableRow[];
+  readonly fields: CanonicalDocumentFieldValues;
+  readonly rows?: readonly CanonicalDocumentRowValues[];
+}
+
+export type FieldPresenceStatus = 'present' | 'empty' | 'omitted';
+
+export interface DocumentFieldView {
+  readonly fieldId: DocumentFieldId;
+  readonly label: string;
+  readonly fullWidth: boolean;
+  readonly status: FieldPresenceStatus;
+  readonly value: string | null;
+  readonly evidenceId: EvidenceId | null;
+}
+
+export interface DocumentTableCellView {
+  readonly columnId: string;
+  readonly label: string;
+  readonly widthPercent: number;
+  readonly status: FieldPresenceStatus;
+  readonly value: string | null;
+  readonly evidenceId: EvidenceId | null;
+}
+
+export interface DocumentTableRowView {
+  readonly rowId: DocumentRowId;
+  readonly cells: readonly DocumentTableCellView[];
+}
+
+export interface DocumentIssuerView {
+  readonly label: string;
+  readonly status: FieldPresenceStatus;
+  readonly value: string | null;
+  readonly evidenceId: EvidenceId | null;
+}
+
+export interface PriorVerdictMarkView {
+  readonly label: string;
+  readonly value: string | null;
+  readonly evidenceId: EvidenceId | null;
 }
 
 /**
- * Contextual prompt surfaced under a specific document after a short reading delay.
- */
-export interface DocumentContextualPrompt {
-  readonly questionId: ContextualQuestionId;
-  readonly promptText: string;
-  readonly delayMs: number;
-  readonly isAnswered: boolean;
-  readonly inquiryCost: 0 | 1;
-  readonly allowsZeroBalance: boolean;
-}
-
-/**
- * Player-facing document projection.
- * HRA document is always index 0; all subject documents are available upfront.
+ * Player-facing normalized document projection.
+ * HRA document is always orderIndex 0 and isVerdictTarget: true.
  */
 export interface DocumentView {
   readonly recordId: DocumentRecordId;
   readonly subjectId: SubjectId;
-  readonly templateId: DocumentTemplateId;
-  readonly isVerdictTarget: boolean;
+  readonly schema: NormalizedDocumentTemplateSchema;
   readonly orderIndex: number;
-  readonly fields: DocumentFieldValues;
-  readonly rows?: readonly DocumentTableRow[];
-  readonly pinnableFieldIds: readonly DocumentFieldId[];
-  readonly contextualPrompts: readonly DocumentContextualPrompt[];
+  readonly isVerdictTarget: boolean;
+  readonly portraitSlot: DocumentPortraitSlot | null;
+  readonly issuer: DocumentIssuerView | null;
+  readonly priorVerdict: PriorVerdictMarkView | null;
+  readonly fields: readonly DocumentFieldView[];
+  readonly sections: readonly DocumentFieldView[];
+  readonly rows: readonly DocumentTableRowView[];
 }

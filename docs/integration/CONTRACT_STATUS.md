@@ -1,18 +1,19 @@
-# Interface lock — DRAFT (awaiting review)
+# Interface lock — REVISED DRAFT (awaiting final review)
 
-The shared TypeScript contract draft has been authored under `src/contracts/` and documented in `docs/integration/CONTRACTS.md`.
+The PH01-A02 contract revisions addressing all P0, P1, and P2 findings from `docs/handoffs/codex/PH01-C01.md` and the Head Agent's binding decisions have been applied under `src/contracts/` and documented in `docs/integration/CONTRACTS.md`.
 
-**Status:** `DRAFT — awaiting Head Agent and Codex review`
+**Status:** `REVISED DRAFT — awaiting final review`
 
-## Implemented contract modules
-- `src/contracts/ids.ts` — Stable case, subject, question, document, testimony, pair, and transition identifiers.
-- `src/contracts/assets.ts` — Stage coordinates (`1920x1080` / `1672x941`), character states, door states, desk objects, seals, audio cues, and transition acknowledgments.
-- `src/contracts/documents.ts` — All 17 `template-schema.json` document template types, repeatable `rows`, contextual prompts, and `DocumentView`.
-- `src/contracts/case.ts` — Internal `CaseAuthoringRecord` (separated from player-facing projections), dialogue sequences, inquiry cost semantics, `EvidenceRef`, confrontation rules, and journal entries.
-- `src/contracts/lifecycle.ts` — `GamePhase` lifecycle and strict `GameplayStateSnapshot` vs `PresentationLocalState` ownership boundary.
-- `src/contracts/commands.ts` — Typed `GameCommand` union, `CommandRejectionReason`, and `CommandResult`.
-- `src/contracts/selectors.ts` — Read-only `GameViewProjection` and `CommandDispatcher`.
-- `src/contracts/fixture.ts` — Typed consumer usage fixture.
-- `src/contracts/index.ts` — Single public export entry point.
+## Contract modules
+- `src/contracts/ids.ts` — Canonical IDs, reconciled 10-question `GENERIC_QUESTION_IDS`, `EvidenceId`, `DocumentRowId`, `UnorderedPairKey`, `SessionId`, `PlaybackInstanceId`, `TransitionId`, `AudioEventId`.
+- `src/contracts/assets.ts` — Stage coordinates (`1920x1080` / `1672x941`), subject-scoped `CharacterSpriteStateFor<S>`, local blink overlay policy, `KeyedAudioEvent`, `DocumentPortraitSlot`, `PresentationAckKind`.
+- `src/contracts/documents.ts` — Normalized schema (`NormalizedDocumentTemplateSchema`) for all 17 templates, `FieldPresenceStatus`, `issuer`, `priorVerdict`, persistent `rowId`, and cell-level `evidenceId`.
+- `src/contracts/case.ts` — Player-facing dialogue, `EvidenceLocation`, `PinnedEvidenceView`, `TestimonyEntry`, `JournalEntry`, single `QuestionOptionView`, and nullable `PostShiftReport`.
+- `src/contracts/authoring.ts` — Engine-only authoring contracts (excluded from `src/contracts/index.ts`).
+- `src/contracts/lifecycle.ts` — `GamePhase` (including `hidden_ending_dialogue`, `hidden_ending_finale`, `ending_credits`, `shift_complete`), `GameplayStateSnapshot`, and `PresentationLocalState`.
+- `src/contracts/commands.ts` — Typed `GameCommand` union with freshness tokens and `CommandResult`.
+- `src/contracts/selectors.ts` — `GameViewProjection`, `AvailableInteractionsProjection`, and `GameStoreAdapter`.
+- `src/contracts/fixture.ts` — Expanded typed consumer fixtures.
+- `src/contracts/index.ts` — Single presentation-facing export entry point.
 
-Until Head Agent and Codex approve and lock these contracts, do not begin PH02 engine or UI implementation against them.
+Do not begin PH02 implementation until Head Agent approves and locks this revision.

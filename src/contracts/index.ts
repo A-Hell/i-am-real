@@ -1,7 +1,7 @@
 /**
- * Single public export entry point for shared contracts between
- * Antigravity (Gameplay Engineering) and Codex (Visual Engineering).
- * Status: DRAFT — awaiting Head Agent and Codex review.
+ * Single public presentation-facing export entry point for shared contracts.
+ * Engine-only authoring types live in ./authoring.ts and are not re-exported here.
+ * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
  */
 
 export * from './ids';

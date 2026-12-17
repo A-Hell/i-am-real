@@ -1,27 +1,31 @@
 /**
- * Read-only selectors and player-facing view projections.
+ * Read-only selectors, player-facing view projections, and store subscription adapter.
  * Codex consumes these projections without duplicating gameplay rules or reading internal ground truth.
- * Status: DRAFT — awaiting Head Agent and Codex review.
+ * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
  */
 
 import type {
-  AudioCueId,
   CharacterSpriteState,
   ChatterAudioProfile,
   DoorVisualState,
+  KeyedAudioEvent,
   PendingTransitionCue,
 } from './assets';
 import type {
   DialogueLine,
-  EvidenceRef,
   JournalEntry,
+  PinnedEvidenceView,
+  PostShiftReport,
   QuestionOptionView,
   TestimonyEntry,
 } from './case';
-import type { GameCommand } from './commands';
+import type { CommandResult, GameCommand } from './commands';
 import type { DocumentView } from './documents';
 import type {
+  DocumentRecordId,
   EndingRoute,
+  PlaybackInstanceId,
+  SessionId,
   SubjectId,
   UnorderedPairKey,
   Verdict,
@@ -32,12 +36,18 @@ export interface AvailableInteractionsProjection {
   readonly canCallSubject: boolean;
   readonly canAdvanceDialogue: boolean;
   readonly canAskQuestions: boolean;
-  readonly canPinEvidence: boolean;
-  readonly canSubmitConfrontation: boolean;
+  readonly canPinAdd: boolean;
+  readonly canPinReplace: boolean;
+  readonly canPinRemove: boolean;
+  readonly canEnquire: boolean;
   readonly canApplyVerdict: boolean;
+  readonly canOpenHandbook: boolean;
+  readonly canOpenNotebook: boolean;
+  readonly canInspectDocuments: boolean;
 }
 
 export interface ActiveDialogueProjection {
+  readonly playbackInstanceId: PlaybackInstanceId;
   readonly sequenceId: string;
   readonly currentLine: DialogueLine;
   readonly lineIndex: number;
@@ -47,11 +57,10 @@ export interface ActiveDialogueProjection {
 }
 
 export interface PinTrayProjection {
-  readonly activePins: readonly EvidenceRef[];
+  readonly activePins: readonly PinnedEvidenceView[];
   readonly maxPins: 2;
   readonly canEnquire: boolean;
-  readonly currentPairKey: UnorderedPairKey | null;
-  readonly isCurrentPairAlreadyConfronted: boolean;
+  readonly expectedPairKey: UnorderedPairKey | null;
 }
 
 export interface InquiryBalanceProjection {
@@ -60,22 +69,27 @@ export interface InquiryBalanceProjection {
 }
 
 export interface PresentationCuesProjection {
+  readonly sessionId: SessionId;
   readonly subjectId: SubjectId | null;
   readonly subjectDisplayName: string | null;
   readonly characterState: CharacterSpriteState | null;
   readonly doorState: DoorVisualState;
   readonly pendingTransition: PendingTransitionCue | null;
-  readonly suggestedAudioCues: readonly AudioCueId[];
+  readonly audioEvents: readonly KeyedAudioEvent[];
   readonly endingRoute: EndingRoute | null;
+  readonly showVerdictStampImpression: boolean;
 }
 
 export interface VerdictProjection {
-  readonly targetDocumentId: string | null;
+  readonly targetDocumentId: DocumentRecordId | null;
+  readonly targetSlotId: 'hra_determination';
   readonly committedVerdict: Verdict | null;
   readonly verdictHistory: readonly VerdictHistoryEntry[];
+  readonly postShiftReport: PostShiftReport | null;
 }
 
 export interface GameViewProjection {
+  readonly sessionId: SessionId;
   readonly phase: GamePhase;
   readonly caseIndex: number;
   readonly totalCases: number;
@@ -91,4 +105,14 @@ export interface GameViewProjection {
   readonly presentation: PresentationCuesProjection;
 }
 
-export type CommandDispatcher = (command: GameCommand) => import('./commands').CommandResult;
+export type CommandDispatcher = (command: GameCommand) => CommandResult;
+
+/**
+ * Stable read/subscription adapter for presentation consumers.
+ * Every accepted command atomically publishes one updated GameViewProjection.
+ */
+export interface GameStoreAdapter {
+  getView(): GameViewProjection;
+  subscribe(listener: (view: GameViewProjection) => void): () => void;
+  dispatch: CommandDispatcher;
+}

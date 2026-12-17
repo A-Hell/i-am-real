@@ -1,12 +1,21 @@
 /**
  * Typed gameplay commands and engine validation result contracts.
  * Components dispatch commands; the engine is the sole authority for state transitions.
- * Status: DRAFT — awaiting Head Agent and Codex review.
+ * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
  */
 
 import type { PresentationAckKind } from './assets';
-import type { EvidenceRef } from './case';
-import type { DocumentRecordId, QuestionId, TransitionId, Verdict } from './ids';
+import type {
+  DialogueLineId,
+  DocumentRecordId,
+  EvidenceId,
+  PlaybackInstanceId,
+  QuestionId,
+  SessionId,
+  TransitionId,
+  UnorderedPairKey,
+  Verdict,
+} from './ids';
 
 export type GameCommand =
   | {
@@ -20,6 +29,8 @@ export type GameCommand =
     }
   | {
       readonly type: 'advance_dialogue';
+      readonly playbackInstanceId: PlaybackInstanceId;
+      readonly expectedLineId: DialogueLineId;
     }
   | {
       readonly type: 'ask_question';
@@ -27,14 +38,15 @@ export type GameCommand =
     }
   | {
       readonly type: 'pin_evidence';
-      readonly evidence: EvidenceRef;
+      readonly evidenceId: EvidenceId;
     }
   | {
       readonly type: 'unpin_evidence';
-      readonly evidenceId: string;
+      readonly evidenceId: EvidenceId;
     }
   | {
       readonly type: 'submit_confrontation';
+      readonly expectedPairKey: UnorderedPairKey;
     }
   | {
       readonly type: 'apply_verdict';
@@ -43,6 +55,7 @@ export type GameCommand =
     }
   | {
       readonly type: 'acknowledge_transition';
+      readonly sessionId: SessionId;
       readonly transitionId: TransitionId;
       readonly kind: PresentationAckKind;
     };
@@ -50,9 +63,11 @@ export type GameCommand =
 export type CommandRejectionReason =
   | 'invalid_phase'
   | 'duplicate_command'
+  | 'stale_session'
   | 'stale_transition'
+  | 'stale_playback'
+  | 'stale_pair'
   | 'insufficient_inquiries'
-  | 'pin_limit_reached'
   | 'duplicate_pin'
   | 'insufficient_pins'
   | 'pair_already_confronted'
@@ -64,5 +79,6 @@ export interface CommandResult {
   readonly accepted: boolean;
   readonly commandType: GameCommand['type'];
   readonly rejectionReason?: CommandRejectionReason;
-  readonly message?: string;
+  /** Internal diagnostic detail; never render directly as player-facing copy. */
+  readonly debugMessage?: string;
 }

@@ -1,11 +1,15 @@
 /**
  * Asset, coordinate system, sprite state, audio, and presentation acknowledgment contracts.
- * Coordinates map between the 1920x1080 logical UI stage and the 1672x941 master art composition.
- * Status: DRAFT — awaiting Head Agent and Codex review.
+ * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
  */
 
-import type { SubjectId, TransitionId, Verdict } from './ids';
+import type { AudioEventId, SubjectId, TransitionId, Verdict } from './ids';
 
+/**
+ * Logical UI stage is 1920x1080; master art is 1672x941.
+ * Presentation fits the 1672x941 master uniformly (contain) inside 1920x1080
+ * and applies the resulting scale + centered offset to both artwork and hitboxes.
+ */
 export const STAGE_COORDINATES = {
   logicalWidth: 1920,
   logicalHeight: 1080,
@@ -31,13 +35,19 @@ export type CharacterExpressionBySubject = {
 
 export type SubjectExpressionId = CharacterExpressionBySubject[SubjectId];
 
-export type CharacterSpriteState =
+/**
+ * Valid full-body/seated sprite states per subject.
+ * Blink is a local eye-region overlay, not a full-body state swap.
+ * Standing is valid only for Hayes.
+ */
+export type CharacterSpriteStateFor<S extends SubjectId> =
   | 'neutral'
-  | 'blink'
   | 'entrance'
   | 'departure'
-  | 'standing'
-  | SubjectExpressionId;
+  | CharacterExpressionBySubject[S]
+  | (S extends 'hayes' ? 'standing' : never);
+
+export type CharacterSpriteState = CharacterSpriteStateFor<SubjectId>;
 
 export type DoorVisualState = 'closed' | 'ajar' | 'open';
 
@@ -62,10 +72,10 @@ export type DocumentSealId =
 
 export type StampImpressionId = Verdict;
 
-export type DocumentPortraitRef = {
-  readonly subjectId: SubjectId;
-  readonly assetPath: string;
-};
+export interface DocumentPortraitSlot {
+  readonly portraitKey: string | null;
+  readonly fallbackAssetPath: string;
+}
 
 export type AudioCueId =
   | 'ambience.electrical_hum'
@@ -86,6 +96,11 @@ export type AudioCueId =
   | 'music.self_discovery'
   | 'music.ending_credits';
 
+export interface KeyedAudioEvent {
+  readonly eventId: AudioEventId;
+  readonly cueId: AudioCueId;
+}
+
 export interface ChatterAudioProfile {
   readonly basePitchHz: number;
   readonly pitchVarianceHz: number;
@@ -94,9 +109,10 @@ export interface ChatterAudioProfile {
 
 export type PresentationAckKind =
   | 'subject_entrance_complete'
-  | 'subject_departure_complete'
   | 'stamp_impact_complete'
-  | 'hidden_ending_sequence_complete';
+  | 'subject_departure_complete'
+  | 'hidden_finale_complete'
+  | 'credits_complete';
 
 export interface PendingTransitionCue {
   readonly transitionId: TransitionId;

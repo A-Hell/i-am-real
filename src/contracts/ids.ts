@@ -1,6 +1,6 @@
 /**
  * Canonical identifiers and shared constants for "I am real."
- * Status: DRAFT — awaiting Head Agent and Codex review.
+ * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
  */
 
 export const MAX_SUPPLEMENTARY_INQUIRIES = 5 as const;
@@ -31,30 +31,40 @@ export type Verdict = 'approved' | 'terminated';
 export type QuestionCategory = 'identity' | 'memory' | 'history';
 
 /**
- * Standardized generic question identifiers (10 total across Identity, Memory, History).
+ * Reconciled 10-question standardized bank from GDD §§12 & 27.
  */
-export type GenericQuestionId =
-  | 'generic.identity.name_and_id'
-  | 'generic.identity.residence'
-  | 'generic.identity.occupation'
-  | 'generic.memory.childhood'
-  | 'generic.memory.family'
-  | 'generic.memory.recent_routine'
-  | 'generic.history.education'
-  | 'generic.history.employment'
-  | 'generic.history.relocation'
-  | 'generic.history.previous_screening';
+export const GENERIC_QUESTION_IDS = [
+  'generic.identity.residence',
+  'generic.identity.household',
+  'generic.identity.occupation',
+  'generic.identity.reason_for_visit',
+  'generic.memory.childhood',
+  'generic.memory.first_day_work',
+  'generic.memory.android_encounter',
+  'generic.history.education',
+  'generic.history.previous_occupation',
+  'generic.history.previous_residence',
+] as const;
 
-/**
- * Contextual question identifiers attached to specific documents or subject moments.
- */
+export type GenericQuestionId = (typeof GENERIC_QUESTION_IDS)[number];
+
 export type ContextualQuestionId = `${SubjectId}.ctx.${string}`;
 
 export type QuestionId = GenericQuestionId | ContextualQuestionId;
 
 /**
+ * Opaque, engine-owned stable evidence identifier.
+ * Allowed characters: [a-z0-9._-] (never contains "::" so UnorderedPairKey is collision-safe).
+ */
+export type EvidenceId = `ev.${string}`;
+
+/**
+ * Stable, persistent row identifier for repeatable document tables.
+ */
+export type DocumentRowId = `row.${string}`;
+
+/**
  * Stable identifier for a spoken/recorded testimony statement.
- * Derived from authored data rather than displayed text.
  */
 export type TestimonyId = `${SubjectId}.testimony.${string}`;
 
@@ -64,29 +74,22 @@ export type TestimonyId = `${SubjectId}.testimony.${string}`;
 export type DocumentRecordId = `${SubjectId}-${string}`;
 
 /**
- * Stable identifier for a document field or repeatable table cell.
+ * Stable identifier for a document field or table column.
  */
 export type DocumentFieldId = string;
 
 /**
- * Stable canonical key for an unordered evidence pair: `${minId}::${maxId}`.
+ * Collision-safe canonical key for an unordered evidence pair: `${minEvidenceId}::${maxEvidenceId}`.
  */
-export type UnorderedPairKey = `${string}::${string}`;
+export type UnorderedPairKey = `${EvidenceId}::${EvidenceId}`;
 
 /**
- * Monotonic or unique identifier for a presentation transition awaiting acknowledgment.
- * Used to reject stale or duplicate acknowledgments.
+ * Session-scoped unique identifiers for command/ack freshness.
  */
+export type SessionId = `sess_${string}`;
+export type PlaybackInstanceId = `pb_${string}`;
+export type DialogueLineId = string;
 export type TransitionId = `tr_${string}`;
-
-/**
- * Named narrative events and ending triggers.
- */
-export type NarrativeEventId =
-  | 'daniel.recognition'
-  | 'victor.doubt'
-  | 'simon.deflection'
-  | 'hayes.project_continuity_trigger'
-  | 'shift.normal_complete';
+export type AudioEventId = `aud_${string}`;
 
 export type EndingRoute = 'normal_shift_complete' | 'project_continuity';

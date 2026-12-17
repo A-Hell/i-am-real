@@ -1,7 +1,7 @@
 /**
  * Gameplay lifecycle model and strict state ownership boundary.
  * Gameplay lifecycle is owned by Antigravity; local presentation state is owned by Codex.
- * Status: DRAFT — awaiting Head Agent and Codex review.
+ * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
  */
 
 import type {
@@ -11,11 +11,18 @@ import type {
   PendingTransitionCue,
 } from './assets';
 import type { JournalEntry, TestimonyEntry } from './case';
-import type { DocumentRecordId, SubjectId, UnorderedPairKey, Verdict } from './ids';
+import type {
+  DocumentRecordId,
+  EvidenceId,
+  SessionId,
+  SubjectId,
+  UnorderedPairKey,
+  Verdict,
+} from './ids';
 
 /**
  * Authoritative gameplay phases.
- * Opening a document or notebook does NOT change the gameplay phase.
+ * Opening a document, notebook, or handbook does NOT change the gameplay phase.
  */
 export type GamePhase =
   | 'session_init'
@@ -27,8 +34,10 @@ export type GamePhase =
   | 'verdict_committed'
   | 'subject_reaction'
   | 'subject_departing'
-  | 'shift_complete'
-  | 'hidden_ending';
+  | 'hidden_ending_dialogue'
+  | 'hidden_ending_finale'
+  | 'ending_credits'
+  | 'shift_complete';
 
 export interface VerdictHistoryEntry {
   readonly subjectId: SubjectId;
@@ -39,6 +48,7 @@ export interface VerdictHistoryEntry {
  * Authoritative gameplay state owned by the engine/store.
  */
 export interface GameplayStateSnapshot {
+  readonly sessionId: SessionId;
   readonly phase: GamePhase;
   readonly caseIndex: number;
   readonly currentSubjectId: SubjectId | null;
@@ -46,9 +56,10 @@ export interface GameplayStateSnapshot {
   readonly answeredQuestionIds: readonly string[];
   readonly testimony: readonly TestimonyEntry[];
   readonly journal: readonly JournalEntry[];
-  readonly activePinIds: readonly string[];
+  readonly activePinIds: readonly EvidenceId[];
   readonly confrontedPairKeys: readonly UnorderedPairKey[];
   readonly committedVerdict: Verdict | null;
+  readonly stampImpressionVisible: boolean;
   readonly verdictHistory: readonly VerdictHistoryEntry[];
   readonly pendingTransition: PendingTransitionCue | null;
   readonly activeCharacterState: CharacterSpriteState | null;
@@ -69,4 +80,5 @@ export interface PresentationLocalState {
   readonly typewriterRevealedChars: number;
   readonly typewriterComplete: boolean;
   readonly isAudioMuted: boolean;
+  readonly audioVolume: number;
 }
