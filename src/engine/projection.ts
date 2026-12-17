@@ -68,27 +68,56 @@ function buildActiveDialogueProjection(
   };
 }
 
-function buildQuestionOptions(state: EngineState): readonly QuestionOptionView[] {
+function buildQuestionOptions(
+  state: EngineState,
+  catalog: EngineCatalog,
+): readonly QuestionOptionView[] {
   const { phase, currentSubjectId, answeredQuestionIds, inquiriesRemaining } = state.snapshot;
   if (phase !== 'investigation' || currentSubjectId === null) {
     return [];
   }
 
-  return STANDARD_GENERIC_QUESTIONS.map((q) => {
+  const currentCase = catalog.cases.find((c) => c.subjectId === currentSubjectId);
+  if (!currentCase) {
+    return [];
+  }
+
+  const genericOptions: QuestionOptionView[] = STANDARD_GENERIC_QUESTIONS.map((q) => {
+    const authored = currentCase.genericResponses[q.questionId];
     const isAnswered = answeredQuestionIds.includes(q.questionId);
-    const effectiveCost: 0 | 1 = isAnswered ? 0 : 1;
+    const effectiveCost: 0 | 1 = isAnswered ? 0 : authored.inquiryCost;
+    const allowsZeroBalance = isAnswered ? true : authored.allowsZeroBalance;
     return {
       questionId: q.questionId,
       category: q.category,
-      promptText: q.promptText,
+      promptText: authored.promptText,
       documentRecordId: null,
       revealDelayMs: 0,
       isAnswered,
       effectiveCost,
-      allowsZeroBalance: isAnswered,
-      canAskNow: isAnswered || inquiriesRemaining > 0,
+      allowsZeroBalance,
+      canAskNow: isAnswered || allowsZeroBalance || inquiriesRemaining >= effectiveCost,
     };
   });
+
+  const contextualOptions: QuestionOptionView[] = currentCase.contextualInquiries.map((ctx) => {
+    const isAnswered = answeredQuestionIds.includes(ctx.questionId);
+    const effectiveCost: 0 | 1 = isAnswered ? 0 : ctx.inquiryCost;
+    const allowsZeroBalance = isAnswered ? true : ctx.allowsZeroBalance;
+    return {
+      questionId: ctx.questionId,
+      category: 'contextual',
+      promptText: ctx.promptText,
+      documentRecordId: ctx.documentRecordId,
+      revealDelayMs: ctx.revealDelayMs,
+      isAnswered,
+      effectiveCost,
+      allowsZeroBalance,
+      canAskNow: isAnswered || allowsZeroBalance || inquiriesRemaining >= effectiveCost,
+    };
+  });
+
+  return [...genericOptions, ...contextualOptions];
 }
 
 export function projectGameView(state: EngineState, catalog: EngineCatalog): GameViewProjection {
@@ -117,7 +146,7 @@ export function projectGameView(state: EngineState, catalog: EngineCatalog): Gam
     availableInteractions: buildAvailableInteractions(state),
     dialogue: buildActiveDialogueProjection(state, catalog),
     documents,
-    questions: buildQuestionOptions(state),
+    questions: buildQuestionOptions(state, catalog),
     testimony: snapshot.testimony,
     journal: snapshot.journal,
     pins: {

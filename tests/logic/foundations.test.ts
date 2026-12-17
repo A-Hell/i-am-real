@@ -188,7 +188,7 @@ test('initial lifecycle, duplicate CALL rejection, stale guards, and atomic stor
   const invView = store.getView();
   assert.equal(invView.phase, 'investigation');
   assert.equal(invView.inquiryBalance.remaining, MAX_SUPPLEMENTARY_INQUIRIES);
-  assert.equal(invView.questions.length, 10);
+  assert.equal(invView.questions.length, 14);
   assert.equal(invView.documents.length, 3);
   assert.equal(invView.verdict.targetDocumentId, 'mara-hra');
   assert.equal(invView.verdict.postShiftReport, null);

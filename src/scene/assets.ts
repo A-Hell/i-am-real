@@ -2,7 +2,7 @@
 
 import characterManifest from '../../docs/art-reference/characters-manifest.json';
 import deskPlacement from '../../docs/art-reference/desk-placement.json';
-import type { CharacterSpriteState, DeskObjectId, DoorVisualState, SubjectId } from '../contracts';
+import type { CharacterSpriteState, DeskObjectId, DeskOverlayId, DocumentSealId, DoorVisualState, SubjectId } from '../contracts';
 
 type AssetSources = readonly string[];
 export type MasterRect = readonly [x: number, y: number, width: number, height: number];
@@ -13,7 +13,8 @@ const characters: Record<SubjectId, {
 }> = characterManifest.characters;
 
 const root = `${import.meta.env.BASE_URL}assets/`;
-const url = (path: string) => `${root}${path}`;
+export const assetUrl = (path: string) => `${root}${path}`;
+const url = assetUrl;
 const environment = (name: string) => url(`environment/${name}.png`);
 
 const environmentLayers = {
@@ -36,6 +37,23 @@ export function resolveDeskObject(id: DeskObjectId) {
   return id === 'call-pressed' ? [url(path), url(deskPlacement.objects['call-idle'].path)] : [url(path)];
 }
 
+export function resolveDeskOverlay(id: DeskOverlayId) {
+  if (id === 'notebook-open') {
+    return url('overlays/notebook-open-unruled.png');
+  }
+  return url(deskPlacement.overlays[id].path);
+}
+
+export const documentSlot = deskPlacement.documentSlot.normalized_xywh;
+
+export function resolveDocumentSeal(id: DocumentSealId) {
+  return url(`documents/seals/${id}.png`);
+}
+
+export function resolveDocumentPortrait(key: string | null): string | null {
+  return key === 'mara' ? url('portraits/mara-id.png') : null;
+}
+
 export function resolveCharacter(subjectId: SubjectId, requestedPose: CharacterSpriteState) {
   const frames = characters[subjectId].states;
   const pose = frames[requestedPose] ? requestedPose : 'neutral';
@@ -48,8 +66,13 @@ export function resolveCharacter(subjectId: SubjectId, requestedPose: CharacterS
   };
 }
 
-// A later blink layer can clip this separately over the mounted base sprite.
 export function resolveBlink(subjectId: SubjectId): string | null {
   const frame = characters[subjectId].states.blink;
   return frame ? url(frame.path) : null;
+}
+
+export function resolveExpressionSources(subjectId: SubjectId): AssetSources {
+  return Object.entries(characters[subjectId].states)
+    .filter(([pose]) => !['neutral', 'blink', 'entrance', 'departure', 'standing'].includes(pose))
+    .map(([, frame]) => url(frame.path));
 }

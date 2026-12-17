@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { CharacterSpriteState, DeskObjectId, DoorVisualState, SubjectId } from '../contracts';
-import { resolveBlink, resolveCharacter, resolveDeskObject, resolveDoor, resolveEnvironment } from '../scene/assets';
+import {
+  documentSlot, resolveBlink, resolveCharacter, resolveDeskObject,
+  resolveDocumentSeal, resolveDoor, resolveEnvironment, resolveExpressionSources,
+} from '../scene/assets';
 import { getDeskPlacement } from '../scene/deskPerspective';
 import { masterStyle, placeInMaster, stageStyle, subjectPlacement } from '../scene/geometry';
 import { playArrival } from '../scene/arrivalMotion';
@@ -10,11 +13,15 @@ import '../styles/interrogation-scene.css';
 
 export interface InterrogationSceneProps {
   door?: DoorVisualState;
-  subject?: { id: SubjectId; pose: CharacterSpriteState; label: string; eyesClosed?: boolean };
+  subject?: { id: SubjectId; pose: CharacterSpriteState; label: string; eyesClosed?: boolean; blink?: boolean };
   callPressed?: boolean;
   onCall?: () => void;
   canCall?: boolean;
   onArrivalComplete?: () => void;
+  onDepartureComplete?: () => void;
+  onSubject?: () => void;
+  onNotebook?: () => void;
+  onDocuments?: () => void;
   overlays?: ReactNode;
 }
 
@@ -30,7 +37,7 @@ function LayerImage({ sources, label = '' }: {
   ) : null;
 }
 
-function SubjectLayer({ id, pose, label, eyesClosed, contactLayer }:
+function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
   NonNullable<InterrogationSceneProps['subject']> & { contactLayer: HTMLDivElement | null }) {
   const resolved = resolveCharacter(id, pose);
   const [attempt, setAttempt] = useState(0);
@@ -44,14 +51,14 @@ function SubjectLayer({ id, pose, label, eyesClosed, contactLayer }:
   const rect = subjectPlacement(frame.pose);
   const style = placeInMaster(rect);
   const contact = getSeatedContact(id, frame.pose);
-  const blink = contact && eyesClosed && frame.pose === 'neutral' ? resolveBlink(id) : null;
+  const blinkSrc = contact && (blink || eyesClosed) && frame.pose === 'neutral' ? resolveBlink(id) : null;
 
   return (
     <>
       <img key={frame.src} className="scene-art" src={frame.src} alt={label} draggable={false}
         style={style} onLoad={() => setLoadedSrc(frame.src)} onError={() => setAttempt(attempt + 1)} />
-      {blink && loadedSrc === frame.src && (
-        <LayerImageWithEyes src={blink} style={style} />
+      {blinkSrc && loadedSrc === frame.src && (
+        <LayerImageWithEyes src={blinkSrc} style={style} fixed={Boolean(eyesClosed)} />
       )}
       {contact && contactLayer && loadedSrc === frame.src && createPortal(
         <>
@@ -69,10 +76,14 @@ function SubjectLayer({ id, pose, label, eyesClosed, contactLayer }:
   );
 }
 
-function LayerImageWithEyes({ src, style }: { src: string; style: ReturnType<typeof placeInMaster> }) {
+function LayerImageWithEyes({ src, style, fixed }: {
+  src: string;
+  style: ReturnType<typeof placeInMaster>;
+  fixed: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   return failed ? null : <img className="scene-art seated-blink-art" src={src} alt="" draggable={false}
-    style={style} onError={() => setFailed(true)} />;
+    style={style} data-blink-fixed={fixed} onError={() => setFailed(true)} />;
 }
 
 const deskObjects: readonly { id: DeskObjectId; label: string }[] = [
@@ -84,11 +95,12 @@ const deskObjects: readonly { id: DeskObjectId; label: string }[] = [
   { id: 'stamp-red', label: 'Terminate stamp' },
 ];
 
-function DeskProp({ id, label, onCall, canCall }: {
+function DeskProp({ id, label, actionLabel, onActivate, enabled = true }: {
   id: DeskObjectId;
   label: string;
-  onCall?: () => void;
-  canCall?: boolean;
+  actionLabel?: string;
+  onActivate?: () => void;
+  enabled?: boolean;
 }) {
   const placement = getDeskPlacement(id);
   const shear = Math.atan(-(placement.topOffset ?? 0) / placement.rect[3]);
@@ -99,46 +111,88 @@ function DeskProp({ id, label, onCall, canCall }: {
         transform: placement.shadowAngle ? `rotate(${placement.shadowAngle}deg)` : undefined,
       }} />
       <div className="desk-prop" style={{ ...placeInMaster(placement.rect), transform: `skewX(${shear}rad)` }}>
-        <LayerImage key={id} sources={resolveDeskObject(id)} label={onCall ? '' : label} />
-        {onCall && (
-          <button className="scene-call" aria-label="Call subject" type="button" disabled={!canCall} onClick={onCall} />
+        <LayerImage key={id} sources={resolveDeskObject(id)} label={onActivate ? '' : label} />
+        {onActivate && (
+          <button className="scene-call" aria-label={actionLabel} type="button" disabled={!enabled} onClick={onActivate} />
         )}
       </div>
     </>
   );
 }
 
-export function InterrogationScene({ door = 'closed', subject, callPressed = false, onCall, canCall, onArrivalComplete, overlays }: InterrogationSceneProps) {
+export function InterrogationScene({
+  door = 'closed', subject, callPressed = false, onCall, canCall, onArrivalComplete,
+  onDepartureComplete, onSubject, onNotebook, onDocuments, overlays,
+}: InterrogationSceneProps) {
   const subjectLayer = useRef<HTMLDivElement>(null);
   const openingDoor = useRef<HTMLDivElement>(null);
+  const seatTransition = useRef<HTMLDivElement>(null);
   const [contactLayer, setContactLayer] = useState<HTMLDivElement | null>(null);
+  const [movingContactLayer, setMovingContactLayer] = useState<HTMLDivElement | null>(null);
   const callId = callPressed ? 'call-pressed' : 'call-idle';
+  const onMotionComplete = onArrivalComplete ?? onDepartureComplete;
+  const departing = Boolean(onDepartureComplete);
+  const subjectId = subject?.id;
 
   useEffect(() => {
-    if (onArrivalComplete) return playArrival(subjectLayer.current, openingDoor.current, onArrivalComplete);
-  }, [onArrivalComplete]);
+    if (!subjectId) return;
+    resolveExpressionSources(subjectId).forEach(src => {
+      const image = new Image();
+      image.src = src;
+    });
+  }, [subjectId]);
+
+  useEffect(() => {
+    if (onMotionComplete && movingContactLayer) {
+      return playArrival(subjectLayer.current, openingDoor.current, seatTransition.current, movingContactLayer, onMotionComplete, departing);
+    }
+  }, [onMotionComplete, departing, movingContactLayer]);
 
   return (
     <div className="interrogation-stage" style={stageStyle} aria-label="Interrogation room" role="region">
       <div className="scene-master" style={masterStyle}>
         <div className="scene-layer" data-layer="room">
           <LayerImage sources={resolveEnvironment('room')} />
-          <LayerImage key={onArrivalComplete ? 'closed' : door} sources={resolveDoor(onArrivalComplete ? 'closed' : door)} />
-          {onArrivalComplete && (
+          <LayerImage key={onMotionComplete ? 'closed' : door} sources={resolveDoor(onMotionComplete ? 'closed' : door)} />
+          {onMotionComplete && (
             <div ref={openingDoor} className="arrival-door">
               <LayerImage sources={resolveDoor('open')} />
             </div>
           )}
         </div>
         <div className="scene-layer" data-layer="chair"><LayerImage sources={resolveEnvironment('chair')} /></div>
-        <div className="scene-layer" data-layer="subject" data-arriving={Boolean(onArrivalComplete)} ref={subjectLayer}>
-          {subject && <SubjectLayer key={`${subject.id}/${subject.pose}`} {...subject} contactLayer={contactLayer} />}
+        <div className="scene-layer" data-layer="subject" data-arriving={Boolean(onArrivalComplete)}
+          data-departing={departing} ref={subjectLayer}>
+          {subject && <SubjectLayer key={`${subject.id}/${subject.pose}`} {...subject} contactLayer={onMotionComplete ? null : contactLayer} />}
         </div>
+        {onMotionComplete && subject && (
+          <div className="scene-layer seat-transition" ref={seatTransition} aria-hidden="true">
+            <SubjectLayer id={subject.id} pose="neutral" label="" contactLayer={movingContactLayer} />
+          </div>
+        )}
         <div className="scene-layer" data-layer="desk"><LayerImage sources={resolveEnvironment('desk')} /></div>
         <div className="scene-layer" data-layer="subject-contact" ref={setContactLayer} aria-hidden="true" />
+        {onMotionComplete && <div className="scene-layer seat-transition" ref={setMovingContactLayer} aria-hidden="true" />}
         <div className="scene-layer" data-layer="objects">
-          <DeskProp id={callId} label="Call button" onCall={onCall} canCall={canCall} />
-          {deskObjects.map(({ id, label }) => <DeskProp key={id} id={id} label={label} />)}
+          <DeskProp id={callId} label="Call button" actionLabel="Call subject" onActivate={onCall} enabled={Boolean(canCall)} />
+          {deskObjects.map(({ id, label }) => <DeskProp key={id} id={id} label={label}
+            actionLabel="Open notebook" onActivate={id === 'notebook-closed' ? onNotebook : undefined} />)}
+          {onSubject && (
+            <button type="button" className="subject-hotspot" style={placeInMaster([693, 192, 286, 348])}
+              aria-label={`Speak to ${subject?.label ?? 'subject'}`} onClick={onSubject} />
+          )}
+          {onDocuments && (
+            <button type="button" className="document-pile" aria-label="Inspect documents" onClick={onDocuments}
+              style={{ left: `${documentSlot[0] * 100}%`, top: `${documentSlot[1] * 100}%`,
+                width: `${documentSlot[2] * 100}%`, height: `${documentSlot[3] * 100}%` }}>
+              <span className="document-pile-sheet" aria-hidden="true" />
+              <span className="document-pile-sheet" aria-hidden="true" />
+              <span className="document-pile-sheet document-pile-top" aria-hidden="true">
+                <img src={resolveDocumentSeal('hra')} alt="" draggable={false} />
+                <span>General Information</span>
+              </span>
+            </button>
+          )}
         </div>
       </div>
       <div className="scene-layer" data-layer="interface">{overlays}</div>

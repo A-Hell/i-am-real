@@ -27,12 +27,16 @@ try {
       'false',
       'tests/logic/node-shims.d.ts',
       'tests/logic/foundations.test.ts',
+      'tests/logic/inquiry.test.ts',
     ],
     { stdio: 'inherit' },
   );
 
-  const testFile = path.join(outDir, 'tests/logic/foundations.test.js');
-  execFileSync(process.execPath, ['--test', testFile], {
+  const testFiles = [
+    path.join(outDir, 'tests/logic/foundations.test.js'),
+    path.join(outDir, 'tests/logic/inquiry.test.js'),
+  ];
+  execFileSync(process.execPath, ['--test', ...testFiles], {
     stdio: 'inherit',
     env: { ...process.env, NODE_PATH: path.resolve('node_modules') },
   });

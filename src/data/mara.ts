@@ -1,12 +1,20 @@
-import type { JournalEntry } from '../contracts';
+import rawCaseDocuments from '../../docs/canon/case-documents.json';
 import type {
+  ContextualQuestionId,
+  DocumentRecordId,
+  GenericQuestionId,
+  JournalEntry,
+  QuestionCategory,
+  TestimonyId,
+} from '../contracts';
+import type {
+  AuthoredQuestionResponse,
+  CanonicalDocumentRecord,
   CaseAuthoringRecord,
+  ContextualInquiryDefinition,
   DialogueSequence,
   GenericQuestionDefinition,
 } from '../contracts/authoring';
-import type { GenericQuestionId } from '../contracts';
-import rawCaseDocuments from '../../docs/canon/case-documents.json';
-import type { CanonicalDocumentRecord } from '../contracts/authoring';
 
 export const INITIAL_JOURNAL_ENTRIES: readonly JournalEntry[] = [
   {
@@ -96,32 +104,187 @@ const MARA_INTRO: DialogueSequence = {
   ],
 };
 
-function stubGenericResponses(): CaseAuthoringRecord['genericResponses'] {
-  const placeholder = (questionId: GenericQuestionId, promptText: string) => ({
+function makeMaraGeneric(
+  questionId: GenericQuestionId,
+  category: QuestionCategory,
+  promptText: string,
+  answerText: string,
+  testimonySummary: string,
+): [GenericQuestionId, AuthoredQuestionResponse] {
+  const testimonyId: TestimonyId = `mara.testimony.${questionId}`;
+  return [
     questionId,
-    category: 'identity' as const,
+    {
+      questionId,
+      category,
+      promptText,
+      inquiryCost: 1,
+      allowsZeroBalance: false,
+      sequence: {
+        sequenceId: `mara.seq.${questionId}`,
+        lines: [
+          {
+            lineId: `mara.${questionId}.1`,
+            speaker: 'officer',
+            text: promptText,
+          },
+          {
+            lineId: `mara.${questionId}.2`,
+            speaker: 'mara',
+            text: answerText,
+            expression: 'neutral',
+          },
+        ],
+      },
+      testimonyId,
+      testimonySummary,
+    },
+  ];
+}
+
+const MARA_GENERIC_RESPONSES: CaseAuthoringRecord['genericResponses'] = Object.fromEntries([
+  makeMaraGeneric(
+    'generic.identity.residence',
+    'identity',
+    'Where do you live?',
+    '24 Ashford Street.',
+    'Lives at 24 Ashford Street.',
+  ),
+  makeMaraGeneric(
+    'generic.identity.household',
+    'identity',
+    'Who do you live with?',
+    'My husband and daughter.',
+    'Lives with her husband and daughter.',
+  ),
+  makeMaraGeneric(
+    'generic.identity.occupation',
+    'identity',
+    'What do you do for a living?',
+    'I’m a nurse in General Medicine.',
+    'Works as a nurse in General Medicine.',
+  ),
+  makeMaraGeneric(
+    'generic.identity.reason_for_visit',
+    'identity',
+    'Why are you here?',
+    'Routine screening, apparently. Nobody told me much.',
+    'Attending routine screening; says nobody told her much.',
+  ),
+  makeMaraGeneric(
+    'generic.memory.childhood',
+    'memory',
+    'Where did you grow up?',
+    'North District. Lived there most of my life.',
+    'Grew up in North District and lived there most of her life.',
+  ),
+  makeMaraGeneric(
+    'generic.memory.first_day_work',
+    'memory',
+    'Describe your first day at work.',
+    'Nearly fainted during a procedure. Embarrassing, really.',
+    'Says she nearly fainted during a procedure on her first day at work.',
+  ),
+  makeMaraGeneric(
+    'generic.memory.android_encounter',
+    'memory',
+    'Have you ever encountered an android?',
+    'Not that I’m aware of. Have you?',
+    'Says she has not knowingly encountered an android.',
+  ),
+  makeMaraGeneric(
+    'generic.history.education',
+    'history',
+    'Where did you study?',
+    'North District Medical College.',
+    'Studied at North District Medical College.',
+  ),
+  makeMaraGeneric(
+    'generic.history.previous_occupation',
+    'history',
+    'What was your previous occupation?',
+    'I worked at a small private clinic.',
+    'Previously worked at a small private clinic.',
+  ),
+  makeMaraGeneric(
+    'generic.history.previous_residence',
+    'history',
+    'Where did you live before your current residence?',
+    'With my parents, before I got married.',
+    'Lived with her parents before getting married.',
+  ),
+]) as unknown as CaseAuthoringRecord['genericResponses'];
+
+function makeMaraContextual(
+  questionId: ContextualQuestionId,
+  documentRecordId: DocumentRecordId,
+  promptText: string,
+  answerText: string,
+  testimonyId: TestimonyId,
+  testimonySummary: string,
+): ContextualInquiryDefinition {
+  return {
+    questionId,
+    documentRecordId,
     promptText,
-    inquiryCost: 1 as const,
+    revealDelayMs: 1000,
+    inquiryCost: 1,
     allowsZeroBalance: false,
     sequence: {
-      sequenceId: `mara.stub.${questionId}`,
+      sequenceId: `mara.seq.${questionId}`,
       lines: [
         {
-          lineId: `mara.stub.${questionId}.1`,
-          speaker: 'mara' as const,
-          text: '[Inquiry response authored in PH02-A02.]',
-          expression: 'neutral' as const,
+          lineId: `mara.${questionId}.1`,
+          speaker: 'officer',
+          text: promptText,
+        },
+        {
+          lineId: `mara.${questionId}.2`,
+          speaker: 'mara',
+          text: answerText,
+          expression: 'neutral',
         },
       ],
     },
-    testimonyId: `mara.testimony.${questionId}` as const,
-    testimonySummary: '[Pending PH02-A02 authoring]',
-  });
-
-  return Object.fromEntries(
-    STANDARD_GENERIC_QUESTIONS.map((q) => [q.questionId, placeholder(q.questionId, q.promptText)]),
-  ) as unknown as CaseAuthoringRecord['genericResponses'];
+    testimonyId,
+    testimonySummary,
+  };
 }
+
+const MARA_CONTEXTUAL_INQUIRIES: readonly ContextualInquiryDefinition[] = [
+  makeMaraContextual(
+    'mara.ctx.hra_residence_duration',
+    'mara-hra',
+    'How long have you lived at this address?',
+    'About twelve years now.',
+    'mara.testimony.ctx.hra_residence_duration',
+    'Says she has lived at 24 Ashford Street for about twelve years.',
+  ),
+  makeMaraContextual(
+    'mara.ctx.employment_permanent_year',
+    'mara-employment',
+    'When did you become a permanent employee?',
+    'In 2021.',
+    'mara.testimony.ctx.employment_permanent_year',
+    'Became a permanent employee at Central Hospital in 2021.',
+  ),
+  makeMaraContextual(
+    'mara.ctx.employment_responsibilities',
+    'mara-employment',
+    'What are your responsibilities?',
+    'Patient care, medication, monitoring. Standard nursing work.',
+    'mara.testimony.ctx.employment_responsibilities',
+    'Describes her responsibilities as patient care, medication, and monitoring.',
+  ),
+  makeMaraContextual(
+    'mara.ctx.contractor_previous',
+    'mara-contractor',
+    'Can you explain your previous contract?',
+    'I worked through an agency before the hospital hired me directly.',
+    'mara.testimony.ctx.contractor_previous',
+    'Worked through an agency before Central Hospital hired her directly.',
+  ),
+];
 
 const rawDocumentsBySubject = rawCaseDocuments as unknown as Record<
   string,
@@ -129,8 +292,9 @@ const rawDocumentsBySubject = rawCaseDocuments as unknown as Record<
 >;
 
 /**
- * Initial playable case foundation for Case 01 (Mara Ellis).
- * Full inquiry banks, confrontations, and verdict reactions are authored in subsequent PH02 phases.
+ * Case 01 — Mara Ellis.
+ * Generic & contextual inquiries are complete for PH03-A01;
+ * confrontation pairs and verdict processing are PH04 tasks.
  */
 export const MARA_FOUNDATION_CASE: CaseAuthoringRecord = {
   caseId: 'case-mara',
@@ -148,8 +312,8 @@ export const MARA_FOUNDATION_CASE: CaseAuthoringRecord = {
   },
   introduction: MARA_INTRO,
   documents: rawDocumentsBySubject.mara,
-  genericResponses: stubGenericResponses(),
-  contextualInquiries: [],
+  genericResponses: MARA_GENERIC_RESPONSES,
+  contextualInquiries: MARA_CONTEXTUAL_INQUIRIES,
   authoredConfrontations: [],
   fallbackConfrontations: { responses: [] },
   verdictReactions: {
@@ -161,7 +325,7 @@ export const MARA_FOUNDATION_CASE: CaseAuthoringRecord = {
           {
             lineId: 'mara.verdict.approved.1',
             speaker: 'mara',
-            text: 'Thank you.',
+            text: 'Finally. Thank you.',
             expression: 'relieved',
           },
         ],
@@ -175,7 +339,7 @@ export const MARA_FOUNDATION_CASE: CaseAuthoringRecord = {
           {
             lineId: 'mara.verdict.terminated.1',
             speaker: 'mara',
-            text: 'No—there has to be a mistake.',
+            text: 'What? No. There must be a mistake. You have my records right there.',
             expression: 'shocked',
           },
         ],

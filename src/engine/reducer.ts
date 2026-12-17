@@ -3,10 +3,15 @@ import {
   type AudioEventId,
   type CommandResult,
   type GameCommand,
+  type GenericQuestionId,
   type PlaybackInstanceId,
   type SessionId,
+  type TestimonyEntry,
+  type TestimonyId,
   type TransitionId,
 } from '../contracts';
+import type { CaseAuthoringRecord, DialogueSequence } from '../contracts/authoring';
+import { makeEvidenceId } from '../data/documents';
 import { INITIAL_JOURNAL_ENTRIES } from '../data/mara';
 import type { EngineCatalog, EngineState } from './internal';
 
@@ -84,6 +89,54 @@ function accept(
       commandType,
     },
   };
+}
+
+interface ResolvedQuestion {
+  readonly sequence: DialogueSequence;
+  readonly inquiryCost: 0 | 1;
+  readonly allowsZeroBalance: boolean;
+  readonly testimonyId: TestimonyId | null;
+  readonly testimonySummary: string | null;
+}
+
+function resolveQuestion(
+  currentCase: CaseAuthoringRecord,
+  questionId: string,
+): ResolvedQuestion | null {
+  if (questionId in currentCase.genericResponses) {
+    const generic = currentCase.genericResponses[questionId as GenericQuestionId];
+    return {
+      sequence: generic.sequence,
+      inquiryCost: generic.inquiryCost,
+      allowsZeroBalance: generic.allowsZeroBalance,
+      testimonyId: generic.testimonyId,
+      testimonySummary: generic.testimonySummary,
+    };
+  }
+  const ctx = currentCase.contextualInquiries.find((c) => c.questionId === questionId);
+  if (ctx) {
+    return {
+      sequence: ctx.sequence,
+      inquiryCost: ctx.inquiryCost,
+      allowsZeroBalance: ctx.allowsZeroBalance,
+      testimonyId: ctx.testimonyId ?? null,
+      testimonySummary: ctx.testimonySummary ?? null,
+    };
+  }
+  return null;
+}
+
+function appendUniqueTestimony(
+  existing: readonly TestimonyEntry[],
+  addition: TestimonyEntry | null,
+): readonly TestimonyEntry[] {
+  if (!addition) {
+    return existing;
+  }
+  if (existing.some((t) => t.testimonyId === addition.testimonyId)) {
+    return existing;
+  }
+  return [...existing, addition];
 }
 
 export function applyEngineCommand(
@@ -204,6 +257,19 @@ function reduceCommand(
         const pbCounter = nextId(state.nextCounter);
         const audCounter = nextId(pbCounter);
         const firstLine = currentCase.introduction.lines[0];
+        const subjectLine = [...currentCase.introduction.lines]
+          .reverse()
+          .find((l) => l.speaker === currentCase.subjectId);
+        const introTestimony: TestimonyEntry | null = subjectLine
+          ? {
+              testimonyId: `${currentCase.subjectId}.testimony.intro`,
+              evidenceId: makeEvidenceId(currentCase.subjectId, 'testimony', 'intro'),
+              subjectId: currentCase.subjectId,
+              summaryText: subjectLine.text,
+              isPinnable: true,
+            }
+          : null;
+
         return accept(
           {
             ...state,
@@ -218,6 +284,8 @@ function reduceCommand(
               playbackInstanceId: makePlaybackId(pbCounter),
               sequence: currentCase.introduction,
               lineIndex: 0,
+              isReplay: false,
+              pendingTestimony: introTestimony,
             },
             audioEvents: [{ eventId: makeAudioEventId(audCounter), cueId: 'sfx.door_close' }],
             nextCounter: audCounter,
@@ -229,7 +297,70 @@ function reduceCommand(
       return reject(
         'acknowledge_transition',
         'not_available',
-        `Transition kind "${pending.kind}" is not implemented in PH02-A01.`,
+        `Transition kind "${pending.kind}" is not implemented in PH03-A01.`,
+      );
+    }
+
+    case 'ask_question': {
+      if (state.snapshot.phase !== 'investigation') {
+        return reject('ask_question', 'invalid_phase', `Cannot ask question in ${state.snapshot.phase}.`);
+      }
+      const currentCase = catalog.cases.find(
+        (c) => c.subjectId === state.snapshot.currentSubjectId,
+      );
+      if (!currentCase) {
+        return reject('ask_question', 'not_available', 'No active subject.');
+      }
+
+      const resolved = resolveQuestion(currentCase, command.questionId);
+      if (!resolved) {
+        return reject('ask_question', 'not_available', `Question "${command.questionId}" is not available.`);
+      }
+
+      const isReplay = state.snapshot.answeredQuestionIds.includes(command.questionId);
+      const effectiveCost = isReplay ? 0 : resolved.inquiryCost;
+      const allowsZeroBalance = isReplay ? true : resolved.allowsZeroBalance;
+
+      if (!allowsZeroBalance && state.snapshot.inquiriesRemaining < effectiveCost) {
+        return reject('ask_question', 'insufficient_inquiries', 'No supplementary inquiries remaining.');
+      }
+
+      const pbCounter = nextId(state.nextCounter);
+      const firstLine = resolved.sequence.lines[0];
+      const pendingTestimony: TestimonyEntry | null =
+        !isReplay && resolved.testimonyId && resolved.testimonySummary
+          ? {
+              testimonyId: resolved.testimonyId,
+              evidenceId: makeEvidenceId(currentCase.subjectId, 'testimony', resolved.testimonyId),
+              subjectId: currentCase.subjectId,
+              summaryText: resolved.testimonySummary,
+              isPinnable: true,
+            }
+          : null;
+
+      return accept(
+        {
+          ...state,
+          snapshot: {
+            ...state.snapshot,
+            phase: 'dialogue_delivery',
+            inquiriesRemaining: state.snapshot.inquiriesRemaining - effectiveCost,
+            answeredQuestionIds: isReplay
+              ? state.snapshot.answeredQuestionIds
+              : [...state.snapshot.answeredQuestionIds, command.questionId],
+            activeCharacterState: firstLine?.expression ?? 'neutral',
+          },
+          activeDialogue: {
+            playbackInstanceId: makePlaybackId(pbCounter),
+            sequence: resolved.sequence,
+            lineIndex: 0,
+            isReplay,
+            pendingTestimony,
+          },
+          audioEvents: [],
+          nextCounter: pbCounter,
+        },
+        'ask_question',
       );
     }
 
@@ -237,7 +368,10 @@ function reduceCommand(
       if (command.sessionId !== state.snapshot.sessionId) {
         return reject('advance_dialogue', 'stale_session', 'Session ID mismatch.');
       }
-      if (state.snapshot.phase !== 'introduction') {
+      if (
+        state.snapshot.phase !== 'introduction' &&
+        state.snapshot.phase !== 'dialogue_delivery'
+      ) {
         return reject('advance_dialogue', 'invalid_phase', 'No active dialogue phase.');
       }
       const active = state.activeDialogue;
@@ -269,13 +403,17 @@ function reduceCommand(
         );
       }
 
+      const updatedTestimony = active.isReplay
+        ? state.snapshot.testimony
+        : appendUniqueTestimony(state.snapshot.testimony, active.pendingTestimony);
+
       return accept(
         {
           ...state,
           snapshot: {
             ...state.snapshot,
             phase: 'investigation',
-            inquiriesRemaining: MAX_SUPPLEMENTARY_INQUIRIES,
+            testimony: updatedTestimony,
             activeCharacterState: 'neutral',
           },
           activeDialogue: null,
@@ -285,7 +423,6 @@ function reduceCommand(
       );
     }
 
-    case 'ask_question':
     case 'pin_evidence':
     case 'unpin_evidence':
     case 'submit_confrontation':
@@ -296,7 +433,7 @@ function reduceCommand(
       return reject(
         command.type,
         'not_available',
-        `${command.type} is scheduled for subsequent PH02 phases.`,
+        `${command.type} is scheduled for PH04.`,
       );
     }
   }

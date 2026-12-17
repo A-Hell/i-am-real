@@ -2,6 +2,7 @@ import type {
   KeyedAudioEvent,
   PlaybackInstanceId,
   SubjectId,
+  TestimonyEntry,
 } from '../contracts';
 import type {
   CaseAuthoringRecord,
@@ -13,6 +14,8 @@ export interface ActiveDialogueInternal {
   readonly playbackInstanceId: PlaybackInstanceId;
   readonly sequence: DialogueSequence;
   readonly lineIndex: number;
+  readonly isReplay: boolean;
+  readonly pendingTestimony: TestimonyEntry | null;
 }
 
 export interface EngineState {

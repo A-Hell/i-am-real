@@ -3,11 +3,11 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-export async function verifyScreeningFlow(page, origin, output, deskPass) {
-  await mkdir(output, { recursive: true });
+export async function verifyScreeningFlow(page, origin, output, deskPass, saveCaptures = true) {
+  if (saveCaptures) await mkdir(output, { recursive: true });
   await page('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   const call = 'button[aria-label="Call subject"]';
-  const next = '.screening-caption button';
+  const next = '.dialogue-line';
 
   async function evaluate(expression) {
     const result = await page('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -35,6 +35,7 @@ export async function verifyScreeningFlow(page, origin, output, deskPass) {
   }
 
   async function capture(name) {
+    if (!saveCaptures) return;
     if (deskPass === 'contact' && name !== 'investigation') return;
     if (deskPass && name !== 'empty' && name !== 'investigation') return;
     if (deskPass === 'contact') await until(`document.querySelector('.seated-contact-art')?.naturalWidth > 0`);
@@ -66,10 +67,10 @@ export async function verifyScreeningFlow(page, origin, output, deskPass) {
   await until(`document.querySelector('[data-phase="subject_arriving"]') &&
     document.querySelector('[data-layer="subject"]').getAnimations().some(a => a.currentTime > 350 && a.playState === 'running')`);
   assert.equal(await evaluate(`document.querySelector(${JSON.stringify(call)}).disabled`), true);
-  assert.equal(await evaluate('document.querySelector(".screening-caption") === null'), true);
+  assert.equal(await evaluate('document.querySelector(".dialogue-line") === null'), true);
   await capture('entrance');
 
-  const officerLine = await until(`document.querySelector('.screening-caption p')?.textContent`);
+  const officerLine = await until(`document.querySelector('.dialogue-line[data-complete="true"] .dialogue-reveal')?.textContent`);
   assert.equal(officerLine, 'Introduce yourself.');
   const repeatedAdvance = await evaluate(withStore(`
     const button = document.querySelector(${JSON.stringify(next)});
@@ -79,8 +80,7 @@ export async function verifyScreeningFlow(page, origin, output, deskPass) {
     return { phase: first.phase, unchanged: first === gameStore.getView(), lineIndex: first.dialogue?.lineIndex };
   `));
   assert.deepEqual(repeatedAdvance, { phase: 'introduction', unchanged: true, lineIndex: 1 });
-  await until(`document.querySelector('.screening-caption p')?.textContent.startsWith('Mara Ellis.')`);
-  const answer = await evaluate(`document.querySelector('.screening-caption p').textContent`);
+  const answer = await until(`document.querySelector('.dialogue-line[data-complete="true"] .dialogue-reveal')?.textContent`);
   assert.equal(answer, 'Mara Ellis. I’m 43, I live on Ashford Street, and I’ve been working at Central Hospital as a nurse since 2016. I am real.');
   await capture('introduction');
   await evaluate(`document.querySelector(${JSON.stringify(next)}).click()`);
@@ -92,7 +92,7 @@ export async function verifyScreeningFlow(page, origin, output, deskPass) {
   `));
   assert.deepEqual(investigation, { documents: ['mara-hra', 'mara-employment', 'mara-contractor'], inquiries: 5,
     subject: 'mara', pose: 'neutral', door: 'closed' });
-  assert.equal(await evaluate('document.querySelectorAll("button:not(:disabled)").length'), 0);
+  assert.equal(await evaluate('document.querySelector(".document-pile:not(:disabled)") !== null'), true);
   await capture('investigation');
   console.log('PASS real-store sequence, duplicate CALL and rapid dialogue advancement');
 

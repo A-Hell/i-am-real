@@ -6,6 +6,8 @@ import { basename, dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { verifyScreeningFlow } from './screening-flow.mjs';
+import { verifyInvestigation } from './investigation-flow.mjs';
+import { recordPresentation } from './record-presentation.mjs';
 
 const executable = process.env.IAR_VISUAL_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const origin = process.argv[2] ?? 'http://127.0.0.1:5192/';
@@ -56,7 +58,7 @@ try {
       const timer = setTimeout(() => {
         pending.delete(id);
         reject(new Error(`DevTools timed out on ${method}`));
-      }, 10000);
+      }, method === 'Runtime.evaluate' && params.awaitPromise ? 25000 : 10000);
       pending.set(id, { resolve, reject, timer });
       socket.send(JSON.stringify({ id, method, params, sessionId }));
     });
@@ -67,13 +69,18 @@ try {
   const page = (method, params) => send(method, params, sessionId);
   await page('Page.enable');
   const deskPass = process.argv.find(arg => arg === '--desk-before' || arg === '--desk-after');
-  if (process.argv.includes('--mara-contact')) {
+  if (process.argv.includes('--record-presentation')) {
+    await recordPresentation(page, origin, fileURLToPath(new URL('./ph03-c02/', import.meta.url)));
+  } else if (process.argv.includes('--investigation')) {
+    await verifyInvestigation(page, origin, fileURLToPath(new URL('./ph03-c03/', import.meta.url)));
+  } else if (process.argv.includes('--mara-contact')) {
     await verifyScreeningFlow(page, origin, fileURLToPath(new URL('./ph02-c04/', import.meta.url)), 'contact');
     await verifyMaraContact(page);
   } else if (deskPass) {
     await verifyScreeningFlow(page, origin, fileURLToPath(new URL('./ph02-c03/', import.meta.url)), deskPass.slice(7));
-  } else if (process.argv.includes('--integration')) {
-    await verifyScreeningFlow(page, origin, fileURLToPath(new URL('./ph02-c02/', import.meta.url)));
+  } else if (process.argv.includes('--integration') || process.argv.includes('--transition-check')) {
+    await verifyScreeningFlow(page, origin, fileURLToPath(new URL('./ph02-c02/', import.meta.url)), undefined,
+      !process.argv.includes('--transition-check'));
   } else {
     await captureFixtures(page);
   }

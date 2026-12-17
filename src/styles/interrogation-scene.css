@@ -7,6 +7,7 @@
 }
 
 .interrogation-stage {
+  container-type: size;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -39,7 +40,9 @@
 .scene-layer[data-layer='interface'] { pointer-events: none; }
 
 .arrival-door { position: absolute; inset: 0; opacity: 0; }
-.scene-layer[data-arriving='true'] { opacity: 0; }
+.scene-layer[data-arriving='true'],
+.scene-layer[data-departing='true'] { opacity: 0; transform-origin: 21% 63%; }
+.seat-transition { opacity: 0; pointer-events: none; }
 
 .scene-layer[data-layer='subject-contact'] { pointer-events: none; }
 
@@ -52,6 +55,16 @@
   mask-image:
     radial-gradient(ellipse 6.4% 4.5% at 45.2% 32.5%, #000 69%, transparent 100%),
     radial-gradient(ellipse 6.4% 4.5% at 58.8% 29.6%, #000 69%, transparent 100%);
+}
+
+.seated-blink-art[data-blink-fixed='false'] { animation: seated-blink 5.4s step-end infinite; }
+@keyframes seated-blink {
+  0%, 88%, 92%, 100% { opacity: 0; }
+  89%, 91% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seated-blink-art[data-blink-fixed='false'] { animation: none; opacity: 0; }
 }
 
 .desk-prop,
@@ -84,40 +97,7 @@
   pointer-events: auto;
 }
 
-.scene-call:enabled:hover { background: #f2c88622; border-color: #e7bd7570; }
+.desk-prop:has(.scene-call:enabled:hover) > img { filter: brightness(1.12); }
+.desk-prop:has(.scene-call:focus-visible) > img { filter: brightness(1.25) drop-shadow(0 0 .2cqw #efcf9b9e); }
 .scene-call:disabled { cursor: default; }
-.scene-call:focus-visible,
-.screening-caption button:focus-visible { outline: 2px solid #f2c886; outline-offset: 3px; }
-
-.screening-caption,
-.screening-status {
-  position: absolute;
-  background: #1c1c16f2;
-  border: 1px solid #8e7551;
-  color: #f1e4c9;
-  font-size: clamp(.8rem, 1.1vw, 1.25rem);
-}
-
-.screening-caption {
-  display: flex;
-  align-items: end;
-  gap: 1rem;
-  inset: auto 23% 11% 30%;
-  padding: clamp(.55rem, 1.2vw, 1.4rem);
-  pointer-events: auto;
-}
-
-.screening-caption-copy { flex: 1; min-width: 0; }
-.screening-caption h1 { margin: 0 0 .35rem; font-size: .9em; color: #e6ba78; }
-.screening-caption p { margin: 0; line-height: 1.35; }
-.screening-caption button {
-  padding: .45em .65em;
-  border: 1px solid #8e7551;
-  color: inherit;
-  background: #363126;
-  font: inherit;
-  cursor: pointer;
-}
-
-.screening-caption button:hover { background: #4c3d28; }
-.screening-status { left: 50%; bottom: 12%; margin: 0; padding: .45em .7em; transform: translateX(-50%); }
+.scene-call:focus-visible { outline: none; }
