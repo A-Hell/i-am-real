@@ -1,6 +1,6 @@
 # I am real. — Production repository directives
 
-The Creative Director is Armaghan. The Head Agent owns canon, interface contracts, task prompts and acceptance decisions. Work on main in your own local clone and only in the directories assigned by your task prompt.
+The Creative Director is Armaghan. The Head Agent owns canon, interface contracts, task prompts and acceptance decisions. Work on main in the approved shared local checkout and only in the directories assigned by your task prompt.
 
 ## Authority order
 1. The current task prompt and explicitly approved change decisions.
@@ -18,7 +18,7 @@ The Creative Director is Armaghan. The Head Agent owns canon, interface contract
 
 ## Working rules
 - Do not start implementing the shared store or UI against guessed interface definitions. Wait for the contract lock and first task prompt.
-- Main is the only branch. Each agent uses a separate clone. Start a task from a clean, synchronized main; make scoped local commits; coordinate one push at a time with Armaghan. Before pushing, fetch/rebase unpublished local commits onto current origin/main, rerun affected checks, and request approval to push. If another agent changed an owned/shared file unexpectedly, or a conflict appears, stop and report it; never overwrite changes.
+- Main is the only branch. Codex and Antigravity operate in the Creative Director-approved single shared local checkout on `main` (never concurrently on the same files). Start a task from a clean, synchronized main; run git operations sequentially, make explicitly scoped local commits touching only your assigned files, and coordinate pushes one at a time with Armaghan. Before pushing, fetch/rebase unpublished local commits onto current origin/main, rerun affected checks, and request approval to push. If another agent changed an owned/shared file unexpectedly, or a conflict appears, stop and report it; never overwrite changes.
 - Do not alter story facts, approved faces, labels, names or case data to make implementation easier. Report missing details instead.
 - All text is rendered as real HTML, not AI-generated gameplay lettering. Use provided fonts, seals and ink. Never mark a visual artifact as an evidence clue.
 - Keep developer-only case metadata, potential spoilers and source documents out of public/assets/ and any intentional player-facing UI. Client-only builds cannot provide real secrecy from developer tools; don't pretend otherwise.

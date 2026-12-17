@@ -11,7 +11,7 @@
 ## Git workflow — main only
 
 - Keep a single remote branch: main.
-- Codex and Antigravity use separate local clones of the same repository, both checked out to main. Never share one working directory between different tools.
+- Codex and Antigravity work on `main` in a single Creative Director-approved shared local checkout. Git operations must be sequential (never run concurrent git commands or edit the other agent's files), and every commit must be explicitly scoped to the task's authorized paths.
 - Before starting: confirm the worktree is clean, run `git switch main` and `git pull --ff-only origin main`. If this fails, stop and report the divergence or local changes.
 - Work only in your owned files. Make small, scoped local commits after running the relevant checks.
 - Before pushing: coordinate an exclusive push window with Armaghan. Run `git fetch origin`; if there are newer commits, inspect their changes, then rebase only your unpublished local commits onto origin/main. Rerun affected checks.

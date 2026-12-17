@@ -1,13 +1,18 @@
-# Interface lock — pending
+# Interface lock — DRAFT (awaiting review)
 
-The repository bootstrap intentionally contains no gameplay interface implementation. The next Head Agent task will specify and lock the TypeScript contracts for:
+The shared TypeScript contract draft has been authored under `src/contracts/` and documented in `docs/integration/CONTRACTS.md`.
 
-- Stable subject, document, field, question, statement, confrontation and expression IDs.
-- Case data shape, dialogue sequences, evidence selectors, authored condition handling and verdict rules.
-- Orthogonal game-state and active-panel/view state; gameplay owns transitions.
-- Public commands and read-only UI selectors. Codex consumes these; Antigravity implements them.
-- Character pose/state and scene transition events, animation-completion acknowledgments and interruption behavior.
-- Asset paths, fallback behavior, document pinning and inspection view.
-- Unit and integration test acceptance criteria.
+**Status:** `DRAFT — awaiting Head Agent and Codex review`
 
-Until these definitions are reviewed, do not write separate incompatible versions of the shared store, schemas or presentation adapters. No speculative interface claims should be treated as accepted.
+## Implemented contract modules
+- `src/contracts/ids.ts` — Stable case, subject, question, document, testimony, pair, and transition identifiers.
+- `src/contracts/assets.ts` — Stage coordinates (`1920x1080` / `1672x941`), character states, door states, desk objects, seals, audio cues, and transition acknowledgments.
+- `src/contracts/documents.ts` — All 17 `template-schema.json` document template types, repeatable `rows`, contextual prompts, and `DocumentView`.
+- `src/contracts/case.ts` — Internal `CaseAuthoringRecord` (separated from player-facing projections), dialogue sequences, inquiry cost semantics, `EvidenceRef`, confrontation rules, and journal entries.
+- `src/contracts/lifecycle.ts` — `GamePhase` lifecycle and strict `GameplayStateSnapshot` vs `PresentationLocalState` ownership boundary.
+- `src/contracts/commands.ts` — Typed `GameCommand` union, `CommandRejectionReason`, and `CommandResult`.
+- `src/contracts/selectors.ts` — Read-only `GameViewProjection` and `CommandDispatcher`.
+- `src/contracts/fixture.ts` — Typed consumer usage fixture.
+- `src/contracts/index.ts` — Single public export entry point.
+
+Until Head Agent and Codex approve and lock these contracts, do not begin PH02 engine or UI implementation against them.
