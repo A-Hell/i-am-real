@@ -1,0 +1,152 @@
+import {
+  MAX_ACTIVE_PINS,
+  MAX_SUPPLEMENTARY_INQUIRIES,
+  type ActiveDialogueProjection,
+  type AvailableInteractionsProjection,
+  type GameViewProjection,
+  type QuestionOptionView,
+} from '../contracts';
+import { STANDARD_GENERIC_QUESTIONS } from '../data/mara';
+import type { EngineCatalog, EngineState } from './internal';
+
+function buildAvailableInteractions(state: EngineState): AvailableInteractionsProjection {
+  const { phase, pendingTransition, activePinIds } = state.snapshot;
+  const isWaiting = phase === 'awaiting_call';
+  const isInvestigation = phase === 'investigation';
+  const isDialogue =
+    phase === 'introduction' ||
+    phase === 'dialogue_delivery' ||
+    phase === 'subject_reaction' ||
+    phase === 'hidden_ending_dialogue';
+
+  const hasSubject = state.snapshot.currentSubjectId !== null;
+  const isTerminal =
+    phase === 'session_init' ||
+    phase === 'hidden_ending_finale' ||
+    phase === 'ending_credits' ||
+    phase === 'shift_complete';
+
+  return {
+    canCallSubject: isWaiting && pendingTransition === null,
+    canAdvanceDialogue: isDialogue && state.activeDialogue !== null,
+    canAskQuestions: isInvestigation,
+    canPinAdd: isInvestigation && activePinIds.length < MAX_ACTIVE_PINS,
+    canPinReplace: isInvestigation && activePinIds.length >= MAX_ACTIVE_PINS,
+    canPinRemove: isInvestigation && activePinIds.length > 0,
+    canApplyVerdict: isInvestigation,
+    canOpenHandbook: !isTerminal,
+    canOpenNotebook: !isTerminal,
+    canInspectDocuments: hasSubject && !isTerminal && phase !== 'subject_arriving',
+  };
+}
+
+function buildActiveDialogueProjection(
+  state: EngineState,
+  catalog: EngineCatalog,
+): ActiveDialogueProjection | null {
+  if (!state.activeDialogue) {
+    return null;
+  }
+  const { playbackInstanceId, sequence, lineIndex } = state.activeDialogue;
+  const currentLine = sequence.lines[lineIndex];
+  if (!currentLine) {
+    return null;
+  }
+  const currentCase =
+    state.snapshot.currentSubjectId !== null
+      ? catalog.cases.find((c) => c.subjectId === state.snapshot.currentSubjectId) ?? null
+      : null;
+
+  return {
+    playbackInstanceId,
+    sequenceId: sequence.sequenceId,
+    currentLine,
+    lineIndex,
+    totalLines: sequence.lines.length,
+    isFinalLine: lineIndex >= sequence.lines.length - 1,
+    chatterProfile: currentCase ? currentCase.chatterProfile : null,
+  };
+}
+
+function buildQuestionOptions(state: EngineState): readonly QuestionOptionView[] {
+  const { phase, currentSubjectId, answeredQuestionIds, inquiriesRemaining } = state.snapshot;
+  if (phase !== 'investigation' || currentSubjectId === null) {
+    return [];
+  }
+
+  return STANDARD_GENERIC_QUESTIONS.map((q) => {
+    const isAnswered = answeredQuestionIds.includes(q.questionId);
+    const effectiveCost: 0 | 1 = isAnswered ? 0 : 1;
+    return {
+      questionId: q.questionId,
+      category: q.category,
+      promptText: q.promptText,
+      documentRecordId: null,
+      revealDelayMs: 0,
+      isAnswered,
+      effectiveCost,
+      allowsZeroBalance: isAnswered,
+      canAskNow: isAnswered || inquiriesRemaining > 0,
+    };
+  });
+}
+
+export function projectGameView(state: EngineState, catalog: EngineCatalog): GameViewProjection {
+  const { snapshot } = state;
+  const currentSubjectId = snapshot.currentSubjectId;
+  const currentCase =
+    currentSubjectId !== null
+      ? catalog.cases.find((c) => c.subjectId === currentSubjectId) ?? null
+      : null;
+
+  const documents =
+    currentSubjectId !== null &&
+    snapshot.phase !== 'awaiting_call' &&
+    snapshot.phase !== 'session_init' &&
+    snapshot.phase !== 'shift_complete'
+      ? catalog.getDocumentsForSubject(currentSubjectId)
+      : [];
+
+  const targetDoc = documents.find((d) => d.isVerdictTarget) ?? null;
+
+  return {
+    sessionId: snapshot.sessionId,
+    phase: snapshot.phase,
+    caseIndex: snapshot.caseIndex,
+    totalCases: catalog.cases.length,
+    availableInteractions: buildAvailableInteractions(state),
+    dialogue: buildActiveDialogueProjection(state, catalog),
+    documents,
+    questions: buildQuestionOptions(state),
+    testimony: snapshot.testimony,
+    journal: snapshot.journal,
+    pins: {
+      activePins: [],
+      maxPins: MAX_ACTIVE_PINS,
+      canEnquire: false,
+      expectedPairKey: null,
+    },
+    inquiryBalance: {
+      remaining: snapshot.inquiriesRemaining,
+      max: MAX_SUPPLEMENTARY_INQUIRIES,
+    },
+    verdict: {
+      targetDocumentId: targetDoc ? targetDoc.recordId : null,
+      targetSlotId: 'hra_determination',
+      committedVerdict: snapshot.committedVerdict,
+      verdictHistory: snapshot.verdictHistory,
+      postShiftReport: null,
+    },
+    presentation: {
+      sessionId: snapshot.sessionId,
+      subjectId: currentSubjectId,
+      subjectDisplayName: currentCase ? currentCase.displayName : null,
+      characterState: snapshot.activeCharacterState,
+      doorState: snapshot.doorState,
+      pendingTransition: snapshot.pendingTransition,
+      audioEvents: state.audioEvents,
+      endingRoute: null,
+      showVerdictStampImpression: snapshot.stampImpressionVisible,
+    },
+  };
+}

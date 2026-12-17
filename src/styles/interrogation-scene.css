@@ -1,0 +1,90 @@
+.scene-viewport {
+  display: grid;
+  width: 100%;
+  height: 100dvh;
+  place-items: center;
+  background: #100f0d;
+}
+
+.interrogation-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100%, calc(100dvh * 16 / 9));
+  background: #171610;
+}
+
+.scene-master {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.scene-layer,
+.scene-art {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.scene-layer[data-layer='interface'] { pointer-events: none; }
+
+.arrival-door { position: absolute; inset: 0; opacity: 0; }
+.scene-layer[data-arriving='true'] { opacity: 0; }
+
+.scene-call {
+  position: absolute;
+  z-index: 1;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.scene-call:enabled:hover { background: #f2c88622; border-color: #e7bd7570; }
+.scene-call:disabled { cursor: default; }
+.scene-call:focus-visible,
+.screening-caption button:focus-visible { outline: 2px solid #f2c886; outline-offset: 3px; }
+
+.screening-caption,
+.screening-status {
+  position: absolute;
+  background: #1c1c16f2;
+  border: 1px solid #8e7551;
+  color: #f1e4c9;
+  font-size: clamp(.8rem, 1.1vw, 1.25rem);
+}
+
+.screening-caption {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  inset: auto 23% 11% 30%;
+  padding: clamp(.55rem, 1.2vw, 1.4rem);
+  pointer-events: auto;
+}
+
+.screening-caption-copy { flex: 1; min-width: 0; }
+.screening-caption h1 { margin: 0 0 .35rem; font-size: .9em; color: #e6ba78; }
+.screening-caption p { margin: 0; line-height: 1.35; }
+.screening-caption button {
+  padding: .45em .65em;
+  border: 1px solid #8e7551;
+  color: inherit;
+  background: #363126;
+  font: inherit;
+  cursor: pointer;
+}
+
+.screening-caption button:hover { background: #4c3d28; }
+.screening-status { left: 50%; bottom: 12%; margin: 0; padding: .45em .7em; transform: translateX(-50%); }

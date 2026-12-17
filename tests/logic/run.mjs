@@ -1,0 +1,41 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'i-am-real-logic-tests-'));
+
+try {
+  const tscPath = path.resolve('node_modules/typescript/bin/tsc');
+  execFileSync(
+    process.execPath,
+    [
+      tscPath,
+      '--outDir',
+      outDir,
+      '--module',
+      'commonjs',
+      '--moduleResolution',
+      'node',
+      '--target',
+      'ES2022',
+      '--esModuleInterop',
+      '--resolveJsonModule',
+      '--strict',
+      '--skipLibCheck',
+      '--noEmit',
+      'false',
+      'tests/logic/node-shims.d.ts',
+      'tests/logic/foundations.test.ts',
+    ],
+    { stdio: 'inherit' },
+  );
+
+  const testFile = path.join(outDir, 'tests/logic/foundations.test.js');
+  execFileSync(process.execPath, ['--test', testFile], {
+    stdio: 'inherit',
+    env: { ...process.env, NODE_PATH: path.resolve('node_modules') },
+  });
+} finally {
+  fs.rmSync(outDir, { recursive: true, force: true });
+}

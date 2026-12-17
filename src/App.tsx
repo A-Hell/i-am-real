@@ -1,9 +1,13 @@
-// Bootstrap only. Codex owns the composition root after shared contracts are approved.
+import { InterrogationScene } from './components/InterrogationScene';
+import { ScreeningRoom } from './components/ScreeningRoom';
+import { getVisualFixture } from './scene/visualFixtures';
+import { gameStore } from './store';
+
 export default function App() {
-  return (
-    <main className="bootstrap">
-      <h1>I am real.</h1>
-      <p>Production repository initialized.</p>
-    </main>
-  );
+  const fixture = import.meta.env.DEV
+    ? getVisualFixture(new URLSearchParams(window.location.search).get('view'))
+    : null;
+  return fixture
+    ? <main className="scene-viewport"><InterrogationScene {...fixture} /></main>
+    : <ScreeningRoom store={gameStore} />;
 }

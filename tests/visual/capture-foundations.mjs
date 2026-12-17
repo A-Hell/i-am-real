@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { verifyScreeningFlow } from './screening-flow.mjs';
+
+const executable = process.env.IAR_VISUAL_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const origin = process.argv[2] ?? 'http://127.0.0.1:5192/';
+const output = fileURLToPath(new URL('./ph02-c01/', import.meta.url));
+const tempRoot = await realpath(tmpdir());
+const profile = await mkdtemp(join(tempRoot, 'iar-visual-'));
+const browser = spawn(executable, [
+  '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+  '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
+], { stdio: 'ignore', windowsHide: true });
+const browserExit = new Promise(resolve => browser.once('exit', resolve));
+let launchError;
+browser.once('error', error => { launchError = error; });
+
+async function debuggerUrl() {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    if (launchError) throw launchError;
+    if (browser.exitCode !== null) throw new Error(`Browser exited with status ${browser.exitCode}`);
+    const address = await readFile(join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '');
+    const [port, path] = address.trim().split(/\r?\n/);
+    if (port && path) return `ws://127.0.0.1:${port}${path}`;
+    await delay(100);
+  }
+  throw new Error('Chromium did not expose its DevTools port');
+}
+
+let socket;
+try {
+  socket = new WebSocket(await debuggerUrl());
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+  let nextId = 0;
+  const pending = new Map();
+  socket.addEventListener('message', event => {
+    const { id, result, error } = JSON.parse(event.data);
+    const call = pending.get(id);
+    if (!call) return;
+    pending.delete(id);
+    clearTimeout(call.timer);
+    if (error) call.reject(new Error(error.message));
+    else call.resolve(result);
+  });
+  function send(method, params = {}, sessionId) {
+    return new Promise((resolve, reject) => {
+      const id = ++nextId;
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`DevTools timed out on ${method}`));
+      }, 10000);
+      pending.set(id, { resolve, reject, timer });
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+  }
+
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const page = (method, params) => send(method, params, sessionId);
+  await page('Page.enable');
+  if (process.argv.includes('--integration')) {
+    await verifyScreeningFlow(page, origin, fileURLToPath(new URL('./ph02-c02/', import.meta.url)));
+  } else {
+    await captureFixtures(page);
+  }
+} finally {
+  socket?.close();
+  if (browser.pid && browser.exitCode === null) browser.kill();
+  if (browser.pid) await Promise.race([browserExit, delay(2000)]);
+  const resolvedProfile = await realpath(profile).catch(() => null);
+  if (resolvedProfile && dirname(resolvedProfile) === tempRoot && basename(resolvedProfile).startsWith('iar-visual-')) {
+    await rm(resolvedProfile, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 }).catch(error => {
+      console.warn(`Temporary browser profile could not be removed: ${error.code}`);
+    });
+  }
+}
+
+async function captureFixtures(page) {
+  const capture = !process.argv.includes('--check-fixtures');
+  if (capture) await mkdir(output, { recursive: true });
+
+  for (const [width, height] of [[1920, 1080], [1366, 768], [1280, 720]]) {
+    await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    const views = width === 1920 ? ['empty', 'seated', 'open-door'] : ['empty', 'seated'];
+    for (const view of views) {
+      const url = new URL(origin);
+      url.searchParams.set('view', view);
+      const navigation = await page('Page.navigate', { url: url.href });
+      assert.equal(navigation.errorText, undefined);
+      let state;
+      for (let attempt = 0; attempt < 100; attempt++) {
+        try {
+          const { result } = await page('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+            const stage = document.querySelector('.interrogation-stage');
+            if (location.href !== ${JSON.stringify(url.href)} || !stage) return null;
+            const images = [...stage.querySelectorAll('img')];
+            if (!images.every(img => img.complete && img.naturalWidth > 0)) return null;
+            const rect = stage.getBoundingClientRect();
+            return {
+              dimensions: [innerWidth, innerHeight], stage: [rect.width, rect.height],
+              layers: [...stage.querySelectorAll('[data-layer]')].map(node => node.dataset.layer),
+              imagePaths: images.map(img => new URL(img.src).pathname),
+              docs: stage.querySelectorAll('img[src*="/documents/"]').length,
+            };
+          })()` });
+          state = result.value;
+        } catch (error) {
+          if (!/context/i.test(error.message)) throw error;
+        }
+        if (state) break;
+        await delay(50);
+      }
+      assert.ok(state, `${view} at ${width} × ${height} did not finish rendering`);
+      assert.deepEqual(state.dimensions, [width, height]);
+      assert.ok(Math.abs(state.stage[0] / state.stage[1] - 16 / 9) < 0.001);
+      assert.ok(state.stage[0] <= width && state.stage[1] <= height);
+      assert.deepEqual(state.layers, ['room', 'chair', 'subject', 'desk', 'objects', 'interface']);
+      assert.equal(state.docs, 0);
+      assert.equal(state.imagePaths.length, view === 'seated' ? 12 : 11);
+      assert.equal(state.imagePaths.some(path => path.endsWith('/characters/mara/neutral.png')), view === 'seated');
+      assert.ok(state.imagePaths.some(path => path.endsWith(view === 'open-door' ? '/door-open.png' : '/door-closed.png')));
+      const filename = `${view}-${width}x${height}.webp`;
+      if (capture) {
+        const { data } = await page('Page.captureScreenshot', { format: 'webp', quality: 92 });
+        await writeFile(join(output, filename), Buffer.from(data, 'base64'));
+      }
+      console.log(`PASS ${filename}`);
+    }
+  }
+}
