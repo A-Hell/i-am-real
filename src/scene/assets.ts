@@ -32,11 +32,8 @@ export function resolveDoor(state: DoorVisualState): AssetSources {
 }
 
 export function resolveDeskObject(id: DeskObjectId) {
-  const { pixelXYWH, path } = deskPlacement.objects[id];
-  const [x, y, width, height] = pixelXYWH;
-  const rect: MasterRect = [x, y, width, height];
-  const sources = id === 'call-pressed' ? [url(path), url(deskPlacement.objects['call-idle'].path)] : [url(path)];
-  return { rect, sources };
+  const { path } = deskPlacement.objects[id];
+  return id === 'call-pressed' ? [url(path), url(deskPlacement.objects['call-idle'].path)] : [url(path)];
 }
 
 export function resolveCharacter(subjectId: SubjectId, requestedPose: CharacterSpriteState) {

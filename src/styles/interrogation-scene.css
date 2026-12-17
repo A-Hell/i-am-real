@@ -41,14 +41,47 @@
 .arrival-door { position: absolute; inset: 0; opacity: 0; }
 .scene-layer[data-arriving='true'] { opacity: 0; }
 
+.scene-layer[data-layer='subject-contact'] { pointer-events: none; }
+
+.seated-contact-shadow {
+  position: absolute;
+  background: radial-gradient(ellipse closest-side, #140c08a6 0%, #140c085c 53%, transparent 100%);
+}
+
+.seated-blink-art {
+  mask-image:
+    radial-gradient(ellipse 6.4% 4.5% at 45.2% 32.5%, #000 69%, transparent 100%),
+    radial-gradient(ellipse 6.4% 4.5% at 58.8% 29.6%, #000 69%, transparent 100%);
+}
+
+.desk-prop,
+.desk-contact-shadow {
+  position: absolute;
+  pointer-events: none;
+}
+
+.desk-prop {
+  z-index: 1;
+  transform-origin: center bottom;
+}
+
+.desk-prop .scene-art { object-fit: fill; }
+
+.desk-contact-shadow {
+  background: radial-gradient(ellipse closest-side, #100b08b8 0%, #100b087a 53%, #100b0800 100%);
+}
+
 .scene-call {
   position: absolute;
-  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8%;
   background: transparent;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .scene-call:enabled:hover { background: #f2c88622; border-color: #e7bd7570; }

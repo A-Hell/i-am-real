@@ -5,7 +5,7 @@ import { gameStore } from './store';
 
 export default function App() {
   const fixture = import.meta.env.DEV
-    ? getVisualFixture(new URLSearchParams(window.location.search).get('view'))
+    ? getVisualFixture(new URLSearchParams(window.location.search))
     : null;
   return fixture
     ? <main className="scene-viewport"><InterrogationScene {...fixture} /></main>

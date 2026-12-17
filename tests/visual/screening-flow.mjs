@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-export async function verifyScreeningFlow(page, origin, output) {
+export async function verifyScreeningFlow(page, origin, output, deskPass) {
   await mkdir(output, { recursive: true });
   await page('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   const call = 'button[aria-label="Call subject"]';
@@ -35,9 +35,13 @@ export async function verifyScreeningFlow(page, origin, output) {
   }
 
   async function capture(name) {
+    if (deskPass === 'contact' && name !== 'investigation') return;
+    if (deskPass && name !== 'empty' && name !== 'investigation') return;
+    if (deskPass === 'contact') await until(`document.querySelector('.seated-contact-art')?.naturalWidth > 0`);
     await until(`document.images.length > 0 && [...document.images].every(img => img.complete && img.naturalWidth > 0)`);
     const { data } = await page('Page.captureScreenshot', { format: 'webp', quality: 92 });
-    await writeFile(join(output, `${name}-1920x1080.webp`), Buffer.from(data, 'base64'));
+    const prefix = deskPass === 'contact' ? 'after-' : deskPass ? `${deskPass}-` : '';
+    await writeFile(join(output, `${prefix}${name}-1920x1080.webp`), Buffer.from(data, 'base64'));
   }
 
   // Inspect the same public adapter that the application subscribes to in this dev page.
@@ -91,6 +95,28 @@ export async function verifyScreeningFlow(page, origin, output) {
   assert.equal(await evaluate('document.querySelectorAll("button:not(:disabled)").length'), 0);
   await capture('investigation');
   console.log('PASS real-store sequence, duplicate CALL and rapid dialogue advancement');
+
+  if (deskPass) {
+    await page('Emulation.setDeviceMetricsOverride', { width: 1600, height: 800, deviceScaleFactor: 1, mobile: false });
+    await openRoom();
+    const hit = await evaluate(`(() => {
+      const button = document.querySelector(${JSON.stringify(call)});
+      const buttonBox = button.getBoundingClientRect();
+      const stage = document.querySelector('.interrogation-stage').getBoundingClientRect();
+      const art = document.querySelector('img[src$="/call-idle.png"]').getBoundingClientRect();
+      const x = art.x + art.width / 2, y = art.y + art.height / 2;
+      return { x, y, stageX: stage.x, stageWidth: stage.width, stageHeight: stage.height,
+        aligned: ['x', 'y', 'width', 'height'].every(key => Math.abs(art[key] - buttonBox[key]) < .5),
+        centerHit: document.elementFromPoint(x, y) === button };
+    })()`);
+    assert.ok(hit.stageX > 0 && Math.abs(hit.stageWidth / hit.stageHeight - 16 / 9) < 0.001);
+    assert.ok(hit.aligned && hit.centerHit);
+    await page('Input.dispatchMouseEvent', { type: 'mousePressed', x: hit.x, y: hit.y, button: 'left', clickCount: 1 });
+    await page('Input.dispatchMouseEvent', { type: 'mouseReleased', x: hit.x, y: hit.y, button: 'left', clickCount: 1 });
+    await until(`document.querySelector('[data-phase="subject_arriving"]') !== null`);
+    console.log('PASS physical CALL hotspot aligned with artwork in a letterboxed viewport');
+    return;
+  }
 
   await openRoom();
   await evaluate(`document.querySelector(${JSON.stringify(call)}).click()`);

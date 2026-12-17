@@ -66,7 +66,13 @@ try {
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const page = (method, params) => send(method, params, sessionId);
   await page('Page.enable');
-  if (process.argv.includes('--integration')) {
+  const deskPass = process.argv.find(arg => arg === '--desk-before' || arg === '--desk-after');
+  if (process.argv.includes('--mara-contact')) {
+    await verifyScreeningFlow(page, origin, fileURLToPath(new URL('./ph02-c04/', import.meta.url)), 'contact');
+    await verifyMaraContact(page);
+  } else if (deskPass) {
+    await verifyScreeningFlow(page, origin, fileURLToPath(new URL('./ph02-c03/', import.meta.url)), deskPass.slice(7));
+  } else if (process.argv.includes('--integration')) {
     await verifyScreeningFlow(page, origin, fileURLToPath(new URL('./ph02-c02/', import.meta.url)));
   } else {
     await captureFixtures(page);
@@ -102,6 +108,7 @@ async function captureFixtures(page) {
             const stage = document.querySelector('.interrogation-stage');
             if (location.href !== ${JSON.stringify(url.href)} || !stage) return null;
             const images = [...stage.querySelectorAll('img')];
+            if (${view === 'seated'} && !stage.querySelector('.seated-contact-art')) return null;
             if (!images.every(img => img.complete && img.naturalWidth > 0)) return null;
             const rect = stage.getBoundingClientRect();
             return {
@@ -122,9 +129,9 @@ async function captureFixtures(page) {
       assert.deepEqual(state.dimensions, [width, height]);
       assert.ok(Math.abs(state.stage[0] / state.stage[1] - 16 / 9) < 0.001);
       assert.ok(state.stage[0] <= width && state.stage[1] <= height);
-      assert.deepEqual(state.layers, ['room', 'chair', 'subject', 'desk', 'objects', 'interface']);
+      assert.deepEqual(state.layers, ['room', 'chair', 'subject', 'desk', 'subject-contact', 'objects', 'interface']);
       assert.equal(state.docs, 0);
-      assert.equal(state.imagePaths.length, view === 'seated' ? 12 : 11);
+      assert.equal(state.imagePaths.length, view === 'seated' ? 13 : 11);
       assert.equal(state.imagePaths.some(path => path.endsWith('/characters/mara/neutral.png')), view === 'seated');
       assert.ok(state.imagePaths.some(path => path.endsWith(view === 'open-door' ? '/door-open.png' : '/door-closed.png')));
       const filename = `${view}-${width}x${height}.webp`;
@@ -134,5 +141,48 @@ async function captureFixtures(page) {
       }
       console.log(`PASS ${filename}`);
     }
+  }
+}
+
+async function verifyMaraContact(page) {
+  await page('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  for (const pose of ['neutral', 'blink', 'irritated', 'relieved', 'shocked']) {
+    const url = new URL(origin);
+    url.searchParams.set('view', 'mara-contact');
+    url.searchParams.set('pose', pose);
+    assert.equal((await page('Page.navigate', { url: url.href })).errorText, undefined);
+    let frames;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try {
+        const { result } = await page('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+          if (location.href !== ${JSON.stringify(url.href)}) return null;
+          const behind = document.querySelector('[data-layer="subject"] img:not(.seated-blink-art)');
+          const front = document.querySelector('.seated-contact-art');
+          const blink = document.querySelector('.seated-blink-art');
+          if (!front?.complete || !front.naturalWidth || (blink && (!blink.complete || !blink.naturalWidth))) return null;
+          const master = document.querySelector('.scene-master').getBoundingClientRect();
+          const box = front.getBoundingClientRect();
+          const clip = Number.parseFloat(front.style.clipPath.slice(6)) / 100;
+          return { behind: behind.src, front: front.src, blink: blink?.src, maskedBlink: blink ? getComputedStyle(blink).maskImage !== 'none' : false,
+            aligned: ['x','y','width','height'].every(k => Math.abs(box[k] - behind.getBoundingClientRect()[k]) < .1),
+            seam: Math.round((box.top + box.height * clip - master.top) * 941 / master.height),
+            shadows: document.querySelectorAll('.seated-contact-shadow').length };
+        })()` });
+        frames = result.value;
+      } catch (error) {
+        if (!/context/i.test(error.message)) throw error;
+      }
+      if (frames) break;
+      await delay(45);
+    }
+    assert.ok(frames, `Mara contact fixture did not render for ${pose}`);
+    assert.equal(frames.behind, frames.front);
+    assert.ok(frames.front.endsWith(`/${pose === 'blink' ? 'neutral' : pose}.png`));
+    assert.ok(frames.aligned);
+    assert.equal(frames.seam, 545);
+    assert.equal(frames.shadows, 3);
+    if (pose === 'blink') assert.ok(frames.blink?.endsWith('/blink.png') && frames.maskedBlink);
+    else assert.equal(frames.blink, undefined);
+    console.log(`PASS aligned Mara tabletop contact in ${pose} fixture`);
   }
 }
