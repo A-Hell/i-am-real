@@ -1,25 +1,70 @@
 /**
- * Engine-only authoring contracts (ground truth, confrontation outcome tags, narrative triggers).
+ * Engine-only authoring and internal state snapshot contracts.
  * Excluded from src/contracts/index.ts so presentation components never import internal truth.
- * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
+ * Status: FINAL DRAFT — awaiting lock.
  */
 
-import type { ChatterAudioProfile, DocumentPortraitSlot } from './assets';
-import type { DialogueLine, SubjectClassification } from './case';
-import type { CanonicalDocumentRecord } from './documents';
+import type {
+  CharacterSpriteState,
+  ChatterAudioProfile,
+  DocumentPortraitSlot,
+  DoorVisualState,
+  PendingTransitionCue,
+} from './assets';
+import type { DialogueLine, JournalEntry, SubjectClassification, TestimonyEntry } from './case';
+import type { DocumentTemplateId } from './documents';
 import type {
   CaseId,
   ContextualQuestionId,
   DocumentRecordId,
   EndingRoute,
+  EvidenceId,
   GenericQuestionId,
   QuestionCategory,
   QuestionId,
+  SessionId,
   SubjectId,
   TestimonyId,
   UnorderedPairKey,
   Verdict,
 } from './ids';
+import type { GamePhase, VerdictHistoryEntry } from './lifecycle';
+
+export type CanonicalDocumentFieldValues = Readonly<Record<string, string | undefined>>;
+export type CanonicalDocumentRowValues = Readonly<Record<string, string | undefined>>;
+
+/**
+ * Raw authored document record shape matching docs/canon/case-documents.json.
+ */
+export interface CanonicalDocumentRecord {
+  readonly id: DocumentRecordId;
+  readonly type: DocumentTemplateId;
+  readonly fields: CanonicalDocumentFieldValues;
+  readonly rows?: readonly CanonicalDocumentRowValues[];
+}
+
+/**
+ * Authoritative gameplay state owned by the engine/store.
+ */
+export interface GameplayStateSnapshot {
+  readonly sessionId: SessionId;
+  readonly phase: GamePhase;
+  readonly caseIndex: number;
+  readonly currentSubjectId: SubjectId | null;
+  readonly inquiriesRemaining: number;
+  readonly answeredQuestionIds: readonly string[];
+  readonly testimony: readonly TestimonyEntry[];
+  readonly journal: readonly JournalEntry[];
+  readonly activePinIds: readonly EvidenceId[];
+  readonly confrontedPairKeys: readonly UnorderedPairKey[];
+  readonly committedVerdict: Verdict | null;
+  readonly stampImpressionVisible: boolean;
+  readonly verdictHistory: readonly VerdictHistoryEntry[];
+  readonly pendingTransition: PendingTransitionCue | null;
+  readonly activeCharacterState: CharacterSpriteState | null;
+  readonly doorState: DoorVisualState;
+  readonly endingTriggered: boolean;
+}
 
 export type NarrativeEventId =
   | 'daniel.recognition'

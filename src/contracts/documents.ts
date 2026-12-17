@@ -1,7 +1,7 @@
 /**
- * Normalized document templates, canonical JSON input types, repeatable rows,
- * and player-facing DocumentView projections for native HTML/CSS rendering.
- * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
+ * Normalized document templates, repeatable rows, and player-facing DocumentView projections.
+ * Raw canonical JSON input types live in ./authoring.ts.
+ * Status: FINAL DRAFT — awaiting lock.
  */
 
 import type { DocumentPortraitSlot, DocumentSealId } from './assets';
@@ -77,19 +77,6 @@ export interface NormalizedDocumentTemplateSchema {
   readonly fields: readonly DocumentFieldSchema[];
   readonly sections: readonly DocumentFieldSchema[];
   readonly tableColumns: readonly DocumentTableColumnSchema[];
-}
-
-export type CanonicalDocumentFieldValues = Readonly<Record<string, string | undefined>>;
-export type CanonicalDocumentRowValues = Readonly<Record<string, string | undefined>>;
-
-/**
- * Raw authored document record shape matching docs/canon/case-documents.json.
- */
-export interface CanonicalDocumentRecord {
-  readonly id: DocumentRecordId;
-  readonly type: DocumentTemplateId;
-  readonly fields: CanonicalDocumentFieldValues;
-  readonly rows?: readonly CanonicalDocumentRowValues[];
 }
 
 export type FieldPresenceStatus = 'present' | 'empty' | 'omitted';

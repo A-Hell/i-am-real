@@ -1,11 +1,7 @@
 /**
- * Typed contract-usage fixtures demonstrating presentation consumption across:
- * 1. Investigation with repeatable observation rows & cell pinning
- * 2. Zero-balance replay & Hayes special prompt eligibility
- * 3. Stamp impact sequencing
- * 4. Hidden finale cue
- * 5. Terminal post-shift report
- * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
+ * Typed contract-usage fixtures (imported explicitly from ./fixture, excluded from index.ts).
+ * Uses synthetic sample content where practical to avoid unnecessary canonical spoilers.
+ * Status: FINAL DRAFT — awaiting lock.
  */
 
 import type { GameCommand } from './commands';
@@ -22,8 +18,7 @@ export const SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW: GameViewProjection = {
     canAskQuestions: true,
     canPinAdd: true,
     canPinReplace: false,
-    canPinRemove: false,
-    canEnquire: false,
+    canPinRemove: true,
     canApplyVerdict: true,
     canOpenHandbook: true,
     canOpenNotebook: true,
@@ -84,6 +79,44 @@ export const SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW: GameViewProjection = {
       rows: [],
     },
     {
+      recordId: 'hayes-continuity',
+      subjectId: 'hayes',
+      orderIndex: 3,
+      isVerdictTarget: false,
+      portraitSlot: null,
+      issuer: null,
+      priorVerdict: null,
+      schema: {
+        templateId: 'continuity',
+        title: 'Synthetic Directive',
+        kind: 'classified',
+        seal: 'continuity',
+        agency: 'Department of Human Recognition',
+        tagline: null,
+        subtitle: 'Internal Directive',
+        issuerLabel: null,
+        classification: 'CLASSIFIED — INTERNAL ACCESS ONLY',
+        hasPortraitSlot: false,
+        hasPriorVerdictSlot: false,
+        isVerdictTargetTemplate: false,
+        fields: [],
+        sections: [{ fieldId: 'objective', label: 'Programme objective', fullWidth: true }],
+        tableColumns: [],
+      },
+      fields: [],
+      sections: [
+        {
+          fieldId: 'objective',
+          label: 'Programme objective',
+          fullWidth: true,
+          status: 'present',
+          value: 'Synthetic directive text for contract verification.',
+          evidenceId: 'ev.hayes.continuity.objective',
+        },
+      ],
+      rows: [],
+    },
+    {
       recordId: 'hayes-observations',
       subjectId: 'hayes',
       orderIndex: 5,
@@ -118,23 +151,23 @@ export const SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW: GameViewProjection = {
       sections: [],
       rows: [
         {
-          rowId: 'row.hayes-observations.hr012',
+          rowId: 'row.hayes-observations.sample01',
           cells: [
             {
               columnId: 'unit',
               label: 'Unit',
               widthPercent: 14,
               status: 'present',
-              value: 'HR-012',
-              evidenceId: 'ev.hayes.obs.hr012.unit',
+              value: 'UNIT-A',
+              evidenceId: 'ev.hayes.obs.sample01.unit',
             },
             {
               columnId: 'handler',
               label: 'Handler',
               widthPercent: 20,
               status: 'present',
-              value: 'Elizabeth (Spouse)',
-              evidenceId: 'ev.hayes.obs.hr012.handler',
+              value: 'Handler A',
+              evidenceId: 'ev.hayes.obs.sample01.handler',
             },
             {
               columnId: 'status',
@@ -142,15 +175,15 @@ export const SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW: GameViewProjection = {
               widthPercent: 16,
               status: 'present',
               value: 'STABLE',
-              evidenceId: null,
+              evidenceId: 'ev.hayes.obs.sample01.status',
             },
             {
               columnId: 'observation',
               label: 'Observation',
               widthPercent: 34,
               status: 'present',
-              value: 'Subject recalled: "I hated fishing, but I went because it made him happy."',
-              evidenceId: 'ev.hayes.obs.hr012.observation',
+              value: 'Synthetic observation note.',
+              evidenceId: 'ev.hayes.obs.sample01.observation',
             },
             {
               columnId: 'recommendation',
@@ -158,7 +191,7 @@ export const SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW: GameViewProjection = {
               widthPercent: 16,
               status: 'present',
               value: 'Continue deployment.',
-              evidenceId: null,
+              evidenceId: 'ev.hayes.obs.sample01.recommendation',
             },
           ],
         },
@@ -192,23 +225,23 @@ export const SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW: GameViewProjection = {
   testimony: [],
   journal: [
     {
-      entryId: 'journal-thursday',
+      entryId: 'journal-sample',
       heading: 'Thursday',
-      body: 'I hated fishing, but I went because it made him happy.',
+      body: 'Synthetic personal journal entry.',
     },
   ],
   pins: {
     activePins: [
       {
-        evidenceId: 'ev.hayes.obs.hr012.observation',
+        evidenceId: 'ev.hayes.obs.sample01.observation',
         location: {
           kind: 'doc_cell',
           recordId: 'hayes-observations',
-          rowId: 'row.hayes-observations.hr012',
+          rowId: 'row.hayes-observations.sample01',
           columnId: 'observation',
         },
-        displayLabel: 'Observation (HR-012)',
-        displayValue: 'Subject recalled: "I hated fishing, but I went because it made him happy."',
+        displayLabel: 'Observation (UNIT-A)',
+        displayValue: 'Synthetic observation note.',
       },
     ],
     maxPins: 2,
@@ -239,10 +272,15 @@ export const SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW: GameViewProjection = {
   },
 };
 
+/**
+ * Pre-impact stamp fixture: verdict is irreversibly committed and stamp_impact_complete is pending,
+ * while persisted showVerdictStampImpression remains false and contact sound is played locally at impact.
+ */
 export const SAMPLE_STAMP_IMPACT_CUE_VIEW: GameViewProjection = {
-  ...SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW,
-  caseIndex: 0,
+  sessionId: 'sess_01',
   phase: 'verdict_committed',
+  caseIndex: 0,
+  totalCases: 11,
   availableInteractions: {
     canCallSubject: false,
     canAdvanceDialogue: false,
@@ -250,11 +288,51 @@ export const SAMPLE_STAMP_IMPACT_CUE_VIEW: GameViewProjection = {
     canPinAdd: false,
     canPinReplace: false,
     canPinRemove: false,
-    canEnquire: false,
     canApplyVerdict: false,
     canOpenHandbook: false,
     canOpenNotebook: false,
     canInspectDocuments: true,
+  },
+  dialogue: null,
+  documents: [
+    {
+      recordId: 'mara-hra',
+      subjectId: 'mara',
+      orderIndex: 0,
+      isVerdictTarget: true,
+      portraitSlot: {
+        portraitKey: 'mara',
+        fallbackAssetPath: 'characters/mara/neutral.png',
+      },
+      issuer: null,
+      priorVerdict: null,
+      schema: SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW.documents[0].schema,
+      fields: [
+        {
+          fieldId: 'name',
+          label: 'Full name',
+          fullWidth: false,
+          status: 'present',
+          value: 'Subject A',
+          evidenceId: 'ev.mara.hra.name',
+        },
+      ],
+      sections: [],
+      rows: [],
+    },
+  ],
+  questions: [],
+  testimony: [],
+  journal: [],
+  pins: {
+    activePins: [],
+    maxPins: 2,
+    canEnquire: false,
+    expectedPairKey: null,
+  },
+  inquiryBalance: {
+    remaining: 5,
+    max: 5,
   },
   verdict: {
     targetDocumentId: 'mara-hra',
@@ -266,7 +344,7 @@ export const SAMPLE_STAMP_IMPACT_CUE_VIEW: GameViewProjection = {
   presentation: {
     sessionId: 'sess_01',
     subjectId: 'mara',
-    subjectDisplayName: 'Mara Ellis',
+    subjectDisplayName: 'Subject A',
     characterState: 'neutral',
     doorState: 'closed',
     pendingTransition: {
@@ -274,9 +352,9 @@ export const SAMPLE_STAMP_IMPACT_CUE_VIEW: GameViewProjection = {
       kind: 'stamp_impact_complete',
       subjectId: 'mara',
     },
-    audioEvents: [{ eventId: 'aud_stamp_01', cueId: 'sfx.stamp_impact' }],
+    audioEvents: [],
     endingRoute: null,
-    showVerdictStampImpression: true,
+    showVerdictStampImpression: false,
   },
 };
 
@@ -290,11 +368,18 @@ export const SAMPLE_HIDDEN_FINALE_CUE_VIEW: GameViewProjection = {
     canPinAdd: false,
     canPinReplace: false,
     canPinRemove: false,
-    canEnquire: false,
     canApplyVerdict: false,
     canOpenHandbook: false,
     canOpenNotebook: false,
     canInspectDocuments: false,
+  },
+  documents: [],
+  questions: [],
+  pins: {
+    activePins: [],
+    maxPins: 2,
+    canEnquire: false,
+    expectedPairKey: null,
   },
   presentation: {
     sessionId: 'sess_01',
@@ -314,8 +399,10 @@ export const SAMPLE_HIDDEN_FINALE_CUE_VIEW: GameViewProjection = {
 };
 
 export const SAMPLE_TERMINAL_REPORT_VIEW: GameViewProjection = {
-  ...SAMPLE_REPEATABLE_AND_ZERO_BALANCE_VIEW,
+  sessionId: 'sess_01',
   phase: 'shift_complete',
+  caseIndex: 10,
+  totalCases: 11,
   availableInteractions: {
     canCallSubject: false,
     canAdvanceDialogue: false,
@@ -323,14 +410,26 @@ export const SAMPLE_TERMINAL_REPORT_VIEW: GameViewProjection = {
     canPinAdd: false,
     canPinReplace: false,
     canPinRemove: false,
-    canEnquire: false,
     canApplyVerdict: false,
     canOpenHandbook: false,
     canOpenNotebook: false,
     canInspectDocuments: false,
   },
+  dialogue: null,
   documents: [],
   questions: [],
+  testimony: [],
+  journal: [],
+  pins: {
+    activePins: [],
+    maxPins: 2,
+    canEnquire: false,
+    expectedPairKey: null,
+  },
+  inquiryBalance: {
+    remaining: 0,
+    max: 5,
+  },
   verdict: {
     targetDocumentId: null,
     targetSlotId: 'hra_determination',
@@ -340,7 +439,7 @@ export const SAMPLE_TERMINAL_REPORT_VIEW: GameViewProjection = {
       rows: [
         {
           subjectId: 'mara',
-          displayName: 'Mara Ellis',
+          displayName: 'Synthetic Subject A',
           actualIdentity: 'human',
           playerVerdict: 'approved',
           isCorrect: true,
@@ -364,7 +463,17 @@ export const SAMPLE_TERMINAL_REPORT_VIEW: GameViewProjection = {
   },
 };
 
-export function samplePresentationStep(store: GameStoreAdapter): void {
+/**
+ * Example helper: presentation acknowledges a pending transition ONLY after
+ * its visual animation or stamp-contact step has actually completed locally.
+ */
+export function samplePresentationStep(
+  store: GameStoreAdapter,
+  isTransitionContactOrAnimationComplete: boolean,
+): void {
+  if (!isTransitionContactOrAnimationComplete) {
+    return;
+  }
   const view = store.getView();
   const dispatch: CommandDispatcher = store.dispatch;
   if (view.presentation.pendingTransition) {

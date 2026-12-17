@@ -1,7 +1,7 @@
 /**
  * Single public presentation-facing export entry point for shared contracts.
- * Engine-only authoring types live in ./authoring.ts and are not re-exported here.
- * Status: REVISED DRAFT — awaiting final Head Agent and Codex review.
+ * Engine-only authoring/snapshot types live in ./authoring.ts; fixtures live in ./fixture.ts.
+ * Status: FINAL DRAFT — awaiting lock.
  */
 
 export * from './ids';
@@ -11,4 +11,3 @@ export * from './case';
 export * from './lifecycle';
 export * from './commands';
 export * from './selectors';
-export * from './fixture';

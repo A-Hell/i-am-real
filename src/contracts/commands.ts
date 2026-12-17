@@ -29,6 +29,7 @@ export type GameCommand =
     }
   | {
       readonly type: 'advance_dialogue';
+      readonly sessionId: SessionId;
       readonly playbackInstanceId: PlaybackInstanceId;
       readonly expectedLineId: DialogueLineId;
     }

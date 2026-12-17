@@ -39,7 +39,6 @@ export interface AvailableInteractionsProjection {
   readonly canPinAdd: boolean;
   readonly canPinReplace: boolean;
   readonly canPinRemove: boolean;
-  readonly canEnquire: boolean;
   readonly canApplyVerdict: boolean;
   readonly canOpenHandbook: boolean;
   readonly canOpenNotebook: boolean;
