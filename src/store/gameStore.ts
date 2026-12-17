@@ -6,7 +6,7 @@ import type {
   GameViewProjection,
 } from '../contracts';
 import { CANONICAL_DOCUMENTS_BY_SUBJECT } from '../data/documents';
-import { MARA_FOUNDATION_CASE } from '../data/mara';
+import { CAMPAIGN_CASES } from '../data/cases';
 import {
   applyEngineCommand,
   createInitialEngineState,
@@ -16,7 +16,7 @@ import {
 } from '../engine';
 
 const DEFAULT_CATALOG: EngineCatalog = {
-  cases: [MARA_FOUNDATION_CASE],
+  cases: CAMPAIGN_CASES,
   getDocumentsForSubject: (subjectId) => CANONICAL_DOCUMENTS_BY_SUBJECT[subjectId],
 };
 

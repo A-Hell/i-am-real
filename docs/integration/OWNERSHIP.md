@@ -2,16 +2,16 @@
 
 | Area | Owner |
 |---|---|
-| src/engine, src/store, src/data, tests/logic | Antigravity |
-| src/components, src/scene, src/styles, src/App.tsx, public/assets, tests/visual | Codex |
-| docs/handoffs/codex | Codex |
+| src/engine, src/store, src/data, tests/logic | Antigravity (Gameplay Engineering) |
+| src/components, src/scene, src/styles, src/App.tsx, public/assets, tests/visual | Antigravity (Temporary Visual Engineering; Codex unavailable) |
+| docs/handoffs/codex | Codex (archived/historical; Codex unavailable) |
 | docs/handoffs/antigravity | Antigravity |
 | src/contracts, docs/integration, docs/canon, package.json, lockfile, configuration, src/main.tsx | Head Agent approval required |
 
 ## Git workflow — main only
 
 - Keep a single remote branch: main.
-- Codex and Antigravity work on `main` in a single Creative Director-approved shared local checkout. Git operations must be sequential (never run concurrent git commands or edit the other agent's files), and every commit must be explicitly scoped to the task's authorized paths.
+- Antigravity temporarily covers both Gameplay Engineering and Visual Engineering in the Creative Director-approved single shared local checkout on `main`, while preserving the strict architectural boundary between gameplay and presentation. Git operations must be sequential, and every commit must be explicitly scoped to the task's authorized paths.
 - Before starting: confirm the worktree is clean, run `git switch main` and `git pull --ff-only origin main`. If this fails, stop and report the divergence or local changes.
 - Work only in your owned files. Make small, scoped local commits after running the relevant checks.
 - Before pushing: coordinate an exclusive push window with Armaghan. Run `git fetch origin`; if there are newer commits, inspect their changes, then rebase only your unpublished local commits onto origin/main. Rerun affected checks.

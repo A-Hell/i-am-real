@@ -4,13 +4,21 @@ import {
   type ActiveDialogueProjection,
   type AvailableInteractionsProjection,
   type GameViewProjection,
+  type PinnedEvidenceView,
+  type PinTrayProjection,
   type QuestionOptionView,
+  type UnorderedPairKey,
 } from '../contracts';
+import { makeUnorderedPairKey } from '../data/documents';
 import { STANDARD_GENERIC_QUESTIONS } from '../data/mara';
+import { buildEligibleEvidenceMap } from './evidence';
 import type { EngineCatalog, EngineState } from './internal';
 
-function buildAvailableInteractions(state: EngineState): AvailableInteractionsProjection {
-  const { phase, pendingTransition, activePinIds } = state.snapshot;
+function buildAvailableInteractions(
+  state: EngineState,
+  catalog: EngineCatalog,
+): AvailableInteractionsProjection {
+  const { phase, pendingTransition, activePinIds, caseIndex } = state.snapshot;
   const isWaiting = phase === 'awaiting_call';
   const isInvestigation = phase === 'investigation';
   const isDialogue =
@@ -27,13 +35,14 @@ function buildAvailableInteractions(state: EngineState): AvailableInteractionsPr
     phase === 'shift_complete';
 
   return {
-    canCallSubject: isWaiting && pendingTransition === null,
+    canCallSubject:
+      isWaiting && pendingTransition === null && catalog.cases[caseIndex] !== undefined,
     canAdvanceDialogue: isDialogue && state.activeDialogue !== null,
     canAskQuestions: isInvestigation,
     canPinAdd: isInvestigation && activePinIds.length < MAX_ACTIVE_PINS,
     canPinReplace: isInvestigation && activePinIds.length >= MAX_ACTIVE_PINS,
     canPinRemove: isInvestigation && activePinIds.length > 0,
-    canApplyVerdict: isInvestigation,
+    canApplyVerdict: isInvestigation && state.snapshot.committedVerdict === null,
     canOpenHandbook: !isTerminal,
     canOpenNotebook: !isTerminal,
     canInspectDocuments: hasSubject && !isTerminal && phase !== 'subject_arriving',
@@ -120,6 +129,33 @@ function buildQuestionOptions(
   return [...genericOptions, ...contextualOptions];
 }
 
+function buildPinTrayProjection(
+  state: EngineState,
+  documents: readonly import('../contracts').DocumentView[],
+): PinTrayProjection {
+  const { phase, activePinIds, testimony, confrontedPairKeys } = state.snapshot;
+  const eligibleMap = buildEligibleEvidenceMap(documents, testimony);
+  const activePins: PinnedEvidenceView[] = activePinIds
+    .map((id) => eligibleMap.get(id))
+    .filter((item): item is PinnedEvidenceView => item !== undefined);
+
+  let expectedPairKey: UnorderedPairKey | null = null;
+  let canEnquire = false;
+
+  if (activePins.length === MAX_ACTIVE_PINS) {
+    expectedPairKey = makeUnorderedPairKey(activePins[0].evidenceId, activePins[1].evidenceId);
+    canEnquire =
+      phase === 'investigation' && !confrontedPairKeys.includes(expectedPairKey);
+  }
+
+  return {
+    activePins,
+    maxPins: MAX_ACTIVE_PINS,
+    canEnquire,
+    expectedPairKey,
+  };
+}
+
 export function projectGameView(state: EngineState, catalog: EngineCatalog): GameViewProjection {
   const { snapshot } = state;
   const currentSubjectId = snapshot.currentSubjectId;
@@ -143,18 +179,13 @@ export function projectGameView(state: EngineState, catalog: EngineCatalog): Gam
     phase: snapshot.phase,
     caseIndex: snapshot.caseIndex,
     totalCases: catalog.cases.length,
-    availableInteractions: buildAvailableInteractions(state),
+    availableInteractions: buildAvailableInteractions(state, catalog),
     dialogue: buildActiveDialogueProjection(state, catalog),
     documents,
     questions: buildQuestionOptions(state, catalog),
     testimony: snapshot.testimony,
     journal: snapshot.journal,
-    pins: {
-      activePins: [],
-      maxPins: MAX_ACTIVE_PINS,
-      canEnquire: false,
-      expectedPairKey: null,
-    },
+    pins: buildPinTrayProjection(state, documents),
     inquiryBalance: {
       remaining: snapshot.inquiriesRemaining,
       max: MAX_SUPPLEMENTARY_INQUIRIES,

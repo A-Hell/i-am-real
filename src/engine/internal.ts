@@ -16,11 +16,13 @@ export interface ActiveDialogueInternal {
   readonly lineIndex: number;
   readonly isReplay: boolean;
   readonly pendingTestimony: TestimonyEntry | null;
+  readonly clearPinsOnComplete: boolean;
 }
 
 export interface EngineState {
   readonly snapshot: GameplayStateSnapshot;
   readonly activeDialogue: ActiveDialogueInternal | null;
+  readonly fallbackConfrontationIndex: number;
   readonly audioEvents: readonly KeyedAudioEvent[];
   readonly nextCounter: number;
 }

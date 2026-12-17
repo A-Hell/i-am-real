@@ -43,7 +43,8 @@ export function Notebook({ testimony, journal, onClose }: {
 
   return (
     <DeskOverlay label="Officer notebook" kind="notebook" onClose={onClose}>
-      <div className="notebook-page" style={{ backgroundImage: `url("${resolveDeskOverlay('notebook-open')}")` }}>
+      <div className="notebook-page">
+        <img className="notebook-texture" src={resolveDeskOverlay('notebook-open')} alt="" draggable={false} />
         <header className="notebook-toolbar">
           <div role="tablist" aria-label="Notebook sections" onKeyDown={event => {
             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;

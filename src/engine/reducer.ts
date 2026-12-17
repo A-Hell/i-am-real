@@ -1,4 +1,5 @@
 import {
+  MAX_ACTIVE_PINS,
   MAX_SUPPLEMENTARY_INQUIRIES,
   type AudioEventId,
   type CommandResult,
@@ -11,8 +12,9 @@ import {
   type TransitionId,
 } from '../contracts';
 import type { CaseAuthoringRecord, DialogueSequence } from '../contracts/authoring';
-import { makeEvidenceId } from '../data/documents';
+import { makeEvidenceId, makeUnorderedPairKey } from '../data/documents';
 import { INITIAL_JOURNAL_ENTRIES } from '../data/mara';
+import { buildEligibleEvidenceMap } from './evidence';
 import type { EngineCatalog, EngineState } from './internal';
 
 function nextId(counter: number): number {
@@ -57,6 +59,7 @@ export function createInitialEngineState(): EngineState {
       endingTriggered: false,
     },
     activeDialogue: null,
+    fallbackConfrontationIndex: 0,
     audioEvents: [],
     nextCounter: 1,
   };
@@ -224,6 +227,7 @@ function reduceCommand(
               subjectId: nextCase.subjectId,
             },
           },
+          fallbackConfrontationIndex: 0,
           audioEvents: [
             { eventId: makeAudioEventId(audCounter1), cueId: 'sfx.door_open' },
             { eventId: makeAudioEventId(audCounter2), cueId: 'sfx.footsteps' },
@@ -260,10 +264,11 @@ function reduceCommand(
         const subjectLine = [...currentCase.introduction.lines]
           .reverse()
           .find((l) => l.speaker === currentCase.subjectId);
+        const introTestimonyId: TestimonyId = `${currentCase.subjectId}.testimony.intro`;
         const introTestimony: TestimonyEntry | null = subjectLine
           ? {
-              testimonyId: `${currentCase.subjectId}.testimony.intro`,
-              evidenceId: makeEvidenceId(currentCase.subjectId, 'testimony', 'intro'),
+              testimonyId: introTestimonyId,
+              evidenceId: makeEvidenceId(currentCase.subjectId, 'testimony', introTestimonyId),
               subjectId: currentCase.subjectId,
               summaryText: subjectLine.text,
               isPinnable: true,
@@ -286,7 +291,92 @@ function reduceCommand(
               lineIndex: 0,
               isReplay: false,
               pendingTestimony: introTestimony,
+              clearPinsOnComplete: false,
             },
+            audioEvents: [{ eventId: makeAudioEventId(audCounter), cueId: 'sfx.door_close' }],
+            nextCounter: audCounter,
+          },
+          'acknowledge_transition',
+        );
+      }
+
+      if (pending.kind === 'stamp_impact_complete') {
+        if (state.snapshot.phase !== 'verdict_committed' || state.snapshot.committedVerdict === null) {
+          return reject('acknowledge_transition', 'invalid_phase', 'No committed verdict awaiting stamp impact.');
+        }
+        const currentCase = catalog.cases.find(
+          (c) => c.subjectId === state.snapshot.currentSubjectId,
+        );
+        if (!currentCase) {
+          return reject('acknowledge_transition', 'not_available', 'Current subject not found.');
+        }
+        const reaction = currentCase.verdictReactions[state.snapshot.committedVerdict];
+        const pbCounter = nextId(state.nextCounter);
+        const firstLine = reaction.sequence.lines[0];
+        return accept(
+          {
+            ...state,
+            snapshot: {
+              ...state.snapshot,
+              phase: 'subject_reaction',
+              stampImpressionVisible: true,
+              pendingTransition: null,
+              activeCharacterState: firstLine?.expression ?? 'neutral',
+            },
+            activeDialogue: {
+              playbackInstanceId: makePlaybackId(pbCounter),
+              sequence: reaction.sequence,
+              lineIndex: 0,
+              isReplay: false,
+              pendingTestimony: null,
+              clearPinsOnComplete: false,
+            },
+            audioEvents: [],
+            nextCounter: pbCounter,
+          },
+          'acknowledge_transition',
+        );
+      }
+
+      if (pending.kind === 'subject_departure_complete') {
+        if (
+          state.snapshot.phase !== 'subject_departing' ||
+          state.snapshot.currentSubjectId === null ||
+          state.snapshot.committedVerdict === null
+        ) {
+          return reject('acknowledge_transition', 'invalid_phase', 'No subject departure pending.');
+        }
+        const audCounter = nextId(state.nextCounter);
+        const nextHistory = [
+          ...state.snapshot.verdictHistory,
+          {
+            subjectId: state.snapshot.currentSubjectId,
+            verdict: state.snapshot.committedVerdict,
+          },
+        ];
+
+        return accept(
+          {
+            ...state,
+            snapshot: {
+              ...state.snapshot,
+              phase: 'awaiting_call',
+              caseIndex: state.snapshot.caseIndex + 1,
+              currentSubjectId: null,
+              inquiriesRemaining: MAX_SUPPLEMENTARY_INQUIRIES,
+              answeredQuestionIds: [],
+              testimony: [],
+              activePinIds: [],
+              confrontedPairKeys: [],
+              committedVerdict: null,
+              stampImpressionVisible: false,
+              verdictHistory: nextHistory,
+              pendingTransition: null,
+              activeCharacterState: null,
+              doorState: 'closed',
+            },
+            activeDialogue: null,
+            fallbackConfrontationIndex: 0,
             audioEvents: [{ eventId: makeAudioEventId(audCounter), cueId: 'sfx.door_close' }],
             nextCounter: audCounter,
           },
@@ -297,7 +387,7 @@ function reduceCommand(
       return reject(
         'acknowledge_transition',
         'not_available',
-        `Transition kind "${pending.kind}" is not implemented in PH03-A01.`,
+        `Transition kind "${pending.kind}" is not implemented in PH04-A01.`,
       );
     }
 
@@ -356,11 +446,242 @@ function reduceCommand(
             lineIndex: 0,
             isReplay,
             pendingTestimony,
+            clearPinsOnComplete: false,
           },
           audioEvents: [],
           nextCounter: pbCounter,
         },
         'ask_question',
+      );
+    }
+
+    case 'pin_evidence': {
+      if (state.snapshot.phase !== 'investigation') {
+        return reject('pin_evidence', 'invalid_phase', `Cannot pin evidence in ${state.snapshot.phase}.`);
+      }
+      const subjectId = state.snapshot.currentSubjectId;
+      if (subjectId === null) {
+        return reject('pin_evidence', 'invalid_target', 'No active subject.');
+      }
+      const documents = catalog.getDocumentsForSubject(subjectId);
+      const eligibleMap = buildEligibleEvidenceMap(documents, state.snapshot.testimony);
+      if (!eligibleMap.has(command.evidenceId)) {
+        return reject('pin_evidence', 'invalid_target', `Evidence "${command.evidenceId}" is not eligible.`);
+      }
+      if (state.snapshot.activePinIds.includes(command.evidenceId)) {
+        return reject('pin_evidence', 'duplicate_pin', `Evidence "${command.evidenceId}" is already pinned.`);
+      }
+      const nextPins =
+        state.snapshot.activePinIds.length < MAX_ACTIVE_PINS
+          ? [...state.snapshot.activePinIds, command.evidenceId]
+          : [state.snapshot.activePinIds[1], command.evidenceId];
+
+      return accept(
+        {
+          ...state,
+          snapshot: {
+            ...state.snapshot,
+            activePinIds: nextPins,
+          },
+          audioEvents: [
+            {
+              eventId: makeAudioEventId(nextId(state.nextCounter)),
+              cueId: 'sfx.pin_click',
+            },
+          ],
+          nextCounter: nextId(state.nextCounter),
+        },
+        'pin_evidence',
+      );
+    }
+
+    case 'unpin_evidence': {
+      if (state.snapshot.phase !== 'investigation') {
+        return reject('unpin_evidence', 'invalid_phase', `Cannot unpin evidence in ${state.snapshot.phase}.`);
+      }
+      if (!state.snapshot.activePinIds.includes(command.evidenceId)) {
+        return reject('unpin_evidence', 'invalid_target', `Evidence "${command.evidenceId}" is not pinned.`);
+      }
+      return accept(
+        {
+          ...state,
+          snapshot: {
+            ...state.snapshot,
+            activePinIds: state.snapshot.activePinIds.filter((id) => id !== command.evidenceId),
+          },
+          audioEvents: [],
+        },
+        'unpin_evidence',
+      );
+    }
+
+    case 'submit_confrontation': {
+      if (state.snapshot.phase !== 'investigation') {
+        return reject(
+          'submit_confrontation',
+          'invalid_phase',
+          `Cannot confront in ${state.snapshot.phase}.`,
+        );
+      }
+      if (state.snapshot.activePinIds.length !== MAX_ACTIVE_PINS) {
+        return reject(
+          'submit_confrontation',
+          'insufficient_pins',
+          'Two distinct pinned items are required to confront.',
+        );
+      }
+      const actualPairKey = makeUnorderedPairKey(
+        state.snapshot.activePinIds[0],
+        state.snapshot.activePinIds[1],
+      );
+      if (command.expectedPairKey !== actualPairKey) {
+        return reject(
+          'submit_confrontation',
+          'stale_pair',
+          'Submitted pair does not match currently pinned evidence.',
+        );
+      }
+      if (state.snapshot.confrontedPairKeys.includes(actualPairKey)) {
+        return reject(
+          'submit_confrontation',
+          'pair_already_confronted',
+          'This evidence pair has already been confronted for the current subject.',
+        );
+      }
+      const currentCase = catalog.cases.find(
+        (c) => c.subjectId === state.snapshot.currentSubjectId,
+      );
+      if (!currentCase) {
+        return reject('submit_confrontation', 'not_available', 'No active subject.');
+      }
+
+      const authored = currentCase.authoredConfrontations.find((r) => r.pairKey === actualPairKey);
+      let sequence: DialogueSequence;
+      let pendingTestimony: TestimonyEntry | null = null;
+      let nextFallbackIndex = state.fallbackConfrontationIndex;
+
+      if (authored) {
+        sequence = authored.sequence;
+        pendingTestimony = {
+          testimonyId: authored.generatedTestimonyId,
+          evidenceId: makeEvidenceId(
+            currentCase.subjectId,
+            'testimony',
+            authored.generatedTestimonyId,
+          ),
+          subjectId: currentCase.subjectId,
+          summaryText: authored.generatedTestimonySummary,
+          isPinnable: true,
+        };
+      } else {
+        const fallbacks = currentCase.fallbackConfrontations.responses;
+        if (fallbacks.length === 0) {
+          return reject(
+            'submit_confrontation',
+            'not_available',
+            'No fallback confrontation responses authored.',
+          );
+        }
+        sequence = fallbacks[nextFallbackIndex % fallbacks.length];
+        nextFallbackIndex += 1;
+        const lastSubjectLine =
+          [...sequence.lines].reverse().find((l) => l.speaker === currentCase.subjectId) ??
+          sequence.lines[sequence.lines.length - 1];
+        const fallbackTestimonyId: TestimonyId = `${currentCase.subjectId}.testimony.conf_fallback_${
+          state.snapshot.confrontedPairKeys.length + 1
+        }`;
+        if (lastSubjectLine) {
+          pendingTestimony = {
+            testimonyId: fallbackTestimonyId,
+            evidenceId: makeEvidenceId(
+              currentCase.subjectId,
+              'testimony',
+              fallbackTestimonyId,
+            ),
+            subjectId: currentCase.subjectId,
+            summaryText: lastSubjectLine.text,
+            isPinnable: true,
+          };
+        }
+      }
+
+      const pbCounter = nextId(state.nextCounter);
+      const firstLine = sequence.lines[0];
+
+      return accept(
+        {
+          ...state,
+          snapshot: {
+            ...state.snapshot,
+            phase: 'dialogue_delivery',
+            confrontedPairKeys: [...state.snapshot.confrontedPairKeys, actualPairKey],
+            activeCharacterState: firstLine?.expression ?? 'neutral',
+          },
+          activeDialogue: {
+            playbackInstanceId: makePlaybackId(pbCounter),
+            sequence,
+            lineIndex: 0,
+            isReplay: false,
+            pendingTestimony,
+            clearPinsOnComplete: true,
+          },
+          fallbackConfrontationIndex: nextFallbackIndex,
+          audioEvents: [],
+          nextCounter: pbCounter,
+        },
+        'submit_confrontation',
+      );
+    }
+
+    case 'apply_verdict': {
+      if (state.snapshot.committedVerdict !== null) {
+        return reject(
+          'apply_verdict',
+          'verdict_already_committed',
+          'A verdict has already been committed for this subject.',
+        );
+      }
+      if (state.snapshot.phase !== 'investigation') {
+        return reject(
+          'apply_verdict',
+          'invalid_phase',
+          `Cannot apply verdict in ${state.snapshot.phase}.`,
+        );
+      }
+      const subjectId = state.snapshot.currentSubjectId;
+      if (subjectId === null) {
+        return reject('apply_verdict', 'invalid_target', 'No active subject.');
+      }
+      const targetDoc = catalog
+        .getDocumentsForSubject(subjectId)
+        .find((d) => d.isVerdictTarget);
+      if (!targetDoc || command.targetDocumentId !== targetDoc.recordId) {
+        return reject(
+          'apply_verdict',
+          'invalid_target',
+          `Target "${command.targetDocumentId}" is not the current subject's HRA determination target.`,
+        );
+      }
+
+      const trCounter = nextId(state.nextCounter);
+      return accept(
+        {
+          ...state,
+          snapshot: {
+            ...state.snapshot,
+            phase: 'verdict_committed',
+            committedVerdict: command.verdict,
+            stampImpressionVisible: false,
+            pendingTransition: {
+              transitionId: makeTransitionId(trCounter),
+              kind: 'stamp_impact_complete',
+              subjectId,
+            },
+          },
+          audioEvents: [],
+          nextCounter: trCounter,
+        },
+        'apply_verdict',
       );
     }
 
@@ -370,7 +691,8 @@ function reduceCommand(
       }
       if (
         state.snapshot.phase !== 'introduction' &&
-        state.snapshot.phase !== 'dialogue_delivery'
+        state.snapshot.phase !== 'dialogue_delivery' &&
+        state.snapshot.phase !== 'subject_reaction'
       ) {
         return reject('advance_dialogue', 'invalid_phase', 'No active dialogue phase.');
       }
@@ -403,9 +725,42 @@ function reduceCommand(
         );
       }
 
+      if (state.snapshot.phase === 'subject_reaction') {
+        const trCounter = nextId(state.nextCounter);
+        const aud1 = nextId(trCounter);
+        const aud2 = nextId(aud1);
+        const aud3 = nextId(aud2);
+        return accept(
+          {
+            ...state,
+            snapshot: {
+              ...state.snapshot,
+              phase: 'subject_departing',
+              activeCharacterState: 'departure',
+              doorState: 'open',
+              pendingTransition: {
+                transitionId: makeTransitionId(trCounter),
+                kind: 'subject_departure_complete',
+                subjectId: state.snapshot.currentSubjectId,
+              },
+            },
+            activeDialogue: null,
+            audioEvents: [
+              { eventId: makeAudioEventId(aud1), cueId: 'sfx.chair_scrape' },
+              { eventId: makeAudioEventId(aud2), cueId: 'sfx.door_open' },
+              { eventId: makeAudioEventId(aud3), cueId: 'sfx.footsteps' },
+            ],
+            nextCounter: aud3,
+          },
+          'advance_dialogue',
+        );
+      }
+
       const updatedTestimony = active.isReplay
         ? state.snapshot.testimony
         : appendUniqueTestimony(state.snapshot.testimony, active.pendingTestimony);
+
+      const nextPins = active.clearPinsOnComplete ? [] : state.snapshot.activePinIds;
 
       return accept(
         {
@@ -414,26 +769,13 @@ function reduceCommand(
             ...state.snapshot,
             phase: 'investigation',
             testimony: updatedTestimony,
+            activePinIds: nextPins,
             activeCharacterState: 'neutral',
           },
           activeDialogue: null,
           audioEvents: [],
         },
         'advance_dialogue',
-      );
-    }
-
-    case 'pin_evidence':
-    case 'unpin_evidence':
-    case 'submit_confrontation':
-    case 'apply_verdict': {
-      if (state.snapshot.phase !== 'investigation') {
-        return reject(command.type, 'invalid_phase', `Cannot run ${command.type} in ${state.snapshot.phase}.`);
-      }
-      return reject(
-        command.type,
-        'not_available',
-        `${command.type} is scheduled for PH04.`,
       );
     }
   }

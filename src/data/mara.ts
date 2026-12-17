@@ -2,19 +2,23 @@ import rawCaseDocuments from '../../docs/canon/case-documents.json';
 import type {
   ContextualQuestionId,
   DocumentRecordId,
+  EvidenceId,
   GenericQuestionId,
   JournalEntry,
   QuestionCategory,
   TestimonyId,
 } from '../contracts';
 import type {
+  AuthoredConfrontationRule,
   AuthoredQuestionResponse,
   CanonicalDocumentRecord,
   CaseAuthoringRecord,
+  ConfrontationOutcomeKind,
   ContextualInquiryDefinition,
   DialogueSequence,
   GenericQuestionDefinition,
 } from '../contracts/authoring';
+import { makeEvidenceId, makeUnorderedPairKey } from './documents';
 
 export const INITIAL_JOURNAL_ENTRIES: readonly JournalEntry[] = [
   {
@@ -286,17 +290,136 @@ const MARA_CONTEXTUAL_INQUIRIES: readonly ContextualInquiryDefinition[] = [
   ),
 ];
 
+function makeMaraConfrontation(
+  id: string,
+  a: EvidenceId,
+  b: EvidenceId,
+  outcomeKind: ConfrontationOutcomeKind,
+  replyText: string,
+  expression: 'neutral' | 'irritated' | 'relieved' | 'shocked',
+  testimonySummary: string,
+): AuthoredConfrontationRule {
+  return {
+    pairKey: makeUnorderedPairKey(a, b),
+    outcomeKind,
+    sequence: {
+      sequenceId: `mara.conf.${id}`,
+      lines: [
+        {
+          lineId: `mara.conf.${id}.1`,
+          speaker: 'mara',
+          text: replyText,
+          expression,
+        },
+      ],
+    },
+    generatedTestimonyId: `mara.testimony.conf.${id}`,
+    generatedTestimonySummary: testimonySummary,
+  };
+}
+
+const evMaraIntro = makeEvidenceId('mara', 'testimony', 'mara.testimony.intro');
+const evMaraResidenceTestimony = makeEvidenceId(
+  'mara',
+  'testimony',
+  'mara.testimony.generic.identity.residence',
+);
+const evMaraOccupationTestimony = makeEvidenceId(
+  'mara',
+  'testimony',
+  'mara.testimony.generic.identity.occupation',
+);
+const evMaraHouseholdTestimony = makeEvidenceId(
+  'mara',
+  'testimony',
+  'mara.testimony.generic.identity.household',
+);
+const evMaraEducationTestimony = makeEvidenceId(
+  'mara',
+  'testimony',
+  'mara.testimony.generic.history.education',
+);
+const evMaraResidenceDurationTestimony = makeEvidenceId(
+  'mara',
+  'testimony',
+  'mara.testimony.ctx.hra_residence_duration',
+);
+
+const MARA_CONFRONTATIONS: readonly AuthoredConfrontationRule[] = [
+  makeMaraConfrontation(
+    'intro_vs_employment_start',
+    evMaraIntro,
+    makeEvidenceId('mara-employment', 'field', 'commencement'),
+    'discrepancy',
+    'That’s when they hired me permanently. I was working there on a contract before that. It should be in the registry.',
+    'irritated',
+    'Explained she worked at Central Hospital on a contract before being hired permanently in 2021.',
+  ),
+  makeMaraConfrontation(
+    'employment_start_vs_contractor_period',
+    makeEvidenceId('mara-employment', 'field', 'commencement'),
+    makeEvidenceId('mara-contractor', 'field', 'contractPeriod'),
+    'consistent',
+    'Yes. My contract ended when they offered me a permanent position.',
+    'neutral',
+    'Confirmed her 2016–2021 contract ended when she took the permanent position in 2021.',
+  ),
+  makeMaraConfrontation(
+    'intro_vs_contractor_period',
+    evMaraIntro,
+    makeEvidenceId('mara-contractor', 'field', 'contractPeriod'),
+    'consistent',
+    'That’s right. I started there in 2016.',
+    'neutral',
+    'Confirmed she started at Central Hospital in 2016 under the contractor registry.',
+  ),
+  makeMaraConfrontation(
+    'residence_testimony_vs_hra',
+    evMaraResidenceTestimony,
+    makeEvidenceId('mara-hra', 'field', 'residence'),
+    'consistent',
+    'Yes, officer. That’s my address.',
+    'neutral',
+    'Confirmed 24 Ashford Street is her residence.',
+  ),
+  makeMaraConfrontation(
+    'job_vs_department',
+    evMaraOccupationTestimony,
+    makeEvidenceId('mara-employment', 'field', 'department'),
+    'consistent',
+    'General Medicine. That’s where I work.',
+    'neutral',
+    'Confirmed she works in General Medicine.',
+  ),
+  makeMaraConfrontation(
+    'residence_years_vs_family',
+    evMaraResidenceDurationTestimony,
+    evMaraHouseholdTestimony,
+    'consistent',
+    'We moved there together. What is this about?',
+    'irritated',
+    'Said she moved to Ashford Street with her family.',
+  ),
+  makeMaraConfrontation(
+    'college_vs_occupation',
+    evMaraEducationTestimony,
+    makeEvidenceId('mara-hra', 'field', 'occupation'),
+    'consistent',
+    'Yes, I trained as a nurse.',
+    'neutral',
+    'Confirmed she trained as a nurse at North District Medical College.',
+  ),
+];
+
 const rawDocumentsBySubject = rawCaseDocuments as unknown as Record<
   string,
   readonly CanonicalDocumentRecord[]
 >;
 
 /**
- * Case 01 — Mara Ellis.
- * Generic & contextual inquiries are complete for PH03-A01;
- * confrontation pairs and verdict processing are PH04 tasks.
+ * Case 01 — Mara Ellis (Human).
  */
-export const MARA_FOUNDATION_CASE: CaseAuthoringRecord = {
+export const MARA_CASE: CaseAuthoringRecord = {
   caseId: 'case-mara',
   subjectId: 'mara',
   displayName: 'Mara Ellis',
@@ -314,8 +437,44 @@ export const MARA_FOUNDATION_CASE: CaseAuthoringRecord = {
   documents: rawDocumentsBySubject.mara,
   genericResponses: MARA_GENERIC_RESPONSES,
   contextualInquiries: MARA_CONTEXTUAL_INQUIRIES,
-  authoredConfrontations: [],
-  fallbackConfrontations: { responses: [] },
+  authoredConfrontations: MARA_CONFRONTATIONS,
+  fallbackConfrontations: {
+    responses: [
+      {
+        sequenceId: 'mara.fallback.1',
+        lines: [
+          {
+            lineId: 'mara.fallback.1.1',
+            speaker: 'mara',
+            text: 'I’m not sure what you’re asking.',
+            expression: 'neutral',
+          },
+        ],
+      },
+      {
+        sequenceId: 'mara.fallback.2',
+        lines: [
+          {
+            lineId: 'mara.fallback.2.1',
+            speaker: 'mara',
+            text: 'What does one have to do with the other?',
+            expression: 'irritated',
+          },
+        ],
+      },
+      {
+        sequenceId: 'mara.fallback.3',
+        lines: [
+          {
+            lineId: 'mara.fallback.3.1',
+            speaker: 'mara',
+            text: 'Officer, I really don’t understand what you’re getting at.',
+            expression: 'irritated',
+          },
+        ],
+      },
+    ],
+  },
   verdictReactions: {
     approved: {
       verdict: 'approved',
@@ -347,3 +506,5 @@ export const MARA_FOUNDATION_CASE: CaseAuthoringRecord = {
     },
   },
 };
+
+export { MARA_CASE as MARA_FOUNDATION_CASE };
