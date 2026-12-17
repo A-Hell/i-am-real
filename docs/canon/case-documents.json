@@ -1,0 +1,499 @@
+{
+  "mara": [
+    {
+      "id": "mara-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Mara Ellis",
+        "age": "43",
+        "residence": "24 Ashford Street",
+        "occupation": "Nurse",
+        "citizenId": "047-8291",
+        "employer": "Central Hospital"
+      }
+    },
+    {
+      "id": "mara-employment",
+      "type": "employment",
+      "fields": {
+        "issuer": "Central Hospital",
+        "name": "Mara Ellis",
+        "department": "General Medicine",
+        "employmentType": "Permanent employee",
+        "commencement": "2021",
+        "status": "Active"
+      }
+    },
+    {
+      "id": "mara-contractor",
+      "type": "contractor",
+      "fields": {
+        "issuer": "Central Hospital Archive",
+        "name": "M. Ellis",
+        "citizenId": "047-8291",
+        "service": "Nursing services",
+        "contractPeriod": "2016–2021",
+        "status": "Closed"
+      }
+    }
+  ],
+  "elias": [
+    {
+      "id": "elias-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Elias Ward",
+        "age": "34",
+        "residence": "18 Birch Avenue",
+        "occupation": "Accountant",
+        "citizenId": "063-1148",
+        "employer": "Mercer Financial Services"
+      }
+    },
+    {
+      "id": "elias-education",
+      "type": "education",
+      "fields": {
+        "name": "Elias Ward",
+        "institution": "Eastbrook Secondary School",
+        "qualification": "Secondary education",
+        "graduation": "2010",
+        "registration": "Registered"
+      }
+    },
+    {
+      "id": "elias-municipal",
+      "type": "municipal",
+      "fields": {},
+      "rows": [
+        {
+          "institution": "Westfield Academy",
+          "status": "Operational since 1982"
+        },
+        {
+          "institution": "Eastbrook Secondary",
+          "status": "Closed 1998; demolished 2000"
+        },
+        {
+          "institution": "North District High",
+          "status": "Operational since 2004"
+        }
+      ]
+    },
+    {
+      "id": "elias-employment",
+      "type": "employment",
+      "fields": {
+        "issuer": "Mercer Financial Services",
+        "name": "Elias Ward",
+        "occupation": "Accountant",
+        "commencement": "2022",
+        "status": "Active"
+      }
+    }
+  ],
+  "walter": [
+    {
+      "id": "walter-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Walter Finch",
+        "age": "57",
+        "residence": "No fixed address",
+        "occupation": "Unemployed; previously maintenance worker",
+        "citizenId": "019-3842",
+        "employer": ""
+      }
+    },
+    {
+      "id": "walter-offence",
+      "type": "offence",
+      "fields": {
+        "name": "Walter Finch",
+        "offence": "Petty theft",
+        "conviction": "2018",
+        "sentence": "Six months",
+        "status": "Served"
+      }
+    },
+    {
+      "id": "walter-medical",
+      "type": "medical",
+      "fields": {
+        "issuer": "Medical archive",
+        "name": "Walter Finch",
+        "citizenId": "019-3842",
+        "admission": "1981",
+        "diagnosis": "Fractured left forearm",
+        "circumstances": "Bicycle accident"
+      }
+    }
+  ],
+  "nora": [
+    {
+      "id": "nora-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Nora Vale",
+        "age": "15",
+        "residence": "12 Willow Lane",
+        "occupation": "Student",
+        "citizenId": "082-6193",
+        "employer": ""
+      }
+    },
+    {
+      "id": "nora-student",
+      "type": "student",
+      "fields": {
+        "issuer": "Westfield Academy",
+        "name": "Nora Vale",
+        "enrolment": "Current academic year",
+        "previousInstitution": "Not provided",
+        "emergencyContact": "Helen Vale — Mother",
+        "status": "Active"
+      }
+    }
+  ],
+  "victor": [
+    {
+      "id": "victor-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Victor Hale",
+        "age": "46",
+        "residence": "36 Hawthorne Road",
+        "occupation": "Security supervisor",
+        "citizenId": "035-7621",
+        "employer": "National Railway Authority"
+      }
+    },
+    {
+      "id": "victor-service",
+      "type": "service",
+      "fields": {
+        "issuer": "National Railway Authority",
+        "name": "Victor Hale",
+        "position": "Security supervisor",
+        "commencement": "2004",
+        "appointment": "Promoted 2017",
+        "status": "Active"
+      }
+    },
+    {
+      "id": "victor-medical",
+      "type": "medical",
+      "fields": {
+        "issuer": "Central Hospital",
+        "name": "Victor Hale",
+        "citizenId": "035-7621",
+        "admission": "2019",
+        "diagnosis": "Severe laceration, right shoulder",
+        "circumstances": "Workplace assault"
+      }
+    }
+  ],
+  "daniel": [
+    {
+      "id": "daniel-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Daniel Park",
+        "age": "36",
+        "residence": "14 Cedar Street",
+        "occupation": "Electrician",
+        "citizenId": "",
+        "employer": ""
+      }
+    },
+    {
+      "id": "daniel-employment",
+      "type": "employment",
+      "fields": {
+        "name": "Daniel Park",
+        "occupation": "Electrician",
+        "commencement": "2018"
+      }
+    },
+    {
+      "id": "daniel-previousScreening",
+      "type": "previousScreening",
+      "fields": {
+        "name": "Daniel Park",
+        "screeningDate": "11 months ago",
+        "occupation": "Electrician",
+        "validity": "Valid",
+        "determination": "APPROVED"
+      }
+    }
+  ],
+  "adrian": [
+    {
+      "id": "adrian-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Adrian Voss",
+        "age": "62",
+        "residence": "8 Westbury Avenue",
+        "occupation": "Government administrative officer",
+        "citizenId": "",
+        "employer": ""
+      }
+    },
+    {
+      "id": "adrian-governmentId",
+      "type": "governmentId",
+      "fields": {
+        "name": "Adrian Voss",
+        "designation": "Government administrative officer",
+        "department": "HRA administration"
+      }
+    },
+    {
+      "id": "adrian-service",
+      "type": "service",
+      "fields": {
+        "name": "Adrian Voss",
+        "position": "Government administrative officer",
+        "commencement": "2014",
+        "duration": "12 years"
+      }
+    },
+    {
+      "id": "adrian-medical",
+      "type": "medical",
+      "fields": {
+        "name": "Adrian Voss",
+        "diagnosis": "No evidence of previous fracture"
+      }
+    }
+  ],
+  "clara": [
+    {
+      "id": "clara-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Clara Bennett",
+        "age": "32",
+        "residence": "7 Linden Court",
+        "occupation": "Hotel receptionist",
+        "citizenId": "",
+        "employer": "Belmont Hotel"
+      }
+    },
+    {
+      "id": "clara-family",
+      "type": "family",
+      "fields": {
+        "name": "Clara Bennett"
+      },
+      "rows": [
+        {
+          "relative": "Oliver Bennett",
+          "relationship": "Brother",
+          "age": "22"
+        }
+      ]
+    },
+    {
+      "id": "clara-employment",
+      "type": "employment",
+      "fields": {
+        "issuer": "Belmont Hotel",
+        "name": "Clara Bennett",
+        "occupation": "Receptionist",
+        "commencement": "2018",
+        "history": "North Branch, 2018–2022\nCentral Branch, from 2022"
+      }
+    },
+    {
+      "id": "clara-residence",
+      "type": "residence",
+      "fields": {
+        "name": "Clara Bennett",
+        "address": "7 Linden Court"
+      }
+    }
+  ],
+  "simon": [
+    {
+      "id": "simon-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Simon Crowe",
+        "age": "39",
+        "residence": "No registered address",
+        "occupation": "Independent journalist",
+        "citizenId": "",
+        "employer": ""
+      }
+    },
+    {
+      "id": "simon-blog",
+      "type": "blog",
+      "fields": {
+        "entry": "047",
+        "headline": "They want you asking the wrong questions.",
+        "author": "Simon Crowe",
+        "paragraph1": "We are told that androids threaten national security. What incident? Where did it happen? Has anyone actually seen the evidence?",
+        "paragraph2": "A friend of mine disappeared after a routine screening. Perfectly normal man. Or maybe he wasn’t. That’s the wonderful thing about this system. Nobody has to explain anything.",
+        "paragraph3": "Also, has anyone noticed that the public clocks are always three minutes behind? I’m looking into that."
+      }
+    }
+  ],
+  "rajiv": [
+    {
+      "id": "rajiv-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Rajiv Sharma",
+        "age": "41",
+        "residence": "23 Maple Road",
+        "occupation": "Grocery store manager",
+        "citizenId": "",
+        "employer": "Mill Street Grocery"
+      }
+    },
+    {
+      "id": "rajiv-employment",
+      "type": "employment",
+      "fields": {
+        "issuer": "Mill Street Grocery",
+        "name": "Rajiv Sharma",
+        "occupation": "Grocery store manager",
+        "commencement": "2013",
+        "history": "Hired as cashier, 2013\nPromoted, 2019"
+      }
+    },
+    {
+      "id": "rajiv-residence",
+      "type": "residence",
+      "fields": {
+        "name": "Rajiv Sharma",
+        "address": "23 Maple Road",
+        "since": "2016"
+      }
+    }
+  ],
+  "hayes": [
+    {
+      "id": "hayes-hra",
+      "type": "hra",
+      "fields": {
+        "name": "Arthur Hayes",
+        "age": "58",
+        "residence": "18 Wellington Avenue",
+        "occupation": "Commissioner",
+        "citizenId": "",
+        "employer": "Human Recognition Authority"
+      }
+    },
+    {
+      "id": "hayes-governmentId",
+      "type": "governmentId",
+      "fields": {
+        "name": "Arthur Hayes",
+        "designation": "HRA Commissioner",
+        "department": "Human Recognition Authority"
+      }
+    },
+    {
+      "id": "hayes-service",
+      "type": "service",
+      "fields": {
+        "issuer": "Human Recognition Authority",
+        "name": "Arthur Hayes",
+        "position": "Commissioner",
+        "commencement": "1995",
+        "appointment": "Appointed Commissioner, 2018"
+      }
+    },
+    {
+      "id": "hayes-continuity",
+      "type": "continuity",
+      "fields": {
+        "objective": "Artificial personnel are to be deployed within government institutions where analytical ability, obedience and consistency are essential.",
+        "identity": "Personnel must remain unaware of their artificial origins. Fabricated childhood memories, family histories and personal relationships are to establish a stable human identity.",
+        "handler": "Each deployed unit shall be assigned a human handler. Handlers may assume the role of a spouse, relative or trusted acquaintance.",
+        "monitoring": "Doubts regarding personal identity, unexplained memories and recognition of previous assignments must be reported.",
+        "containment": "Personnel who become aware of their origins must be withdrawn from service immediately."
+      }
+    },
+    {
+      "id": "hayes-handlers",
+      "type": "handlers",
+      "fields": {
+        "note": "The register lists personnel assigned to monitoring, including units temporarily withdrawn from active service."
+      },
+      "rows": [
+        {
+          "unit": "HR-004",
+          "handler": "Thomas Reed",
+          "cover": "Brother"
+        },
+        {
+          "unit": "HR-009",
+          "handler": "Margaret Shaw",
+          "cover": "Mother"
+        },
+        {
+          "unit": "HR-012",
+          "handler": "Elizabeth",
+          "cover": "Spouse"
+        },
+        {
+          "unit": "HR-018",
+          "handler": "Robert Mills",
+          "cover": "Colleague"
+        },
+        {
+          "unit": "HR-021",
+          "handler": "Catherine Wells",
+          "cover": "Spouse"
+        }
+      ]
+    },
+    {
+      "id": "hayes-observations",
+      "type": "observations",
+      "fields": {},
+      "rows": [
+        {
+          "unit": "HR-004",
+          "handler": "Thomas Reed (Brother)",
+          "status": "STABLE",
+          "observation": "Subject has adjusted well to civilian life outside working hours. Recently expressed interest in purchasing a vehicle. No inconsistencies detected in implanted family memories.",
+          "recommendation": "Continue deployment."
+        },
+        {
+          "unit": "HR-009",
+          "handler": "Margaret Shaw (Mother)",
+          "status": "UNDER OBSERVATION",
+          "observation": "Subject has repeatedly questioned the absence of childhood photographs. Handler has provided supporting materials. No further intervention required at present.",
+          "recommendation": "Increase observation frequency."
+        },
+        {
+          "unit": "HR-012",
+          "handler": "Elizabeth (Spouse)",
+          "status": "STABLE",
+          "observation": "During our conversation on Thursday, the subject recalled the following implanted childhood memory:\n“I hated fishing, but I went because it made him happy.”\nSubject continues to express hostility towards unauthorized artificial personnel. Previous designation: HR-007. Following the previous memory reset, the subject’s implanted personal history was successfully restored.",
+          "recommendation": "Continue deployment."
+        },
+        {
+          "unit": "HR-018",
+          "handler": "Robert Mills (Colleague)",
+          "status": "WITHDRAWN",
+          "observation": "Subject began questioning memories of previous employment after encountering a former colleague. Identity awareness suspected. Subject withdrawn from active duty.",
+          "recommendation": "Pending reassignment."
+        },
+        {
+          "unit": "HR-021",
+          "handler": "Catherine Wells (Spouse)",
+          "status": "STABLE",
+          "observation": "Subject recently requested annual leave to celebrate their wedding anniversary. Emotional attachment to the assigned handler remains strong. Handler reports no unusual behaviour.",
+          "recommendation": "Continue deployment."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "master_canvas": [
+    1672,
+    941
+  ],
+  "note": "Approximate visual reference rectangles in the master image. Calibrate to final transparent sprite silhouette; do not stretch aspect ratios. Document stack hidden before arrival.",
+  "desk_back_edge_y": 548,
+  "subject_center_x": 836,
+  "boxes": {
+    "call-button": {
+      "pixel_bounds": [
+        48,
+        688,
+        160,
+        794
+      ],
+      "normalized_xywh": [
+        0.02871,
+        0.73114,
+        0.06699,
+        0.11265
+      ]
+    },
+    "officer-id": {
+      "pixel_bounds": [
+        272,
+        570,
+        432,
+        608
+      ],
+      "normalized_xywh": [
+        0.16268,
+        0.60574,
+        0.09569,
+        0.04038
+      ]
+    },
+    "handbook": {
+      "pixel_bounds": [
+        190,
+        616,
+        498,
+        834
+      ],
+      "normalized_xywh": [
+        0.11364,
+        0.65462,
+        0.18421,
+        0.23167
+      ]
+    },
+    "document-stack": {
+      "pixel_bounds": [
+        535,
+        615,
+        975,
+        837
+      ],
+      "normalized_xywh": [
+        0.31998,
+        0.65356,
+        0.26316,
+        0.23592
+      ]
+    },
+    "notebook": {
+      "pixel_bounds": [
+        1008,
+        647,
+        1207,
+        832
+      ],
+      "normalized_xywh": [
+        0.60287,
+        0.68757,
+        0.11902,
+        0.1966
+      ]
+    },
+    "pencil": {
+      "pixel_bounds": [
+        1187,
+        652,
+        1271,
+        822
+      ],
+      "normalized_xywh": [
+        0.70993,
+        0.69288,
+        0.05024,
+        0.18066
+      ]
+    },
+    "stamp-green": {
+      "pixel_bounds": [
+        1303,
+        624,
+        1455,
+        799
+      ],
+      "normalized_xywh": [
+        0.77931,
+        0.66312,
+        0.09091,
+        0.18597
+      ]
+    },
+    "stamp-red": {
+      "pixel_bounds": [
+        1453,
+        624,
+        1619,
+        799
+      ],
+      "normalized_xywh": [
+        0.86902,
+        0.66312,
+        0.09928,
+        0.18597
+      ]
+    },
+    "door": {
+      "pixel_bounds": [
+        175,
+        77,
+        503,
+        548
+      ],
+      "normalized_xywh": [
+        0.10467,
+        0.08183,
+        0.19617,
+        0.50053
+      ]
+    },
+    "chair": {
+      "pixel_bounds": [
+        661,
+        355,
+        1011,
+        548
+      ],
+      "normalized_xywh": [
+        0.39533,
+        0.37726,
+        0.20933,
+        0.2051
+      ]
+    },
+    "tv": {
+      "pixel_bounds": [
+        1296,
+        219,
+        1505,
+        420
+      ],
+      "normalized_xywh": [
+        0.77512,
+        0.23273,
+        0.125,
+        0.2136
+      ]
+    }
+  }
+}

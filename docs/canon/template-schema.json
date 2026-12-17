@@ -1,0 +1,494 @@
+{
+  "hra": {
+    "title": "General Information",
+    "kind": "hra",
+    "seal": "hra",
+    "agency": "Human Recognition Authority",
+    "tagline": "Preserving Humanity",
+    "fields": [
+      [
+        "name",
+        "Full name"
+      ],
+      [
+        "age",
+        "Age"
+      ],
+      [
+        "residence",
+        "Residence"
+      ],
+      [
+        "citizenId",
+        "Citizen ID"
+      ],
+      [
+        "occupation",
+        "Occupation"
+      ],
+      [
+        "employer",
+        "Employer / institution"
+      ]
+    ]
+  },
+  "governmentId": {
+    "title": "Government Identification",
+    "kind": "id",
+    "seal": "national-administration",
+    "agency": "National Administration",
+    "fields": [
+      [
+        "name",
+        "Full name",
+        1
+      ],
+      [
+        "designation",
+        "Designation",
+        1
+      ],
+      [
+        "department",
+        "Department",
+        1
+      ]
+    ]
+  },
+  "employment": {
+    "title": "Employment Record",
+    "kind": "record",
+    "seal": "civil-registry",
+    "agency": "Civil Registry",
+    "issuerLabel": "Issuing employer",
+    "fields": [
+      [
+        "name",
+        "Employee name",
+        1
+      ],
+      [
+        "occupation",
+        "Occupation"
+      ],
+      [
+        "department",
+        "Department / branch"
+      ],
+      [
+        "employmentType",
+        "Employment type"
+      ],
+      [
+        "commencement",
+        "Commencement"
+      ],
+      [
+        "status",
+        "Status"
+      ],
+      [
+        "history",
+        "Employment history",
+        1
+      ]
+    ]
+  },
+  "contractor": {
+    "title": "Contractor Registry",
+    "kind": "archive",
+    "seal": "civil-registry",
+    "agency": "Civil Registry",
+    "issuerLabel": "Issuing archive",
+    "fields": [
+      [
+        "name",
+        "Registered name",
+        1
+      ],
+      [
+        "citizenId",
+        "Citizen ID"
+      ],
+      [
+        "service",
+        "Registered services",
+        1
+      ],
+      [
+        "contractPeriod",
+        "Contract period"
+      ],
+      [
+        "status",
+        "Status"
+      ]
+    ]
+  },
+  "education": {
+    "title": "Education Certificate",
+    "kind": "certificate",
+    "seal": "national-administration",
+    "agency": "Department of Education",
+    "fields": [
+      [
+        "name",
+        "Name of graduate",
+        1
+      ],
+      [
+        "institution",
+        "Institution",
+        1
+      ],
+      [
+        "qualification",
+        "Qualification",
+        1
+      ],
+      [
+        "graduation",
+        "Graduation year"
+      ],
+      [
+        "registration",
+        "Registration status"
+      ]
+    ]
+  },
+  "municipal": {
+    "title": "Municipal Archive",
+    "kind": "archive",
+    "seal": "civil-registry",
+    "agency": "Civil Registry",
+    "subtitle": "Educational Institution Registry",
+    "table": [
+      [
+        "institution",
+        "Institution",
+        43
+      ],
+      [
+        "status",
+        "Registry entry",
+        57
+      ]
+    ],
+    "sampleRows": 3
+  },
+  "offence": {
+    "title": "Civil Offence Record",
+    "kind": "record",
+    "seal": "national-administration",
+    "agency": "National Administration",
+    "fields": [
+      [
+        "name",
+        "Name of subject",
+        1
+      ],
+      [
+        "offence",
+        "Offence",
+        1
+      ],
+      [
+        "conviction",
+        "Conviction year"
+      ],
+      [
+        "sentence",
+        "Sentence"
+      ],
+      [
+        "status",
+        "Status",
+        1
+      ]
+    ]
+  },
+  "medical": {
+    "title": "Medical Record",
+    "kind": "record",
+    "seal": "civil-registry",
+    "agency": "Civil Registry",
+    "issuerLabel": "Hospital / archive",
+    "fields": [
+      [
+        "name",
+        "Patient name",
+        1
+      ],
+      [
+        "citizenId",
+        "Citizen ID"
+      ],
+      [
+        "admission",
+        "Admission year"
+      ],
+      [
+        "diagnosis",
+        "Medical finding / diagnosis",
+        1
+      ],
+      [
+        "circumstances",
+        "Circumstances / notes",
+        1
+      ]
+    ]
+  },
+  "student": {
+    "title": "Student Registration",
+    "kind": "record",
+    "seal": "national-administration",
+    "agency": "Department of Education",
+    "issuerLabel": "Institution",
+    "fields": [
+      [
+        "name",
+        "Student name",
+        1
+      ],
+      [
+        "enrolment",
+        "Enrolment period",
+        1
+      ],
+      [
+        "previousInstitution",
+        "Previous institution",
+        1
+      ],
+      [
+        "emergencyContact",
+        "Emergency contact",
+        1
+      ],
+      [
+        "status",
+        "Registration status"
+      ]
+    ]
+  },
+  "service": {
+    "title": "Service Record",
+    "kind": "record",
+    "seal": "national-administration",
+    "agency": "National Administration",
+    "issuerLabel": "Issuing authority",
+    "fields": [
+      [
+        "name",
+        "Personnel name",
+        1
+      ],
+      [
+        "position",
+        "Designation / position",
+        1
+      ],
+      [
+        "commencement",
+        "Service commenced"
+      ],
+      [
+        "appointment",
+        "Promotion / appointment"
+      ],
+      [
+        "duration",
+        "Documented service"
+      ],
+      [
+        "status",
+        "Status"
+      ]
+    ]
+  },
+  "previousScreening": {
+    "title": "Previous Screening Certificate",
+    "kind": "certificate",
+    "seal": "verification",
+    "agency": "Human Recognition Authority",
+    "tagline": "Preserving Humanity",
+    "fields": [
+      [
+        "name",
+        "Subject name",
+        1
+      ],
+      [
+        "screeningDate",
+        "Previous screening",
+        1
+      ],
+      [
+        "occupation",
+        "Occupation",
+        1
+      ],
+      [
+        "validity",
+        "Validity",
+        1
+      ]
+    ],
+    "priorVerdict": true
+  },
+  "family": {
+    "title": "Family Record",
+    "kind": "archive",
+    "seal": "civil-registry",
+    "agency": "Civil Registry",
+    "fields": [
+      [
+        "name",
+        "Registered individual",
+        1
+      ]
+    ],
+    "table": [
+      [
+        "relative",
+        "Relative",
+        45
+      ],
+      [
+        "relationship",
+        "Relationship",
+        30
+      ],
+      [
+        "age",
+        "Age",
+        25
+      ]
+    ],
+    "sampleRows": 1
+  },
+  "residence": {
+    "title": "Residence Record",
+    "kind": "record",
+    "seal": "civil-registry",
+    "agency": "Civil Registry",
+    "fields": [
+      [
+        "name",
+        "Registered resident",
+        1
+      ],
+      [
+        "address",
+        "Registered address",
+        1
+      ],
+      [
+        "since",
+        "Resident since"
+      ]
+    ]
+  },
+  "blog": {
+    "title": "The Unfiltered Truth",
+    "kind": "blog",
+    "fields": [
+      [
+        "entry",
+        "Entry"
+      ],
+      [
+        "headline",
+        "Headline"
+      ],
+      [
+        "author",
+        "Author"
+      ],
+      [
+        "paragraph1",
+        "Paragraph one"
+      ],
+      [
+        "paragraph2",
+        "Paragraph two"
+      ],
+      [
+        "paragraph3",
+        "Paragraph three"
+      ]
+    ]
+  },
+  "continuity": {
+    "title": "Project Continuity",
+    "kind": "classified",
+    "seal": "continuity",
+    "agency": "Department of Human Recognition",
+    "subtitle": "Internal Directive",
+    "classification": "CLASSIFIED — INTERNAL ACCESS ONLY",
+    "sections": [
+      [
+        "objective",
+        "Programme objective"
+      ],
+      [
+        "identity",
+        "Identity management"
+      ],
+      [
+        "handler",
+        "Handler assignment"
+      ],
+      [
+        "monitoring",
+        "Behavioural monitoring"
+      ],
+      [
+        "containment",
+        "Containment procedure"
+      ]
+    ]
+  },
+  "handlers": {
+    "title": "Active Handler Assignments",
+    "kind": "classified",
+    "seal": "continuity",
+    "agency": "Project Continuity",
+    "subtitle": "Restricted Personnel Register",
+    "classification": "RESTRICTED — INTERNAL ACCESS ONLY",
+    "table": [
+      [
+        "unit",
+        "Unit",
+        25
+      ],
+      [
+        "handler",
+        "Handler",
+        42
+      ],
+      [
+        "cover",
+        "Cover identity",
+        33
+      ]
+    ],
+    "sampleRows": 5,
+    "fields": [
+      [
+        "note",
+        "Register note",
+        1
+      ]
+    ]
+  },
+  "observations": {
+    "title": "Routine Personnel Observation Reports",
+    "kind": "reports",
+    "seal": "continuity",
+    "agency": "Project Continuity",
+    "classification": "CLASSIFIED — INTERNAL ACCESS ONLY",
+    "sampleRows": 5
+  }
+}

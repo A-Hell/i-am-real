@@ -1,0 +1,8 @@
+/* Temporary development placeholder, not production artwork. */
+@font-face { font-family: IAR-Mono; src: url('/assets/fonts/dm-mono.ttf') format('truetype'); font-display: swap; }
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; }
+body { background: #262b22; color: #e1d8c2; font-family: IAR-Mono, monospace; }
+.bootstrap { display: grid; min-height: 100vh; place-content: center; text-align: center; padding: 2rem; }
+.bootstrap h1 { margin: 0; font-size: 2.5rem; }
+.bootstrap p { margin: 1rem 0; }

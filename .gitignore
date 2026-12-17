@@ -1,0 +1,23 @@
+# Dependencies / builds
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+# Credentials and local settings
+.env
+.env.*
+!.env.example
+*.local
+# Tool and OS clutter
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*.local.json
+__pycache__/
+# Large working exports belong outside this repository
+*.zip
+*.tar.gz
+*.mp4
+*.psd
+*.blend

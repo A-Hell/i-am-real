@@ -1,0 +1,7 @@
+# I am real. — production desk artwork
+
+12 transparent PNGs: 8 desk sprites (handbook, notebook, pencil, subject-facing HR-012 officer identification plaque, APPROVE stamp, TERMINATE stamp, raised CALL, pressed CALL), two open inspection overlays, two verdict ink impressions.
+
+Use the clean 1672×941 stage as a reference background. The assembled preview is an actual compositing check, not a flattened gameplay background. All eight desk sprite placements are in desk-placement.json (pixel and normalized XYWH). Scale the stage and the listed rectangles together; use the exact fitted bounds. Keep the idle/pressed button on the same anchor. The pencil is decorative. The plaque reads HR-012 from the subject side (upside down from the player). It opens a future upright credential inspection view; its detailed contents and actual HRA forms are deferred to the document batch. Keep the HRA slot empty between subjects.
+
+The open handbook and notebook overlays contain no gameplay text. The manifest includes approximate safe text areas (relative to the original full image). Render readable content and UI controls above these textures. The ink assets are transparent and can be placed on the eventual document template. No gameplay implementation has been made or tested. Props are based on the approved art, with slight shape/lighting differences from the concept due to image generation. Contact shadows can be added in the production UI if needed.

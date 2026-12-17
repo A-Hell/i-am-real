@@ -1,0 +1,211 @@
+{
+  "canvas": [
+    1672,
+    941
+  ],
+  "deskBackEdgeY": 548,
+  "subjectCenterX": 836,
+  "objects": {
+    "handbook-closed": {
+      "path": "objects/handbook-closed.png",
+      "sourceSize": [
+        370,
+        307
+      ],
+      "pixelXYWH": [
+        212,
+        616,
+        263,
+        218
+      ],
+      "normalizedXYWH": [
+        0.126794,
+        0.654623,
+        0.157297,
+        0.231668
+      ]
+    },
+    "notebook-closed": {
+      "path": "objects/notebook-closed.png",
+      "sourceSize": [
+        304,
+        297
+      ],
+      "pixelXYWH": [
+        1013,
+        647,
+        189,
+        185
+      ],
+      "normalizedXYWH": [
+        0.605861,
+        0.687566,
+        0.113038,
+        0.196599
+      ]
+    },
+    "pencil": {
+      "path": "objects/pencil.png",
+      "sourceSize": [
+        240,
+        289
+      ],
+      "pixelXYWH": [
+        1210,
+        718,
+        85,
+        102
+      ],
+      "normalizedXYWH": [
+        0.723684,
+        0.763018,
+        0.050837,
+        0.108395
+      ]
+    },
+    "officer-id": {
+      "path": "objects/officer-id.png",
+      "sourceSize": [
+        700,
+        204
+      ],
+      "pixelXYWH": [
+        289,
+        571,
+        126,
+        37
+      ],
+      "normalizedXYWH": [
+        0.172847,
+        0.606801,
+        0.075359,
+        0.03932
+      ],
+      "designation": "HR-012",
+      "orientation": "subject-facing; upside-down from player camera"
+    },
+    "stamp-green": {
+      "path": "objects/stamp-green.png",
+      "sourceSize": [
+        289,
+        366
+      ],
+      "pixelXYWH": [
+        1310,
+        624,
+        138,
+        175
+      ],
+      "normalizedXYWH": [
+        0.783493,
+        0.663124,
+        0.082536,
+        0.185972
+      ]
+    },
+    "stamp-red": {
+      "path": "objects/stamp-red.png",
+      "sourceSize": [
+        304,
+        367
+      ],
+      "pixelXYWH": [
+        1464,
+        624,
+        145,
+        175
+      ],
+      "normalizedXYWH": [
+        0.875598,
+        0.663124,
+        0.086722,
+        0.185972
+      ]
+    },
+    "call-idle": {
+      "path": "objects/call-idle.png",
+      "sourceSize": [
+        281,
+        283
+      ],
+      "pixelXYWH": [
+        52,
+        688,
+        105,
+        106
+      ],
+      "normalizedXYWH": [
+        0.0311,
+        0.731137,
+        0.062799,
+        0.112646
+      ]
+    },
+    "call-pressed": {
+      "path": "objects/call-pressed.png",
+      "sourceSize": [
+        282,
+        283
+      ],
+      "pixelXYWH": [
+        52,
+        688,
+        105,
+        106
+      ],
+      "normalizedXYWH": [
+        0.0311,
+        0.731137,
+        0.062799,
+        0.112646
+      ]
+    }
+  },
+  "overlays": {
+    "handbook-open": {
+      "path": "overlays/handbook-open.png",
+      "pageContentAreasNormalized": [
+        [
+          0.11,
+          0.13,
+          0.35,
+          0.74
+        ],
+        [
+          0.54,
+          0.13,
+          0.35,
+          0.74
+        ]
+      ]
+    },
+    "notebook-open": {
+      "path": "overlays/notebook-open.png",
+      "pageContentAreaNormalized": [
+        0.13,
+        0.15,
+        0.74,
+        0.75
+      ]
+    }
+  },
+  "ink": {
+    "approved": "ink/approved.png",
+    "terminated": "ink/terminated.png"
+  },
+  "documentSlot": {
+    "pixel_bounds": [
+      535,
+      615,
+      975,
+      837
+    ],
+    "normalized_xywh": [
+      0.31998,
+      0.65356,
+      0.26316,
+      0.23592
+    ]
+  },
+  "notes": "All bounding boxes use native 1672\u00d7941 clean background. Scale uniformly to stage; no HRA form included. Use exact fitted rectangles, not approximate original reference rectangles. Call pressed shares idle rectangle."
+}
