@@ -6,12 +6,17 @@ import { splitText } from '../scene/pagination';
 const categories = { identity: 'Identity', memory: 'Memory', history: 'History' } as const;
 export type QuestionMenu = 'categories' | QuestionCategory;
 
-export function DialoguePanel({ dialogue, subjectId, subjectName, canAdvance, onAdvance }: {
-  dialogue: ActiveDialogueProjection;
+export function DialoguePanel({ dialogue, subjectId, subjectName, canAdvance, onAdvance, autoFinishMs }: {
+  dialogue: Pick<ActiveDialogueProjection, 'isFinalLine' | 'chatterProfile'> & {
+    currentLine: Pick<ActiveDialogueProjection['currentLine'], 'text' | 'pauseMs'> & {
+      speaker: ActiveDialogueProjection['currentLine']['speaker'] | 'elizabeth';
+    };
+  };
   subjectId?: SubjectId | null;
   subjectName: string;
   canAdvance: boolean;
   onAdvance: () => void;
+  autoFinishMs?: number;
 }) {
   const { currentLine, isFinalLine } = dialogue;
   const { speaker, pauseMs = 0 } = currentLine;
@@ -23,6 +28,14 @@ export function DialoguePanel({ dialogue, subjectId, subjectName, canAdvance, on
   const [skipped, setSkipped] = useState(false);
   const complete = skipped || revealed >= text.length;
   const lastChatterAtRef = useRef(0);
+  const waitingForCut = autoFinishMs !== undefined && complete && lastPage;
+  const finishRef = useRef(onAdvance);
+  finishRef.current = onAdvance;
+  useEffect(() => {
+    if (!waitingForCut) return;
+    const timer = window.setTimeout(() => finishRef.current(), autoFinishMs);
+    return () => window.clearTimeout(timer);
+  }, [autoFinishMs, waitingForCut]);
 
   useEffect(() => {
     if (complete) return;
@@ -59,7 +72,7 @@ export function DialoguePanel({ dialogue, subjectId, subjectName, canAdvance, on
       setRevealed(0);
       setSkipped(false);
     }
-    else if (canAdvance) onAdvance();
+    else if (canAdvance && !waitingForCut) onAdvance();
   }
 
   const activateRef = useRef(activate);
@@ -83,15 +96,15 @@ export function DialoguePanel({ dialogue, subjectId, subjectName, canAdvance, on
   return (
     <section className="screening-panel" aria-label="Dialogue">
       <button type="button" className="dialogue-line" autoFocus onClick={activate}
-        disabled={complete && lastPage && !canAdvance} data-complete={complete}
-        aria-label={complete ? isFinalLine && lastPage ? 'Finish dialogue' : 'Continue dialogue' : 'Reveal full line'}>
+        disabled={complete && lastPage && (!canAdvance || waitingForCut)} data-complete={complete} data-hold={waitingForCut}
+        aria-label={waitingForCut ? 'Dialogue' : complete ? isFinalLine && lastPage ? 'Finish dialogue' : 'Continue dialogue' : 'Reveal full line'}>
         <span className="screening-speaker" aria-hidden="true">{name}</span>
         <span className="dialogue-copy" aria-hidden="true">
           <span className="dialogue-reveal">{complete ? text : text.slice(0, revealed)}</span>
           {!complete && <span className="dialogue-spacer">{text.slice(revealed)}</span>}
         </span>
         <span className="dialogue-action" aria-hidden="true">
-          {complete ? isFinalLine && lastPage ? 'Finish' : 'Continue ›' : 'Reveal line'}
+          {waitingForCut ? '' : complete ? isFinalLine && lastPage ? 'Finish' : 'Continue ›' : 'Reveal line'}
         </span>
       </button>
       <span className="screening-sr" aria-live="polite">{name}. {text}</span>

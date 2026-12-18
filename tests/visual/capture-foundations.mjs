@@ -11,6 +11,7 @@ import { verifyCharacterMotion } from './character-motion.mjs';
 import { recordPresentation } from './record-presentation.mjs';
 import { verifyMainMenu } from './main-menu-flow.mjs';
 import { gameUrl } from './game-url.mjs';
+import { verifyEndings } from './ending-flow.mjs';
 
 const executable = process.env.IAR_VISUAL_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const origin = process.argv[2] ?? 'http://127.0.0.1:5192/';
@@ -73,7 +74,9 @@ try {
   const page = (method, params) => send(method, params, sessionId);
   await page('Page.enable');
   const deskPass = process.argv.find(arg => arg === '--desk-before' || arg === '--desk-after');
-  if (process.argv.includes('--main-menu')) {
+  if (process.argv.includes('--endings')) {
+    await verifyEndings(page, origin);
+  } else if (process.argv.includes('--main-menu')) {
     await verifyMainMenu(page, origin, !process.argv.includes('--production'));
   } else if (process.argv.includes('--character-motion') || process.argv.includes('--campaign')) {
     await verifyCharacterMotion(page, gameOrigin, process.argv.includes('--campaign'));

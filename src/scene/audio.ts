@@ -6,6 +6,8 @@ let ctx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let ambienceStarted = false;
+let roomAmbienceSources: AudioScheduledSourceNode[] = [];
+let roomAmbienceBus: GainNode | null = null;
 let buzzTimer: number | null = null;
 let mechTimer: number | null = null;
 let suspendTimer: number | null = null;
@@ -94,6 +96,8 @@ function getContext(): { ctx: AudioContext; out: GainNode } | null {
   }
 }
 
+export { getContext as getAudioPlaybackContext };
+
 function getNoiseBuffer(audioCtx: AudioContext): AudioBuffer {
   if (noiseBuffer && noiseBuffer.sampleRate === audioCtx.sampleRate) {
     return noiseBuffer;
@@ -118,6 +122,9 @@ function startAmbience(): void {
   ambienceStarted = true;
 
   const { ctx: c, out } = audio;
+  const room = c.createGain();
+  room.connect(out);
+  roomAmbienceBus = room;
   const now = c.currentTime;
 
   // 1. Subtle 60Hz + 120Hz electrical hum (120Hz overtone projects on laptop speakers)
@@ -127,7 +134,7 @@ function startAmbience(): void {
   const humGain = c.createGain();
   humGain.gain.setValueAtTime(0.0001, now);
   humGain.gain.linearRampToValueAtTime(0.028, now + 1.2);
-  humFilter.connect(humGain).connect(out);
+  humFilter.connect(humGain).connect(room);
 
   const osc60 = c.createOscillator();
   osc60.type = 'sine';
@@ -153,8 +160,9 @@ function startAmbience(): void {
   const ventGain = c.createGain();
   ventGain.gain.setValueAtTime(0.0001, now);
   ventGain.gain.linearRampToValueAtTime(0.028, now + 1.5);
-  ventSrc.connect(ventFilter).connect(ventGain).connect(out);
+  ventSrc.connect(ventFilter).connect(ventGain).connect(room);
   ventSrc.start();
+  roomAmbienceSources = [osc60, osc120, ventSrc];
 
   // 3. Occasional faint fluorescent tube buzz
   const scheduleBuzz = () => {
@@ -175,7 +183,7 @@ function startAmbience(): void {
         g.gain.setValueAtTime(0.0001, t);
         g.gain.linearRampToValueAtTime(0.024, t + 0.12);
         g.gain.linearRampToValueAtTime(0.0001, t + dur);
-        osc.connect(bp).connect(g).connect(masterGain);
+        osc.connect(bp).connect(g).connect(room);
         osc.start(t);
         osc.stop(t + dur + 0.05);
       }
@@ -201,13 +209,13 @@ function startAmbience(): void {
           const g = ctx.createGain();
           g.gain.setValueAtTime(0.075, t);
           g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-          osc.connect(g).connect(masterGain);
+          osc.connect(g).connect(room);
           osc.start(t);
           osc.stop(t + 0.16);
-          playNoiseBurst(920, 2.4, 0.045, 0.068);
+          playNoiseBurst(920, 2.4, 0.045, 0.068, 0, 'bandpass', room);
         } else if (variant === 1) {
           // Wall relay / vent louver click-clunk
-          playNoiseBurst(1180, 2.2, 0.028, 0.085);
+          playNoiseBurst(1180, 2.2, 0.028, 0.085, 0, 'bandpass', room);
           const osc = ctx.createOscillator();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(115, t + 0.085);
@@ -216,7 +224,7 @@ function startAmbience(): void {
           g.gain.setValueAtTime(0.0001, t + 0.08);
           g.gain.linearRampToValueAtTime(0.075, t + 0.09);
           g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-          osc.connect(g).connect(masterGain);
+          osc.connect(g).connect(room);
           osc.start(t + 0.08);
           osc.stop(t + 0.19);
         } else {
@@ -235,7 +243,7 @@ function startAmbience(): void {
           g.gain.setValueAtTime(0.0001, t);
           g.gain.linearRampToValueAtTime(0.052, t + 0.14);
           g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          osc.connect(bp).connect(g).connect(masterGain);
+          osc.connect(bp).connect(g).connect(room);
           osc.start(t);
           osc.stop(t + dur + 0.04);
         }
@@ -257,6 +265,15 @@ export function stopAmbienceTimers(): void {
   }
 }
 
+export function stopRoomAmbience(): void {
+  stopAmbienceTimers();
+  roomAmbienceBus?.disconnect();
+  roomAmbienceBus = null;
+  for (const source of roomAmbienceSources) source.stop();
+  roomAmbienceSources = [];
+  ambienceStarted = false;
+}
+
 export function unlockAudio(): void {
   if (muted) return;
   const audio = getContext();
@@ -273,6 +290,7 @@ function playNoiseBurst(
   peakGain: number,
   startOffsetSec = 0,
   filterType: BiquadFilterType = 'bandpass',
+  destination?: AudioNode,
 ): void {
   if (muted) return;
   const audio = getContext();
@@ -289,7 +307,7 @@ function playNoiseBurst(
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(peakGain, t + Math.min(0.014, durationSec * 0.25));
   g.gain.exponentialRampToValueAtTime(0.0001, t + durationSec);
-  src.connect(filter).connect(g).connect(out);
+  src.connect(filter).connect(g).connect(destination ?? out);
   src.start(t, Math.random() * 1.5, durationSec + 0.03);
 }
 

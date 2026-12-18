@@ -139,9 +139,10 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [heldStamp, cancelHeldStamp]);
 
+  const inDialogue = Boolean(dialogue);
   const canInspect = availableInteractions.canInspectDocuments && view.documents.length > 0;
-  const canAsk = availableInteractions.canAskQuestions;
-  const canBeginIntro = availableInteractions.canBeginIntroduction;
+  const canAsk = availableInteractions.canAskQuestions && !inDialogue;
+  const canBeginIntro = availableInteractions.canBeginIntroduction && !inDialogue;
   const subjectName = subjectDisplayName ?? 'Subject';
   const subject = subjectId && characterState
     ? { id: subjectId, pose: characterState, label: subjectName, blink: true }
@@ -166,6 +167,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
   }
 
   function openComparison(from: 'documents' | 'notebook' | null) {
+    setMenu(null);
     playPaperSound();
     setComparisonReturnTo(from);
     setOverlay('comparison');
@@ -239,8 +241,8 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
         door={doorState}
         subject={subject}
         callPressed={Boolean(arrivalId)}
-        onCall={() => store.dispatch({ type: 'call_subject' })}
-        canCall={availableInteractions.canCallSubject}
+        onCall={!inDialogue ? () => store.dispatch({ type: 'call_subject' }) : undefined}
+        canCall={availableInteractions.canCallSubject && !inDialogue}
         onArrivalComplete={arrivalId ? finishArrival : undefined}
         onDepartureComplete={departureId ? finishDeparture : undefined}
         onSubject={
@@ -250,14 +252,15 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
               ? () => setMenu('categories')
               : undefined
         }
-        onDocuments={canInspect && !heldStamp ? () => { playPaperSound(); setOverlay('documents'); } : undefined}
-        onHandbook={availableInteractions.canOpenHandbook && !heldStamp ? () => { playNotebookSound(); setOverlay('handbook'); } : undefined}
-        onNotebook={availableInteractions.canOpenNotebook && !heldStamp ? () => { playNotebookSound(); setOverlay('notebook'); } : undefined}
+        onDocuments={canInspect && !heldStamp ? () => { setMenu(null); playPaperSound(); setOverlay('documents'); } : undefined}
+        documentsDisabled={inDialogue}
+        onHandbook={availableInteractions.canOpenHandbook && !heldStamp && !inDialogue ? () => { setMenu(null); playNotebookSound(); setOverlay('handbook'); } : undefined}
+        onNotebook={availableInteractions.canOpenNotebook && !heldStamp && !inDialogue ? () => { setMenu(null); playNotebookSound(); setOverlay('notebook'); } : undefined}
         evidencePins={pins.activePins}
         onOpenEvidenceComparison={
-          phase === 'investigation' && !heldStamp ? () => openComparison(null) : undefined
+          phase === 'investigation' && !heldStamp && !inDialogue ? () => openComparison(null) : undefined
         }
-        canPickUpStamp={availableInteractions.canApplyVerdict}
+        canPickUpStamp={availableInteractions.canApplyVerdict && !inDialogue}
         heldStamp={heldStamp}
         onPickUpStamp={handlePickUpStamp}
         onCancelHeldStamp={cancelHeldStamp}

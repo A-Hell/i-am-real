@@ -609,7 +609,7 @@ test('Hayes Project Continuity trigger locks investigation at zero balance and e
   assert.equal(finale.phase, 'hidden_ending_finale');
   assert.equal(finale.presentation.characterState, 'standing');
   assert.equal(finale.presentation.pendingTransition?.kind, 'hidden_finale_complete');
-  assert.equal(finale.presentation.audioEvents.some((e) => e.cueId === 'sfx.chair_scrape'), true);
+  assert.equal(finale.presentation.audioEvents.some((e) => e.cueId === 'sfx.chair_scrape'), false);
   assert.equal(finale.verdict.verdictHistory.length, 10); // Hayes never gets a verdict entry
   assert.equal(finale.verdict.postShiftReport, null);
 

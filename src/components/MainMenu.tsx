@@ -28,7 +28,7 @@ interface OpeningRun {
 }
 
 export function MainMenu({ onBegin, onCut, onComplete }: {
-  onBegin: () => void;
+  onBegin: (volume: number) => void;
   onCut: () => void;
   onComplete: () => void;
 }) {
@@ -205,7 +205,7 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
     run.current = { start: performance.now(), camera: camera.current, motion, roomVisible: false, played: new Set() };
     viewport.current!.dataset.menuPhase = 'opening';
     setOpening(true);
-    onBegin();
+    onBegin(volume);
   }
 
   function openPanel(next: 'settings' | 'credits') {

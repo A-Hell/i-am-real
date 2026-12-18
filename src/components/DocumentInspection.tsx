@@ -317,12 +317,13 @@ function DocumentPage({
 }
 
 function documentParts(document: DocumentView) {
-  const sections = paginate(document.sections.flatMap(field => splitText(field.value ?? '', 320)
-    .map(value => ({ ...field, value, fullWidth: true }))), 2);
+  const hasLongSection = document.sections.some(field => (field.value?.length ?? 0) > 200);
+  const sections = paginate(document.sections.flatMap(field => splitText(field.value ?? '', 230)
+    .map(value => ({ ...field, value, fullWidth: true }))), hasLongSection ? 1 : 2);
   const rows = document.schema.kind === 'reports' ? document.rows.flatMap(row => {
     const sheets: DocumentTableCellView[][] = [[]];
     for (const cell of row.cells) {
-      const segments = splitText(cell.value ?? '', 220);
+      const segments = splitText(cell.value ?? '', 165);
       segments.forEach((value, index) => {
         if (index > 0) sheets.push([]);
         sheets[sheets.length - 1].push({ ...cell, value: cell.value === null ? null : value });

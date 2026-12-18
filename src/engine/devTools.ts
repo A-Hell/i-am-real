@@ -228,12 +228,9 @@ export function devJumpToHiddenEnding(
     activeDialogue: null,
     endingRoute: 'project_continuity',
     fallbackConfrontationIndex: 0,
-    audioEvents:
-      targetPhase === 'hidden_ending_finale'
-        ? [{ eventId: nextAudioId(audCounter), cueId: 'sfx.chair_scrape' }]
-        : targetPhase === 'ending_credits'
-          ? [{ eventId: nextAudioId(audCounter), cueId: 'music.ending_credits' }]
-          : [],
+    audioEvents: targetPhase === 'ending_credits'
+      ? [{ eventId: nextAudioId(audCounter), cueId: 'music.ending_credits' }]
+      : [],
     nextCounter: audCounter,
   };
 }

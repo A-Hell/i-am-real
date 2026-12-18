@@ -892,7 +892,6 @@ function reduceCommand(
 
       if (state.snapshot.phase === 'hidden_ending_dialogue') {
         const trCounter = nextId(state.nextCounter);
-        const audCounter = nextId(trCounter);
         return accept(
           {
             ...state,
@@ -907,8 +906,8 @@ function reduceCommand(
               },
             },
             activeDialogue: null,
-            audioEvents: [{ eventId: makeAudioEventId(audCounter), cueId: 'sfx.chair_scrape' }],
-            nextCounter: audCounter,
+            audioEvents: [],
+            nextCounter: trCounter,
           },
           'advance_dialogue',
         );

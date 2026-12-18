@@ -1,0 +1,54 @@
+{
+  "status": "V9 locked by Creative Director",
+  "masterCanvas": [
+    1672,
+    941
+  ],
+  "hayesSeatedReferenceXYWH": [
+    604,
+    115,
+    464,
+    464
+  ],
+  "hayesDeskSlamReferenceXYWidth": [
+    636,
+    62,
+    400
+  ],
+  "crtReferenceXYWH": [
+    1326,
+    252,
+    150,
+    106
+  ],
+  "note": "Preview art-space calibration only. Verify current production registration, hand contacts over desk, and CRT clip against actual live artwork.",
+  "hiddenFinal": {
+    "text": "That's my number... That can't be... I\u2014",
+    "typewriterMs": 34,
+    "firstEllipsisExtraTicks": 16,
+    "slamAtSecondEllipsis": true,
+    "secondEllipsisExtraTicks": 12,
+    "cutAfterFullLineMs": 240,
+    "earlyRevealHoldMs": 750,
+    "noChairScrape": true
+  },
+  "normalAfterDepartureMs": {
+    "crtStart": 1500,
+    "crtStartupDuration": 400,
+    "ringStart": 4400,
+    "pickupStart": 7400,
+    "dialogueStart": 7800,
+    "finalLineReadableHold": 1150
+  },
+  "titleRelativeMs": {
+    "titleAndImpact": 0,
+    "subtitleStart": 500,
+    "subtitleCharMs": 45,
+    "musicFadeStart": 850,
+    "musicFadeDuration": 5200,
+    "titleFadeStart": 3000,
+    "titleFadeDuration": 600,
+    "creditsStart": 3600,
+    "creditsTargetDuration": 35000
+  }
+}

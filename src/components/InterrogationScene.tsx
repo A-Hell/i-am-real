@@ -26,7 +26,7 @@ export type StampPickupOrigin = {
 
 export interface InterrogationSceneProps {
   door?: DoorVisualState;
-  subject?: { id: SubjectId; pose: CharacterSpriteState; label: string; eyesClosed?: boolean; blink?: boolean };
+  subject?: { id: SubjectId; pose: CharacterSpriteState; label: string; eyesClosed?: boolean; blink?: boolean; deskSlam?: boolean };
   callPressed?: boolean;
   onCall?: () => void;
   canCall?: boolean;
@@ -36,6 +36,7 @@ export interface InterrogationSceneProps {
   onHandbook?: () => void;
   onNotebook?: () => void;
   onDocuments?: () => void;
+  documentsDisabled?: boolean;
   evidencePins?: readonly PinnedEvidenceView[];
   onOpenEvidenceComparison?: () => void;
   canPickUpStamp?: boolean;
@@ -57,7 +58,7 @@ function LayerImage({ sources, label = '' }: {
   ) : null;
 }
 
-function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
+function SubjectLayer({ id, pose, label, eyesClosed, blink, deskSlam, contactLayer }:
   NonNullable<InterrogationSceneProps['subject']> & { contactLayer: HTMLDivElement | null }) {
   const [devSlam, setDevSlam] = useState(() =>
     import.meta.env.DEV && typeof window !== 'undefined'
@@ -72,7 +73,8 @@ function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
     window.addEventListener('iar:dev-hayes-slam', onToggle);
     return () => window.removeEventListener('iar:dev-hayes-slam', onToggle);
   }, []);
-  const showSlam = import.meta.env.DEV && id === 'hayes' && devSlam && pose !== 'entrance' && pose !== 'departure';
+  const showSlam = id === 'hayes' && (deskSlam || (import.meta.env.DEV && devSlam))
+    && pose !== 'entrance' && pose !== 'departure';
   const resolved = resolveCharacter(id, pose);
   const slamSrc = showSlam ? resolveHayesDeskSlam() : null;
   const effectivePrimary = slamSrc ?? resolved.primary;
@@ -331,7 +333,7 @@ function DeskEvidenceStack({
 
 export function InterrogationScene({
   door = 'closed', subject, callPressed = false, onCall, canCall, onArrivalComplete,
-  onDepartureComplete, onSubject, onHandbook, onNotebook, onDocuments, evidencePins = [],
+  onDepartureComplete, onSubject, onHandbook, onNotebook, onDocuments, documentsDisabled = false, evidencePins = [],
   onOpenEvidenceComparison, canPickUpStamp = false, heldStamp = null, onPickUpStamp, onCancelHeldStamp, overlays,
 }: InterrogationSceneProps) {
   const subjectLayer = useRef<HTMLDivElement>(null);
@@ -458,7 +460,7 @@ export function InterrogationScene({
               aria-label={`Speak to ${subject?.label ?? 'subject'}`} onClick={onSubject} />
           )}
           {onDocuments && (
-            <button type="button" className="document-pile" aria-label="Inspect documents" onClick={onDocuments}
+            <button type="button" className="document-pile" aria-label="Inspect documents" disabled={documentsDisabled} onClick={onDocuments}
               style={{ left: `${documentSlot[0] * 100}%`, top: `${documentSlot[1] * 100}%`,
                 width: `${documentSlot[2] * 100}%`, height: `${documentSlot[3] * 100}%` }}>
               <span className="document-pile-sheet" aria-hidden="true" />

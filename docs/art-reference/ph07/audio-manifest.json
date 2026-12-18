@@ -1,0 +1,118 @@
+{
+  "status": "Approved creative audio pack; V9 hidden timing supersedes earlier notes.",
+  "origin": "All clips and musical tones synthesized for this project; no outside recordings or compositions used.",
+  "sampleRateHz": 48000,
+  "cues": [
+    {
+      "file": "chair-scrape.ogg",
+      "usage": "Available elsewhere only; DO NOT play in hidden ending",
+      "durationSec": 1.12,
+      "channels": 2,
+      "peakDbFS": -10.0,
+      "rmsDbFS": -26.1
+    },
+    {
+      "file": "desk-slam.ogg",
+      "usage": "Hidden desk contact",
+      "durationSec": 0.7,
+      "channels": 2,
+      "peakDbFS": -5.5,
+      "rmsDbFS": -21.1
+    },
+    {
+      "file": "crt-startup.ogg",
+      "usage": "Normal CRT powers on",
+      "durationSec": 0.49,
+      "channels": 2,
+      "peakDbFS": -12.0,
+      "rmsDbFS": -29.1
+    },
+    {
+      "file": "telephone-ring.ogg",
+      "usage": "Normal ending two rings; one play only",
+      "durationSec": 3.0,
+      "channels": 2,
+      "peakDbFS": -11.0,
+      "rmsDbFS": -24.3
+    },
+    {
+      "file": "receiver-pickup.ogg",
+      "usage": "Normal receiver pickup",
+      "durationSec": 0.34,
+      "channels": 2,
+      "peakDbFS": -15.0,
+      "rmsDbFS": -34.3
+    },
+    {
+      "file": "telephone-line.ogg",
+      "usage": "Normal dialogue, low-volume loop",
+      "loop": true,
+      "durationSec": 12.0,
+      "channels": 2,
+      "peakDbFS": -31.0,
+      "rmsDbFS": -45.1
+    },
+    {
+      "file": "title-impact.ogg",
+      "usage": "Both endings, on immediate hard cut",
+      "durationSec": 1.85,
+      "channels": 2,
+      "peakDbFS": -6.0,
+      "rmsDbFS": -24.6
+    },
+    {
+      "file": "ending-theme.ogg",
+      "usage": "Scrolling credits and report",
+      "loop": true,
+      "durationSec": 60.0,
+      "channels": 2,
+      "peakDbFS": -9.0,
+      "rmsDbFS": -18.9
+    },
+    {
+      "file": "heartbeat.ogg",
+      "usage": "Hidden only, double-beat scheduled at escalating rate, stop on title cut",
+      "durationSec": 0.43,
+      "channels": 2,
+      "peakDbFS": -9
+    }
+  ],
+  "auditionReel": [
+    {
+      "cue": "Chair scrape",
+      "startsAtSec": 0.5,
+      "durationSec": 1.12
+    },
+    {
+      "cue": "Desk slam",
+      "startsAtSec": 2.27,
+      "durationSec": 0.7
+    },
+    {
+      "cue": "CRT startup",
+      "startsAtSec": 3.62,
+      "durationSec": 0.49
+    },
+    {
+      "cue": "Telephone rings",
+      "startsAtSec": 4.76,
+      "durationSec": 3.0
+    },
+    {
+      "cue": "Receiver pickup",
+      "startsAtSec": 8.41,
+      "durationSec": 0.34
+    },
+    {
+      "cue": "Telephone line (excerpt, boosted)",
+      "startsAtSec": 9.4,
+      "durationSec": 3.0
+    },
+    {
+      "cue": "Title impact",
+      "startsAtSec": 13.05,
+      "durationSec": 1.85
+    }
+  ],
+  "notes": "No external recordings or compositions. Production audio mix/loop verification still required. Existing game ambience/chatter and departure cues remain in production scope."
+}
