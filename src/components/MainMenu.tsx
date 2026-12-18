@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { isAudioMuted } from '../scene/audio';
+import { getAudioVolume, isAudioMuted, setAudioMuted, setAudioVolume } from '../scene/audio';
 import { menuArtwork } from '../scene/menuAssets';
 import { createMenuAudio } from '../scene/menuAudio';
 import {
@@ -28,7 +28,7 @@ interface OpeningRun {
 }
 
 export function MainMenu({ onBegin, onCut, onComplete }: {
-  onBegin: (volume: number) => void;
+  onBegin: () => void;
   onCut: () => void;
   onComplete: () => void;
 }) {
@@ -51,7 +51,7 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
   const [opening, setOpening] = useState(false);
   const [panel, setPanel] = useState<'settings' | 'credits' | null>(null);
   const [sound, setSound] = useState(() => !isAudioMuted());
-  const [volume, setVolume] = useState(0.5);
+  const [volume, setVolume] = useState(getAudioVolume);
   const [cameraMovement, setCameraMovement] = useState(true);
   const [systemReduced, setSystemReduced] = useState(() => matchMedia(reducedMotionQuery).matches);
   const motion = cameraMovement && !systemReduced;
@@ -78,8 +78,16 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
   }, []);
 
   useEffect(() => {
-    const playback = audio.current ??= createMenuAudio();
-    return () => playback.stop();
+    const playback = createMenuAudio();
+    audio.current = playback;
+    const activate = () => { void playback.activate(); };
+    window.addEventListener('pointerdown', activate, { passive: true });
+    window.addEventListener('keydown', activate, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', activate);
+      window.removeEventListener('keydown', activate);
+      playback.dispose();
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -132,14 +140,17 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
           curtain.style.opacity = '1';
           art.style.visibility = 'hidden';
           frame.dataset.menuPhase = 'blackout';
-          audio.current?.stop();
-          audio.current?.play('latch');
+          audio.current?.cut();
           onCut();
         } else if (animate) {
           applyMenuCamera(hallway, approachCamera(active.camera, elapsed));
-          if (elapsed >= 450 && elapsed < 780 && !active.played.has('steps')) {
-            active.played.add('steps');
-            audio.current?.play('steps');
+          if (elapsed >= 450 && elapsed < 600 && !active.played.has('officer-step-01')) {
+            active.played.add('officer-step-01');
+            audio.current?.effect('officer-step-01', 0.075);
+          }
+          if (elapsed >= 1030 && elapsed < 1180 && !active.played.has('officer-step-02')) {
+            active.played.add('officer-step-02');
+            audio.current?.effect('officer-step-02', 0.075);
           }
           if (elapsed >= OPENING.contact) {
             const turn = ease((elapsed - OPENING.contact) / (OPENING.cut - OPENING.contact));
@@ -154,7 +165,7 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
             }
             if (!active.played.has('handle')) {
               active.played.add('handle');
-              audio.current?.play('handle');
+              audio.current?.effect('menu-handle');
             }
           } else if (elapsed >= OPENING.reach && reaching.complete && reaching.naturalWidth > 0) {
             const reachProgress = ease((elapsed - OPENING.reach) / (OPENING.contact - OPENING.reach));
@@ -165,10 +176,6 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
       } else {
         const sinceCut = now - active.cutAt;
         const fadeTime = animate ? OPENING.fade : 400;
-        if (sinceCut >= 330 && sinceCut < OPENING.blackout && !active.played.has('chair')) {
-          active.played.add('chair');
-          audio.current?.play('chair');
-        }
         if (sinceCut >= OPENING.blackout) {
           if (!active.roomVisible) {
             frame.dataset.menuPhase = 'room-fade';
@@ -177,7 +184,7 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
           const progress = (sinceCut - OPENING.blackout) / fadeTime;
           curtain.style.opacity = String(1 - ease(progress));
           if (progress >= 1) {
-            audio.current?.stop();
+            audio.current?.dispose();
             onComplete();
             return;
           }
@@ -201,16 +208,15 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
 
   function begin() {
     if (run.current || dialog.current?.open) return;
-    audio.current?.update(sound, volume, true);
+    audio.current?.begin(!motion);
     run.current = { start: performance.now(), camera: camera.current, motion, roomVisible: false, played: new Set() };
     viewport.current!.dataset.menuPhase = 'opening';
     setOpening(true);
-    onBegin(volume);
+    onBegin();
   }
 
   function openPanel(next: 'settings' | 'credits') {
     if (run.current) return;
-    audio.current?.update(sound, volume, true);
     if (panel === next) {
       dialog.current?.showModal();
       back.current?.focus();
@@ -247,12 +253,13 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
                 <>
                   <label>Sound effects<input type="checkbox" checked={sound} onChange={event => {
                     setSound(event.target.checked);
-                    audio.current?.update(event.target.checked, volume, true);
+                    setAudioMuted(!event.target.checked);
+                    if (event.target.checked) void audio.current?.activate();
                   }} /></label>
                   <label>Volume<input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => {
                     const level = Number(event.target.value);
                     setVolume(level);
-                    audio.current?.update(sound, level, true);
+                    setAudioVolume(level);
                   }} /></label>
                   <label>Camera movement<input type="checkbox" checked={motion} disabled={systemReduced}
                     onChange={event => setCameraMovement(event.target.checked)} /></label>

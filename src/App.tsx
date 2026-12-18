@@ -6,7 +6,9 @@ import { MainMenu } from './components/MainMenu';
 import { EndingSequence } from './components/EndingSequence';
 import { ScreeningRoom } from './components/ScreeningRoom';
 import { assetUrl, decodeSprite, resolveDoor, resolveEnvironment, resolveHayesDeskSlam } from './scene/assets';
-import { preloadEndingAudio, setEndingVolume } from './scene/endingAudio';
+import { preloadEndingAudio } from './scene/endingAudio';
+import { stopRoomAmbience, unlockAudio } from './scene/audio';
+import { preloadRecordedAudio } from './scene/recordedAudio';
 import { getVisualFixture } from './scene/visualFixtures';
 import { preloadMenuArtwork } from './scene/menuAssets';
 import { gameStore } from './store';
@@ -28,21 +30,24 @@ function GameEntry({ startInRoom = false }: { startInRoom?: boolean }) {
   const [entry, setEntry] = useState<'menu' | 'blackout' | 'game'>(startInRoom ? 'game' : 'menu');
   const game = useRef<HTMLDivElement | null>(null);
   useEffect(() => { void preloadMenuArtwork(); }, []);
-  const warmRoom = useCallback((volume: number) => {
-    setEndingVolume(volume);
+  const warmRoom = useCallback(() => {
     preloadEndingAudio();
     const layers = [...resolveEnvironment('room'), ...resolveDoor('closed'),
       ...resolveEnvironment('chair'), ...resolveEnvironment('desk')];
     void Promise.allSettled(layers.map(decodeSprite));
   }, []);
   const revealRoom = useCallback(() => setEntry('blackout'), []);
-  const finishOpening = useCallback(() => setEntry('game'), []);
+  const finishOpening = useCallback(() => {
+    unlockAudio();
+    setEntry('game');
+  }, []);
   const returnToMenu = useCallback(() => {
     if (gameStore.getView().phase !== 'shift_complete') return;
     if (gameStore.dispatch({ type: 'restart_session' }).accepted) setEntry('menu');
   }, []);
 
   useEffect(() => {
+    preloadRecordedAudio();
     if (entry === 'game') game.current?.querySelector<HTMLButtonElement>('[aria-label="Call subject"]')?.focus({ preventScroll: true });
   }, [entry]);
 
@@ -74,13 +79,14 @@ function GameScreen({ developerControls, onReturn }: { developerControls: boolea
     return () => {
       window.removeEventListener('pointerdown', preload);
       window.removeEventListener('keydown', preload);
+      stopRoomAmbience();
     };
   }, []);
   return (
     <>
       {isEnding
         ? <EndingSequence key={view.sessionId} store={gameStore} view={view} onReturn={onReturn} />
-        : <ScreeningRoom store={gameStore} />}
+        : <ScreeningRoom store={gameStore} audioReady={developerControls} />}
       {DevPanel && developerControls && (
         <Suspense fallback={null}>
           <DevPanel store={gameStore} />

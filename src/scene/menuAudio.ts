@@ -1,71 +1,104 @@
-import { assetUrl } from './assets';
+﻿import { getAudioPlaybackContext, isAudioMuted } from './audio';
+import { playRecording, preloadRecordedAudio, recordingReady, type RecordedCue } from './recordedAudio';
 
-const cueFiles = {
-  hum: 'fluorescent-hum.ogg',
-  ventilation: 'ventilation.ogg',
-  distantStep: 'distant-footsteps.ogg',
-  steps: 'officer-footsteps.ogg',
-  handle: 'handle-movement.ogg',
-  latch: 'latch-click.ogg',
-  chair: 'chair-scrape.ogg',
+const menuMix = {
+  'distant-footsteps': 0.23,
+  'mechanical-detail': 0.28,
+  'officer-step-01': 0.54,
+  'officer-step-02': 0.59,
+  'menu-handle': 0.66,
+  'menu-latch': 0.83,
 } as const;
-
-type MenuCue = keyof typeof cueFiles;
-
-// Register approved recordings as they land in public/assets/audio/menu/.
-const availableRecordings: readonly MenuCue[] = [];
+type MenuEffect = keyof typeof menuMix;
 
 export function createMenuAudio() {
-  const players = new Map<MenuCue, HTMLAudioElement>();
-  for (const cue of availableRecordings) {
-    const player = new Audio();
-    player.preload = 'auto';
-    player.src = assetUrl(`audio/menu/${cueFiles[cue]}`);
-    players.set(cue, player);
-  }
-  let enabled = false;
-  let volume = 0.5;
-  let distantTimer: number | undefined;
+  preloadRecordedAudio();
+  const active = new Set<AudioBufferSourceNode>();
+  const timers = new Set<number>();
+  let context: ReturnType<typeof getAudioPlaybackContext> = null;
+  let phase: 'idle' | 'opening' | 'cut' | 'disposed' = 'idle';
+  let waiting = false;
+  let atmosphereStarted = false;
+  let music: ReturnType<typeof playRecording>;
 
-  function play(cue: MenuCue, loop = false) {
-    const player = players.get(cue);
-    if (!enabled || volume === 0 || !player) return;
-    // A late one-shot would outlive the action it belongs to.
-    if (!loop && player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return;
-    if (loop && !player.paused) return;
-    player.volume = volume;
-    player.loop = loop;
-    player.currentTime = 0;
-    void player.play().catch(() => {});
+  function play(cue: RecordedCue, level: number, offset = 0, loop = false) {
+    if (!context) return;
+    const playback = playRecording(context.ctx, context.out, cue, { level, offset, loop });
+    if (!playback) return;
+    active.add(playback.source);
+    playback.source.addEventListener('ended', () => active.delete(playback.source), { once: true });
+    return playback;
   }
 
-  function stop() {
-    window.clearTimeout(distantTimer);
-    distantTimer = undefined;
-    for (const player of players.values()) player.pause();
+  function clearTimers() {
+    timers.forEach(id => window.clearTimeout(id));
+    timers.clear();
   }
 
-  function update(sound: boolean, level: number, ambient: boolean) {
-    enabled = sound;
-    volume = level;
-    if (!enabled || volume === 0) {
-      stop();
-      return;
+  function schedule(cue: 'mechanical-detail' | 'distant-footsteps', first: number, spread: number) {
+    function next(base: number) {
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
+        if (phase !== 'idle') return;
+        effect(cue);
+        next(29000);
+      }, base + Math.random() * spread);
+      timers.add(timer);
     }
-    for (const player of players.values()) player.volume = volume;
-    if (!ambient) return;
-    play('hum', true);
-    play('ventilation', true);
-    if (distantTimer !== undefined || !players.has('distantStep')) return;
-    const schedule = () => {
-      distantTimer = window.setTimeout(() => {
-        play('distantStep');
-        schedule();
-      }, 21000 + Math.random() * 23000);
-    };
-    schedule();
+    next(first);
   }
 
-  return { play, stop, update };
-}
+  async function activate() {
+    if (phase !== 'idle' || isAudioMuted()) return;
+    context = getAudioPlaybackContext();
+    if (!context || waiting || atmosphereStarted) return;
+    waiting = true;
+    await Promise.all([recordingReady('theme'), recordingReady('ventilation')]);
+    waiting = false;
+    if (phase !== 'idle' || isAudioMuted()) return;
+    atmosphereStarted = true;
+    const vent = play('ventilation', 0, 0, true);
+    vent?.gain.gain.linearRampToValueAtTime(0.17, context.ctx.currentTime + 1.2);
+    music = play('theme', 0, 0, true);
+    music?.gain.gain.linearRampToValueAtTime(0.24, context.ctx.currentTime + 1.2);
+    schedule('distant-footsteps', 6000, 2000);
+    schedule('mechanical-detail', 19000, 8000);
+  }
 
+  function effect(cue: MenuEffect, offset = 0) {
+    if (phase !== 'disposed' && !isAudioMuted()) play(cue, menuMix[cue], offset);
+  }
+
+  function begin(reduced: boolean) {
+    if (phase !== 'idle') return;
+    if (!isAudioMuted()) context = getAudioPlaybackContext();
+    phase = 'opening';
+    clearTimers();
+    if (!context || !music) return;
+    const now = context.ctx.currentTime;
+    const end = now + (reduced ? 0.24 : 1.5);
+    music.gain.gain.cancelAndHoldAtTime(now);
+    music.gain.gain.linearRampToValueAtTime(0, end);
+    music.source.stop(end);
+  }
+
+  function stopSources() {
+    for (const source of active) source.stop();
+    active.clear();
+  }
+
+  function cut() {
+    phase = 'cut';
+    clearTimers();
+    stopSources();
+    effect('menu-latch', 0.07);
+  }
+
+  function dispose() {
+    phase = 'disposed';
+    clearTimers();
+    stopSources();
+  }
+
+  return { activate, effect, begin, cut, dispose };
+}

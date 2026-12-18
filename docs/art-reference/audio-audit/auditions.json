@@ -1,0 +1,110 @@
+[
+  {
+    "cue": "stamp-impact",
+    "source": "https://soundza.com/sound/traditional-rubber-stamp",
+    "preview": "https://media.soundza.com/public/previews/fKyqTP403Me5BwpSNhS9TaoJ.mp3",
+    "bytes": 22206
+  },
+  {
+    "cue": "stamp-pickup-candidate",
+    "source": "https://soundza.com/sound/book-place-1",
+    "preview": "https://media.soundza.com/public/previews/Dq0rq5ym2Af9FJAfJ6Wn_8kI.mp3",
+    "bytes": 5420
+  },
+  {
+    "cue": "paper-pickup",
+    "source": "https://soundza.com/sound/paper-rustle-slide",
+    "preview": "https://media.soundza.com/public/previews/64uu5p6nS8Em4I_6oaDZ3Thw.mp3",
+    "bytes": 29724
+  },
+  {
+    "cue": "paper-rustle",
+    "source": "https://soundza.com/sound/paper-rustling",
+    "preview": "https://media.soundza.com/public/previews/olKhuT9F9cWCSJgN_HPgcKGn.mp3",
+    "bytes": 40169
+  },
+  {
+    "cue": "notebook-open",
+    "source": "https://soundza.com/sound/book-open",
+    "preview": "https://media.soundza.com/public/previews/MuMpUYM-bjScZHulVtW6wyTX.mp3",
+    "bytes": 3497
+  },
+  {
+    "cue": "page-turn",
+    "source": "https://soundza.com/sound/page-turn-long-crisp",
+    "preview": "https://media.soundza.com/public/previews/QuM5TXxsOpH2RKPOZeQhtSFY.mp3",
+    "bytes": 7348
+  },
+  {
+    "cue": "pin-click-candidate",
+    "source": "https://soundza.com/sound/mouse-click-short",
+    "preview": "https://media.soundza.com/public/previews/sqkO9MTLF1-iW4vLmbNbT4TV.mp3",
+    "bytes": 5481
+  },
+  {
+    "cue": "room-door-open",
+    "source": "https://soundza.com/sound/creaky-door-open",
+    "preview": "https://media.soundza.com/public/previews/aZE01t6CoTPvpa8QHwSXNGE9.mp3",
+    "bytes": 13003
+  },
+  {
+    "cue": "room-door-close",
+    "source": "https://soundza.com/sound/heavy-fire-door-closing",
+    "preview": "https://media.soundza.com/public/previews/q22SwKAYPx6EFL10jpfOaw1x.mp3",
+    "bytes": 22623
+  },
+  {
+    "cue": "menu-handle",
+    "source": "https://soundza.com/sound/wood-door-unlocking",
+    "preview": "https://media.soundza.com/public/previews/87m03ldSXWCeZ2bITKgrCW_a.mp3",
+    "bytes": 8499
+  },
+  {
+    "cue": "menu-latch",
+    "source": "https://soundza.com/sound/door-latch-click",
+    "preview": "https://media.soundza.com/public/previews/LqtKY13BQDAl3WCcqVejlZnF.mp3",
+    "bytes": 8112
+  },
+  {
+    "cue": "footstep-01",
+    "source": "https://soundza.com/sound/concrete-footstep-1",
+    "preview": "https://media.soundza.com/public/previews/fUjGe5sILh4qNG-AKqMcTgBo.mp3",
+    "bytes": 8825
+  },
+  {
+    "cue": "footstep-02",
+    "source": "https://soundza.com/sound/footsteps-on-concrete-with-cloth-2",
+    "preview": "https://media.soundza.com/public/previews/XUW2CRqoaLLmkF3VH4HekYJR.mp3",
+    "bytes": 10050
+  },
+  {
+    "cue": "distant-steps-source",
+    "source": "https://soundza.com/sound/indoor-footsteps-on-concrete",
+    "preview": "https://media.soundza.com/public/previews/bbru8S7UHFgGHWAMDj88D-Yd.mp3",
+    "bytes": 40764
+  },
+  {
+    "cue": "ventilation-source",
+    "source": "https://soundza.com/sound/air-conditioner-2",
+    "preview": "https://media.soundza.com/public/previews/jueBqog0Y8TTQCB3EqktviG3.mp3",
+    "bytes": 2070617
+  },
+  {
+    "cue": "fluorescent-buzz-source",
+    "source": "https://soundza.com/sound/fluorescent-bulb-buzz",
+    "preview": "https://media.soundza.com/public/previews/Vo6DITXfOML-eSOVSKbvg0hM.mp3",
+    "bytes": 320693
+  },
+  {
+    "cue": "call-switch-candidate",
+    "source": "https://soundza.com/sound/heavy-light-switch-click",
+    "preview": "https://media.soundza.com/public/previews/NSnuciRdVRKllYLAoPzkFZJW.mp3",
+    "bytes": 3896
+  },
+  {
+    "cue": "pencil-optional",
+    "source": "https://soundza.com/sound/crisp-pencil-scratch",
+    "preview": "https://media.soundza.com/public/previews/tT_3laq1FIEK_qGUV1NpDE4a.mp3",
+    "bytes": 19277
+  }
+]

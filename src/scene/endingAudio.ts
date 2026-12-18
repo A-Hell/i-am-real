@@ -6,11 +6,6 @@ const cues = ['crt-startup', 'desk-slam', 'ending-theme', 'heartbeat', 'receiver
 type EndingCue = typeof cues[number];
 const buffers = new Map<EndingCue, AudioBuffer>();
 let loading: Promise<unknown> | undefined;
-let volumeMultiplier = 1;
-
-export function setEndingVolume(volume: number) {
-  volumeMultiplier = volume / 0.5;
-}
 
 export function preloadEndingAudio() {
   const audio = getAudioPlaybackContext();
@@ -32,7 +27,7 @@ export function createEndingAudio() {
     const { ctx, out } = audio;
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
-    gain.gain.value = volume * volumeMultiplier;
+    gain.gain.value = volume;
     source.buffer = buffer;
     source.loop = loop;
     source.connect(gain).connect(out);
@@ -46,7 +41,7 @@ export function createEndingAudio() {
     return (target: number, seconds: number) => {
       const now = ctx.currentTime;
       gain.gain.cancelAndHoldAtTime(now);
-      gain.gain.linearRampToValueAtTime(target * volumeMultiplier, now + seconds);
+      gain.gain.linearRampToValueAtTime(target, now + seconds);
     };
   }
   function stop() {

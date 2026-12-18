@@ -15,6 +15,7 @@ import {
   playAudioCue,
   playNotebookSound,
   playPageTurnSound,
+  playPaperRustleSound,
   playPaperSound,
   playStampPickupSound,
   subscribeAudioMute,
@@ -29,7 +30,7 @@ import { InterrogationScene, type StampPickupOrigin } from './InterrogationScene
 import { Notebook, type NotebookTab } from './Notebook';
 import '../styles/investigation.css';
 
-export function ScreeningRoom({ store }: { store: GameStoreAdapter }) {
+export function ScreeningRoom({ store, audioReady = true }: { store: GameStoreAdapter; audioReady?: boolean }) {
   const view = useSyncExternalStore(store.subscribe, store.getView);
   const muted = useSyncExternalStore(subscribeAudioMute, isAudioMuted);
   const playedAudioIdsRef = useRef<Set<string>>(new Set());
@@ -39,6 +40,7 @@ export function ScreeningRoom({ store }: { store: GameStoreAdapter }) {
   }, [store]);
 
   useEffect(() => {
+    if (!audioReady) return;
     const unlock = () => unlockAudio();
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
@@ -46,7 +48,7 @@ export function ScreeningRoom({ store }: { store: GameStoreAdapter }) {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, []);
+  }, [audioReady]);
 
   useEffect(() => {
     for (const ev of view.presentation.audioEvents) {
@@ -95,6 +97,25 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
   const [handbookSpread, setHandbookSpread] = useState(0);
   const [heldStamp, setHeldStamp] = useState<Verdict | null>(null);
   const [stampPickup, setStampPickup] = useState<StampPickupOrigin | null>(null);
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const noticeIdRef = useRef(0);
+
+  const showNotice = useCallback((text: string) => {
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    const nextId = ++noticeIdRef.current;
+    setNotice({ id: nextId, text });
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNotice(current => (current?.id === nextId ? null : current));
+      noticeTimerRef.current = null;
+    }, 2600);
+  }, []);
+
+  useEffect(() => () => {
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+  }, []);
 
   const arrivalId = pendingTransition?.kind === 'subject_entrance_complete' ? pendingTransition.transitionId : undefined;
   const departureId = pendingTransition?.kind === 'subject_departure_complete' ? pendingTransition.transitionId : undefined;
@@ -168,7 +189,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
 
   function openComparison(from: 'documents' | 'notebook' | null) {
     setMenu(null);
-    playPaperSound();
+    playPaperRustleSound();
     setComparisonReturnTo(from);
     setOverlay('comparison');
   }
@@ -252,8 +273,17 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
               ? () => setMenu('categories')
               : undefined
         }
-        onDocuments={canInspect && !heldStamp ? () => { setMenu(null); playPaperSound(); setOverlay('documents'); } : undefined}
+        onDocuments={canInspect && !heldStamp ? () => {
+          if (phase === 'awaiting_introduction') {
+            showNotice('Speak to the subject before opening their files.');
+            return;
+          }
+          setMenu(null);
+          playPaperSound();
+          setOverlay('documents');
+        } : undefined}
         documentsDisabled={inDialogue}
+        documentsLocked={phase === 'awaiting_introduction'}
         onHandbook={availableInteractions.canOpenHandbook && !heldStamp && !inDialogue ? () => { setMenu(null); playNotebookSound(); setOverlay('handbook'); } : undefined}
         onNotebook={availableInteractions.canOpenNotebook && !heldStamp && !inDialogue ? () => { setMenu(null); playNotebookSound(); setOverlay('notebook'); } : undefined}
         evidencePins={pins.activePins}
@@ -261,11 +291,18 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
           phase === 'investigation' && !heldStamp && !inDialogue ? () => openComparison(null) : undefined
         }
         canPickUpStamp={availableInteractions.canApplyVerdict && !inDialogue}
+        stampLocked={phase === 'awaiting_introduction'}
+        onBlockedStamp={() => showNotice('Speak to the subject before stamping a verdict.')}
         heldStamp={heldStamp}
         onPickUpStamp={handlePickUpStamp}
         onCancelHeldStamp={cancelHeldStamp}
         overlays={
           <>
+            {notice && overlay !== 'documents' && (
+              <div key={notice.id} className="stage-notice" role="status" aria-live="polite">
+                {notice.text}
+              </div>
+            )}
             {dialogue && overlay === null && (
               <DialoguePanel
                 key={`${dialogue.playbackInstanceId}/${dialogue.currentLine.lineId}`}
@@ -303,7 +340,11 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
                 canPinReplace={availableInteractions.canPinReplace}
                 canPinRemove={availableInteractions.canPinRemove}
                 pageIndex={docPageIndex}
-                onPageChange={next => { playPageTurnSound(); setDocPageIndex(next); }}
+                onPageChange={(next, changesRecord) => {
+                  if (changesRecord) playPaperRustleSound();
+                  else playPageTurnSound();
+                  setDocPageIndex(next);
+                }}
                 onPin={handlePin}
                 onUnpin={handleUnpin}
                 onOpenComparison={() => openComparison('documents')}
@@ -316,6 +357,8 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
                 pendingStampTransition={stampCue}
                 sessionId={sessionId}
                 onTargetHover={() => {}}
+                notice={notice}
+                onNotice={showNotice}
                 onApplyVerdict={handleApplyVerdict}
                 onStampImpactAck={handleStampImpactAck}
                 onStampLiftComplete={handleStampLiftComplete}

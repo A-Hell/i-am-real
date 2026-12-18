@@ -1,0 +1,9 @@
+The MP3 files in auditions/ are Soundza audition previews for I am real.
+They are for selection within this project. They do not inherit the
+repository license and are not production masters or a reusable sound library.
+Individual source pages are listed in auditions.json.
+
+Soundza Standard License: https://soundza.com/license
+Full downloads and preview use: https://soundza.com/developers
+BigSoundBank sources are separately listed in masters.json and marked CC0
+on their respective source pages.

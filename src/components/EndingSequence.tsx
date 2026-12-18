@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GameStoreAdapter, GameViewProjection } from '../contracts';
 import { assetUrl } from '../scene/assets';
-import { playDoorCloseSound, stopRoomAmbience } from '../scene/audio';
+import { stopRoomAmbience } from '../scene/audio';
 import { createEndingAudio } from '../scene/endingAudio';
 import { masterStyle, placeInMaster, stageStyle } from '../scene/geometry';
 import { DialoguePanel } from './DialoguePanel';
@@ -31,19 +31,18 @@ const creditGroups = [
 
 type EndingAudio = ReturnType<typeof createEndingAudio>;
 
-function PhoneEnding({ audio, doorClose, onCut }: { audio: EndingAudio; doorClose: boolean; onCut: () => void }) {
+function PhoneEnding({ audio, onCut }: { audio: EndingAudio; onCut: () => void }) {
   const [crt, setCrt] = useState(false);
   const [index, setIndex] = useState(-1);
   useEffect(() => {
     const timers = [
-      window.setTimeout(() => { if (doorClose) playDoorCloseSound(); }, 0),
       window.setTimeout(() => { setCrt(true); audio.play('crt-startup', 0.9); }, 1500),
       window.setTimeout(() => audio.play('telephone-ring', 0.95), 4400),
       window.setTimeout(() => { audio.play('receiver-pickup'); audio.play('telephone-line', 0.9, true); }, 7400),
       window.setTimeout(() => setIndex(0), 7800),
     ];
     return () => timers.forEach(id => window.clearTimeout(id));
-  }, [audio, doorClose]);
+  }, [audio]);
 
   const line = phoneDialogue[index];
   const final = index === phoneDialogue.length - 1;
@@ -251,7 +250,7 @@ export function EndingSequence({ store, view, onReturn }: {
 
   if (screen === 'room') {
     if (presentation.endingRoute === 'normal_shift_complete') {
-      return <PhoneEnding audio={audio} onCut={cut} doorClose={presentation.audioEvents.some(event => event.cueId === 'sfx.door_close')} />;
+      return <PhoneEnding audio={audio} onCut={cut} />;
     }
     return <HiddenEnding view={view} audio={audio} advance={advance} onCut={cut} />;
   }

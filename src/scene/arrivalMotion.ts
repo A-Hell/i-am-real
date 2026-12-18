@@ -1,12 +1,31 @@
 import { STAGE_COORDINATES } from '../contracts';
 import { subjectPlacement } from './geometry';
+import { playRoomRecording } from './audio';
+import { roomSteps } from './recordedAudio';
 
 const [left, top, width, height] = subjectPlacement('entrance');
 const originX = left + width / 2;
 const originY = top + height;
 const { masterArtWidth, masterArtHeight, subjectCenterX } = STAGE_COORDINATES;
 export const travelPivot = `${100 * originX / masterArtWidth}% ${100 * originY / masterArtHeight}%`;
-const timing: KeyframeAnimationOptions = { duration: 2100, fill: 'both' };
+const duration = 2100;
+const timing: KeyframeAnimationOptions = { duration, fill: 'both' };
+const doorway = {
+  entry: { open: 0, close: 0.63 },
+  exit: { open: 0.47, close: 1 },
+};
+const contacts = {
+  entry: [0.22, 0.32, 0.43, 0.54, 0.65, 0.75],
+  exit: [0.30, 0.41, 0.52, 0.63, 0.75, 0.86],
+};
+let lastStep = -1;
+
+function nextStep() {
+  // Select from all other variants on subsequent contacts.
+  const pick = Math.floor(Math.random() * (lastStep < 0 ? roomSteps.length : roomSteps.length - 1));
+  lastStep = lastStep >= 0 && pick >= lastStep ? pick + 1 : pick;
+  return roomSteps[lastStep];
+}
 
 type Waypoint = readonly [time: number, x: number, footY: number, scale: number];
 const threshold: readonly [number, number, number] = [123, 637, .57];
@@ -44,7 +63,10 @@ export function playArrival(
   departing = false,
 ) {
   let active = true;
+  let completed = false;
   const tracks: Animation[] = [];
+  const stopCues: (() => void)[] = [];
+  const direction = departing ? 'exit' : 'entry';
   let loadDeadline: number | undefined;
 
   async function play() {
@@ -60,9 +82,9 @@ export function playArrival(
 
     const switchAt = departing ? .14 : .86;
     tracks.push(door.animate(departing ? [
-      { opacity: 0 }, { opacity: 0, offset: .47 }, { opacity: 1, offset: .64 }, { opacity: 1, offset: .89 }, { opacity: 0 },
+      { opacity: 0 }, { opacity: 0, offset: doorway.exit.open }, { opacity: 1, offset: .64 }, { opacity: 1, offset: .89 }, { opacity: 0 },
     ] : [
-      { opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .45 }, { opacity: 0, offset: .63 }, { opacity: 0 },
+      { opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .45 }, { opacity: 0, offset: doorway.entry.close }, { opacity: 0 },
     ], timing));
     tracks.push(subject.animate(route(departing ? exit : entry), timing));
     tracks.push(subject.animate(cut(switchAt, !departing), timing));
@@ -70,19 +92,36 @@ export function playArrival(
     if (seatContact) tracks.push(seatContact.animate(cut(switchAt, departing), timing));
     const start = document.timeline.currentTime;
     if (start !== null) tracks.forEach(track => { track.startTime = start; });
+    const { open, close } = doorway[direction];
+    const sounds = [
+      playRoomRecording('room-door-open', 0.60, open * duration / 1000),
+      ...contacts[direction].map((contact, index, all) => {
+        const progress = index / (all.length - 1);
+        const proximity = departing ? 1 - progress : progress;
+        return playRoomRecording(nextStep(), 0.32 + proximity * 0.36, contact * duration / 1000 - 0.075);
+      }),
+      playRoomRecording('room-door-close', 0.68, close * duration / 1000 - 0.12),
+    ];
+    for (const stop of sounds) if (stop) stopCues.push(stop);
     await Promise.all(tracks.map(track => track.finished));
+    completed = true;
   }
 
   void play().catch(() => {
     // Missing and undecodable assets share the reduced-motion completion path.
   }).then(() => {
     window.clearTimeout(loadDeadline);
-    if (active) onComplete();
+    if (active) {
+      // The reduced-motion/missing-art path closes immediately with the same contact.
+      if (!tracks.length) playRoomRecording('room-door-close', 0.68, 0, 0.12);
+      onComplete();
+    }
   });
 
   return () => {
     active = false;
     window.clearTimeout(loadDeadline);
     tracks.forEach(track => track.cancel());
+    if (!completed) stopCues.forEach(stop => stop());
   };
 }

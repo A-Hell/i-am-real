@@ -1,0 +1,389 @@
+{
+  "phase": "PH08",
+  "assets": [
+    {
+      "path": "runtime/audio/ph08/desk/stamp-impact.ogg",
+      "approved_take": "Order 01 B",
+      "source": [
+        {
+          "cue": "postal-rubber-stamp",
+          "url": "https://freesound.org/people/abstraktgeneriert/sounds/213003/",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "1.42\u20132.12s; original approved cut with short fades; peak .42",
+      "duration_seconds": 0.7,
+      "loop": false,
+      "timing": "Existing accepted event/contact",
+      "sha256": "f947388c93b08f9636991207fa0cdca4bb68dceae53750a0c0ce31f2d4773f7b"
+    },
+    {
+      "path": "runtime/audio/ph08/desk/stamp-pickup.ogg",
+      "approved_take": "Order 01 V2 C",
+      "source": [
+        {
+          "cue": "postal-rubber-stamp",
+          "url": "https://freesound.org/people/abstraktgeneriert/sounds/213003/",
+          "license": "CC0 (supplied audit)"
+        },
+        {
+          "cue": "paper-handling",
+          "url": "https://bigsoundbank.com/paper-s0785.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "stamp 1.025\u20131.17s and paper .36\u2013.52s +25ms; light filtered mix, peak .115",
+      "duration_seconds": 0.185,
+      "loop": false,
+      "timing": "On visible lift only",
+      "sha256": "f1f31fda17c17f6b8c7b930bc43ff53491b368cc38315dbc41dfd7ac8eb31fb7"
+    },
+    {
+      "path": "runtime/audio/ph08/desk/paper-pickup.ogg",
+      "approved_take": "Order 01 C",
+      "source": [
+        {
+          "cue": "paper-handling",
+          "url": "https://bigsoundbank.com/paper-s0785.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "11.22\u201311.98s; original approved cut with short fades; peak .42",
+      "duration_seconds": 0.76,
+      "loop": false,
+      "timing": "Existing accepted event/contact",
+      "sha256": "59645c1f965851d458107fea2baf0a851de840250a204c0a1d684c41afc0f66e"
+    },
+    {
+      "path": "runtime/audio/ph08/desk/paper-rustle.ogg",
+      "approved_take": "Order 01 B",
+      "source": [
+        {
+          "cue": "paper-handling",
+          "url": "https://bigsoundbank.com/paper-s0785.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "3.36\u20133.99s; original approved cut with short fades; peak .42",
+      "duration_seconds": 0.63,
+      "loop": false,
+      "timing": "Existing accepted event/contact",
+      "sha256": "9bf9d847353d8e409182c31e6ca08df77b7b9fa2c0f6968df6d3e4691992893c"
+    },
+    {
+      "path": "runtime/audio/ph08/desk/page-turn.ogg",
+      "approved_take": "Order 01 C",
+      "source": [
+        {
+          "cue": "page-turns",
+          "url": "https://bigsoundbank.com/pages-that-turn-6-s2213.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "0.38\u20130.9s; original approved cut with short fades; peak .42",
+      "duration_seconds": 0.52,
+      "loop": false,
+      "timing": "Existing accepted event/contact",
+      "sha256": "af65d90c7a77470a6af2f9aeeebf2658ef40d1e00a97a87d3e9df830c83b8445"
+    },
+    {
+      "path": "runtime/audio/ph08/steps/subjects-step-01.ogg",
+      "approved_take": "Order 02 B",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "contact peak at 13.33s; 75ms pre-contact, 350ms post; shared set gain, 70\u20137200Hz",
+      "duration_seconds": 0.42502,
+      "loop": false,
+      "timing": "Align peak around 75ms after file start to actual contact; advance playback ~75ms where scheduler supports it.",
+      "sha256": "57587e4de2eef72fba0d2e8d2c8fe85ec0fb4886f644060b07a22cacef0cb28e"
+    },
+    {
+      "path": "runtime/audio/ph08/steps/subjects-step-02.ogg",
+      "approved_take": "Order 02 B",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "contact peak at 13.95s; 75ms pre-contact, 350ms post; shared set gain, 70\u20137200Hz",
+      "duration_seconds": 0.42502,
+      "loop": false,
+      "timing": "Align peak around 75ms after file start to actual contact; advance playback ~75ms where scheduler supports it.",
+      "sha256": "18041492caf7415ef22d48479900afd5ec3cea27ec54ea47a5cebe29d7bd943f"
+    },
+    {
+      "path": "runtime/audio/ph08/steps/subjects-step-03.ogg",
+      "approved_take": "Order 02 B",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "contact peak at 14.52s; 75ms pre-contact, 350ms post; shared set gain, 70\u20137200Hz",
+      "duration_seconds": 0.42502,
+      "loop": false,
+      "timing": "Align peak around 75ms after file start to actual contact; advance playback ~75ms where scheduler supports it.",
+      "sha256": "d56adf4ea64d3cda2f88d3aadaf285308a2bab91e596cad3c3e1f57d30fd997b"
+    },
+    {
+      "path": "runtime/audio/ph08/steps/subjects-step-04.ogg",
+      "approved_take": "Order 02 B",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "contact peak at 15.13s; 75ms pre-contact, 350ms post; shared set gain, 70\u20137200Hz",
+      "duration_seconds": 0.42502,
+      "loop": false,
+      "timing": "Align peak around 75ms after file start to actual contact; advance playback ~75ms where scheduler supports it.",
+      "sha256": "989a0cf64efcbc483c9a12776f3a4e118b56fbf27f4aa43a7c56f645e44ca9f4"
+    },
+    {
+      "path": "runtime/audio/ph08/steps/subjects-step-05.ogg",
+      "approved_take": "Order 02 B",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "contact peak at 15.72s; 75ms pre-contact, 350ms post; shared set gain, 70\u20137200Hz",
+      "duration_seconds": 0.42502,
+      "loop": false,
+      "timing": "Align peak around 75ms after file start to actual contact; advance playback ~75ms where scheduler supports it.",
+      "sha256": "5612eb18ff7e357507c488e172cacfedef1bea3f04a8f00eb1627ba017144ddc"
+    },
+    {
+      "path": "runtime/audio/ph08/steps/subjects-step-06.ogg",
+      "approved_take": "Order 02 B",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "contact peak at 16.36s; 75ms pre-contact, 350ms post; shared set gain, 70\u20137200Hz",
+      "duration_seconds": 0.42502,
+      "loop": false,
+      "timing": "Align peak around 75ms after file start to actual contact; advance playback ~75ms where scheduler supports it.",
+      "sha256": "a334ce2cf4e46836065e7a3917850b9519b369e83aa6a6f5f9d7f1a3df87aa03"
+    },
+    {
+      "path": "runtime/audio/ph08/steps/officer-step-01.ogg",
+      "approved_take": "Order 02 A",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "contact peak at 6.31s; 75ms pre-contact, 350ms post; shared set gain, 70\u20136500Hz",
+      "duration_seconds": 0.425,
+      "loop": false,
+      "timing": "Align peak around 75ms after file start to actual contact; advance playback ~75ms where scheduler supports it.",
+      "sha256": "48546501c0fd6eb433d30bd846e5518fa0c8372a52e169cfa8cdf824ae33a843"
+    },
+    {
+      "path": "runtime/audio/ph08/steps/officer-step-02.ogg",
+      "approved_take": "Order 02 A",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "contact peak at 6.89s; 75ms pre-contact, 350ms post; shared set gain, 70\u20136500Hz",
+      "duration_seconds": 0.425,
+      "loop": false,
+      "timing": "Align peak around 75ms after file start to actual contact; advance playback ~75ms where scheduler supports it.",
+      "sha256": "2301207ec96901fd19a24fb1985fc39803f12f68ee962b58de4d999305b0f83f"
+    },
+    {
+      "path": "runtime/audio/ph08/doors/room-door-open.ogg",
+      "approved_take": "Order 03 C",
+      "source": [
+        {
+          "cue": "door-handle-and-latch",
+          "url": "https://bigsoundbank.com/interior-door-lock-s0037.html",
+          "license": "CC0 (supplied audit)"
+        },
+        {
+          "cue": "metal-hinge",
+          "url": "https://bigsoundbank.com/grinding-metal-gate-1-s0303.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "lock .10\u2013.37s + metal hinge .08\u2013.58s delayed .16s",
+      "duration_seconds": 0.66,
+      "loop": false,
+      "timing": "Opening release/swing; align to existing animation",
+      "sha256": "56f24b3596f832e4ab4f99f03c51cc62e3be7a2dc962ca19a301938b70c535b7"
+    },
+    {
+      "path": "runtime/audio/ph08/doors/room-door-close.ogg",
+      "approved_take": "Order 03 B",
+      "source": [
+        {
+          "cue": "door-close-alternate",
+          "url": "https://bigsoundbank.com/door-slamming-4-s1501.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": ".09\u2013.78s, 75\u20134300Hz",
+      "duration_seconds": 0.69,
+      "loop": false,
+      "timing": "Frame contact is near 120ms after clip start (source peak .21s); schedule appropriately",
+      "sha256": "53f9e20bc1d676c149c84f680568009be4f7bba390ececbad1cc553a1896cf09"
+    },
+    {
+      "path": "runtime/audio/ph08/doors/menu-handle.ogg",
+      "approved_take": "Order 03 C",
+      "source": [
+        {
+          "cue": "door-handle-and-latch",
+          "url": "https://bigsoundbank.com/interior-door-lock-s0037.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "1.78\u20132.17s, 150\u20135600Hz",
+      "duration_seconds": 0.39,
+      "loop": false,
+      "timing": "During grip rotation; fade if reaching blackout",
+      "sha256": "b2182de8bca861d6da82d859c6683115652025f32cc185343935be3df48cd988"
+    },
+    {
+      "path": "runtime/audio/ph08/doors/menu-latch.ogg",
+      "approved_take": "Order 03 C",
+      "source": [
+        {
+          "cue": "door-handle-and-latch",
+          "url": "https://bigsoundbank.com/interior-door-lock-s0037.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "2.26\u20132.51s, 125\u20137000Hz",
+      "duration_seconds": 0.25,
+      "loop": false,
+      "timing": "Align main transient to hard-cut frame near 70ms from start; pre-roll or trim leading silence as appropriate",
+      "sha256": "36ac4f1fd4f7b4e743b61dae078ec4831f9ae8201ed08f87e24d357d6d32c86c"
+    },
+    {
+      "path": "runtime/audio/ph08/ambience/ventilation.ogg",
+      "approved_take": "Order 04 B",
+      "source": [
+        {
+          "cue": "duct-ventilation",
+          "url": "https://bigsoundbank.com/ventilation-1-s0032.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "7.3s wrap crossfade, 160\u20131550Hz, peak .20",
+      "duration_seconds": 7.3,
+      "loop": true,
+      "timing": "Quiet under existing hum; seamless loop",
+      "sha256": "0fc9d0b1b1baf451053aca2bdb64533746a5b4af2e424b72f0c6c250c86760c4"
+    },
+    {
+      "path": "runtime/audio/ph08/ambience/distant-footsteps.ogg",
+      "approved_take": "Order 04 B",
+      "source": [
+        {
+          "cue": "concrete-footsteps",
+          "url": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "6.10\u20138.39s, 180\u2013850Hz, intentionally faint",
+      "duration_seconds": 2.29,
+      "loop": false,
+      "timing": "Rare, filtered corridor activity; not scheduled floor contacts",
+      "sha256": "1beb2a3de3d1d2250488c63b500a3fcf3de73dcc018bfc30e5c10f5a5864e014"
+    },
+    {
+      "path": "runtime/audio/ph08/ambience/mechanical-detail.ogg",
+      "approved_take": "Order 04 A",
+      "source": [
+        {
+          "cue": "call-switch-and-pin-candidate",
+          "url": "https://bigsoundbank.com/industrial-switch-1-s3061.html",
+          "license": "CC0 (supplied audit)"
+        }
+      ],
+      "recipe": "0\u2013.37s, 180\u20131300Hz, quiet",
+      "duration_seconds": 0.37,
+      "loop": false,
+      "timing": "Rare only, never periodic",
+      "sha256": "931fbc20e1216c2ac4b8e9f44e933ff7f6d89887eef77c32e55b49c91bc2f5c4"
+    },
+    {
+      "path": "runtime/audio/ph08/music/main-theme-preserving-humanity.ogg",
+      "approved_take": "Main theme B, 90s arrangement",
+      "source": [
+        {
+          "cue": "Original procedural composition",
+          "license": "Original project composition; no third-party sample library"
+        }
+      ],
+      "recipe": "D minor, 64 BPM, 24 bars, wrapped note and reverb tails",
+      "duration_seconds": 90,
+      "loop": true,
+      "timing": "Fade in from gesture; fade out on Begin Shift before grip",
+      "sha256": "c9c690ec2f429fd26fe672df9a05c0896383f8a52a4886c366871dd69123b5f7"
+    }
+  ],
+  "pending_sources": [
+    {
+      "cue": "notebook-open",
+      "approved_take": "Order 01 A \u2013 Book opening",
+      "source": "https://soundza.com/sound/book-open",
+      "status": "Soundza audition only; obtain authorized full-quality file",
+      "treatment": "Short book-cover opening; use accepted existing opening action; keep source preview out of production"
+    },
+    {
+      "cue": "pin-click",
+      "approved_take": "Order 01 A \u2013 short mouse click",
+      "source": "https://soundza.com/sound/mouse-click-short",
+      "status": "Soundza audition only; obtain authorized full-quality file",
+      "treatment": "Short quiet click; on accepted pin only, not rejected or duplicate"
+    },
+    {
+      "cue": "call-switch",
+      "approved_take": "Hard mechanical keypress",
+      "source": "https://freesound.org/people/bigmonmulgrew/sounds/378085/",
+      "creator": "bigmonmulgrew",
+      "status": "CC0 source identified, download missing",
+      "treatment": "Actual hard single mechanical keyboard press (deep tactile thock), not relay; on accepted CALL only"
+    },
+    {
+      "cue": "fluorescent-buzz",
+      "approved_take": "Order 04 A \u2013 brief electrical buzz",
+      "source": "https://soundza.com/sound/fluorescent-bulb-buzz",
+      "status": "Soundza audition only; obtain authorized full-quality file",
+      "treatment": "Short 1.25s excerpt equivalent to source selection at 5.4\u20136.65s, 100\u20136500Hz, soften edges; rare and quiet"
+    }
+  ],
+  "removed": [
+    "chair scrape in every scene"
+  ],
+  "unchanged": [
+    "approved electrical hum, subject chatter, silent Officer dialogue",
+    "PH07 hidden and normal cinematic audio, other than no chair scrape"
+  ],
+  "notes": "Runtime files use approved audition edits from original recordings, encoded mono 48k OGG (theme stereo). Source rights are as recorded in supplied audit; pending sources not included in runtime."
+}

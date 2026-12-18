@@ -139,8 +139,9 @@ function DocumentPage({
   stampAnimating: boolean;
   onTargetHover: (hovering: boolean) => void;
   onApplyVerdict: (recordId: DocumentRecordId) => void;
+  onNotice?: (text: string) => void;
 }) {
-  const { schema, issuer, portraitSlot, priorVerdict, fields } = document;
+  const { schema, issuer, portraitSlot, priorVerdict } = document;
   const details = documentParts(document)[part];
   const portrait = portraitSlot ? resolveDocumentPortrait(portraitSlot.portraitKey) : null;
   const canStampTarget =
@@ -183,7 +184,7 @@ function DocumentPage({
       {part === 0 && (
         <div className="document-body">
           <DocumentFields
-            fields={fields}
+            fields={details.fields}
             pinnedIds={pinnedIds}
             canPin={canPin}
             canRemove={canRemove}
@@ -317,21 +318,64 @@ function DocumentPage({
 }
 
 function documentParts(document: DocumentView) {
-  const hasLongSection = document.sections.some(field => (field.value?.length ?? 0) > 200);
-  const sections = paginate(document.sections.flatMap(field => splitText(field.value ?? '', 230)
-    .map(value => ({ ...field, value, fullWidth: true }))), hasLongSection ? 1 : 2);
+  const shortFields: DocumentFieldView[] = [];
+  const overflowSections: DocumentFieldView[] = [];
+  for (const field of document.fields) {
+    const val = field.value ?? '';
+    if (val.length > 450) {
+      const paragraphs = val.split(/\n{2,}/).flatMap(p => splitText(p, 340));
+      const [first, ...rest] = paragraphs;
+      if (first) shortFields.push({ ...field, value: first, fullWidth: true });
+      for (const chunk of rest) {
+        overflowSections.push({ ...field, value: chunk, fullWidth: true });
+      }
+    } else {
+      shortFields.push(field);
+    }
+  }
+
+  const sectionItems = document.sections.flatMap(field =>
+    splitText(field.value ?? '', 340).map(value => ({ ...field, value, fullWidth: true })),
+  );
+  const sections: DocumentFieldView[][] = [];
+  if (overflowSections.length > 0 && sectionItems.length === 0) {
+    sections.push([]);
+  }
+  const sourceItems = [...overflowSections, ...sectionItems];
+  let secChars = 0;
+  for (const item of sourceItems) {
+    const len = 30 + (item.value?.length ?? 0);
+    const cur = sections[sections.length - 1];
+    if (!cur || (overflowSections.length > 0 && sections.length === 1 && cur.length === 0 && sectionItems.length === 0) || cur.length >= 3 || secChars + len > 460) {
+      sections.push([item]);
+      secChars = len;
+    } else {
+      cur.push(item);
+      secChars += len;
+    }
+  }
+
   const rows = document.schema.kind === 'reports' ? document.rows.flatMap(row => {
     const sheets: DocumentTableCellView[][] = [[]];
+    let weight = 0;
     for (const cell of row.cells) {
-      const segments = splitText(cell.value ?? '', 165);
-      segments.forEach((value, index) => {
-        if (index > 0) sheets.push([]);
+      const segments = splitText(cell.value ?? '', 240);
+      for (const value of segments) {
+        const cellWeight = 20 + value.length;
+        const current = sheets[sheets.length - 1];
+        if (current.length > 0 && (current.length >= 5 || weight + cellWeight > 390)) {
+          sheets.push([]);
+          weight = 0;
+        }
         sheets[sheets.length - 1].push({ ...cell, value: cell.value === null ? null : value });
-      });
+        weight += cellWeight;
+      }
     }
     return sheets.map(cells => [{ ...row, cells }]);
   }) : paginate(document.rows, 5);
+
   return Array.from({ length: Math.max(1, sections.length, rows.length) }, (_, index) => ({
+    fields: index === 0 ? shortFields : [],
     sections: sections[index] ?? [],
     rows: rows[index] ?? [],
   }));
@@ -389,6 +433,8 @@ export function DocumentInspection({
   onStampImpactAck,
   onStampLiftComplete,
   onCancelHeldStamp,
+  notice,
+  onNotice,
 }: {
   documents: readonly DocumentView[];
   questions: readonly QuestionOptionView[];
@@ -399,7 +445,7 @@ export function DocumentInspection({
   canPinReplace: boolean;
   canPinRemove: boolean;
   pageIndex: number;
-  onPageChange: (nextIndex: number) => void;
+  onPageChange: (nextIndex: number, changesRecord: boolean) => void;
   onPin: (evidenceId: EvidenceId) => void;
   onUnpin: (evidenceId: EvidenceId) => void;
   onOpenComparison: () => void;
@@ -416,6 +462,8 @@ export function DocumentInspection({
   onStampImpactAck: (sessionId: SessionId, transitionId: PendingTransitionCue['transitionId']) => void;
   onStampLiftComplete: () => void;
   onCancelHeldStamp: () => void;
+  notice?: { id: number; text: string } | null;
+  onNotice?: (text: string) => void;
 }) {
   const ordered = [...documents].sort((a, b) => a.orderIndex - b.orderIndex);
   const pages = ordered.flatMap(document => documentParts(document).map((_, part) => ({ document, part })));
@@ -499,26 +547,31 @@ export function DocumentInspection({
   const navigationLocked = heldStamp !== null || pendingStampTransition !== null || committedVerdict !== null;
   const visibleVerdictInk = showVerdictStampImpression ? committedVerdict : localStampInk;
 
-  function cycle(step: number) {
-    if (navigationLocked) return;
-    onPageChange((page + step + count) % count);
+  function stepPage(step: number) {
+    if (navigationLocked) {
+      if (heldStamp) onNotice?.('Stamp the Officer Final Determination box or press Esc to put the stamp back.');
+      else if (committedVerdict !== null && !pendingStampTransition) onNotice?.('Close the form to continue.');
+      return;
+    }
+    const next = Math.max(0, Math.min(count - 1, page + step));
+    if (next !== page) onPageChange(next, pages[next].document.recordId !== document.recordId);
   }
 
-  const navRef = useRef({ cycle, navigationLocked, count });
-  navRef.current = { cycle, navigationLocked, count };
+  const navRef = useRef({ stepPage, count });
+  navRef.current = { stepPage, count };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const { cycle: doCycle, navigationLocked: locked, count: total } = navRef.current;
-      if (locked || total < 2) return;
+      const { stepPage: doStep, count: total } = navRef.current;
+      if (total < 2) return;
       const target = event.target;
       if (target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
       if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
         event.preventDefault();
-        doCycle(-1);
+        doStep(-1);
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
         event.preventDefault();
-        doCycle(1);
+        doStep(1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -544,8 +597,21 @@ export function DocumentInspection({
         onClose();
       }}
     >
-      <div className="inspection-sheet" data-stamp-held={heldStamp ?? undefined}>
-        <InspectionArrow label="Previous document" disabled={count < 2 || navigationLocked} onClick={() => cycle(-1)} />
+      {notice && (
+        <div key={notice.id} className="stage-notice stage-notice-modal" role="status" aria-live="polite">
+          {notice.text}
+        </div>
+      )}
+      <div
+        className="inspection-sheet"
+        data-stamp-held={heldStamp ?? undefined}
+        onClick={event => {
+          if (heldStamp && !(event.target instanceof HTMLElement && event.target.closest('.document-determination-target'))) {
+            onNotice?.('Stamp the Officer Final Determination box or press Esc to cancel.');
+          }
+        }}
+      >
+        <InspectionArrow label="Previous document" disabled={page <= 0 || navigationLocked} onClick={() => stepPage(-1)} />
         <DocumentPage
           document={document}
           part={part}
@@ -561,7 +627,7 @@ export function DocumentInspection({
           onTargetHover={onTargetHover}
           onApplyVerdict={onApplyVerdict}
         />
-        <InspectionArrow forward label="Next document" disabled={count < 2 || navigationLocked} onClick={() => cycle(1)} />
+        <InspectionArrow forward label="Next document" disabled={page >= count - 1 || navigationLocked} onClick={() => stepPage(1)} />
         <output className="inspection-count" aria-live="polite">{page + 1} / {count}</output>
       </div>
       <div className="inspection-actions">

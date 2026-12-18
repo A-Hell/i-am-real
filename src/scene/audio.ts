@@ -1,4 +1,5 @@
 import type { AudioCueId, ChatterAudioProfile, SubjectId } from '../contracts';
+import { playRecording, preloadRecordedAudio, recordingReady, type RecordedCue } from './recordedAudio';
 
 const MUTE_STORAGE_KEY = 'iar_audio_muted';
 
@@ -6,10 +7,13 @@ let ctx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let ambienceStarted = false;
+let roomAudioRequested = false;
+let volume = 0.5;
+const roomRecordings = new Set<AudioBufferSourceNode>();
 let roomAmbienceSources: AudioScheduledSourceNode[] = [];
 let roomAmbienceBus: GainNode | null = null;
 let buzzTimer: number | null = null;
-let mechTimer: number | null = null;
+let ambientTimers: number[] = [];
 let suspendTimer: number | null = null;
 let muted = readStoredMute();
 const muteListeners = new Set<(muted: boolean) => void>();
@@ -24,6 +28,15 @@ function readStoredMute(): boolean {
 
 export function isAudioMuted(): boolean {
   return muted;
+}
+
+export function getAudioVolume(): number {
+  return volume;
+}
+
+export function setAudioVolume(level: number): void {
+  volume = level;
+  if (masterGain && ctx) masterGain.gain.setTargetAtTime(muted ? 0 : 2 * level, ctx.currentTime, 0.04);
 }
 
 export function subscribeAudioMute(listener: (isMuted: boolean) => void): () => void {
@@ -45,7 +58,7 @@ export function setAudioMuted(nextMuted: boolean): void {
     suspendTimer = null;
   }
   if (masterGain && ctx) {
-    masterGain.gain.setTargetAtTime(nextMuted ? 0 : 1.0, ctx.currentTime, 0.04);
+    masterGain.gain.setTargetAtTime(nextMuted ? 0 : 2 * volume, ctx.currentTime, 0.04);
     if (nextMuted && typeof window !== 'undefined') {
       const targetCtx = ctx;
       suspendTimer = window.setTimeout(() => {
@@ -56,9 +69,7 @@ export function setAudioMuted(nextMuted: boolean): void {
       }, 180);
     }
   }
-  if (!nextMuted) {
-    unlockAudio();
-  }
+  if (!nextMuted && roomAudioRequested) unlockAudio();
   muteListeners.forEach((fn) => fn(nextMuted));
 }
 
@@ -83,7 +94,7 @@ function getContext(): { ctx: AudioContext; out: GainNode } | null {
       comp.attack.value = 0.003;
       comp.release.value = 0.15;
       masterGain = ctx.createGain();
-      masterGain.gain.value = muted ? 0 : 1.0;
+      masterGain.gain.value = muted ? 0 : 2 * volume;
       masterGain.connect(comp).connect(ctx.destination);
     }
     if (ctx.state === 'suspended') {
@@ -150,19 +161,14 @@ function startAmbience(): void {
   osc120.connect(g120).connect(humFilter);
   osc120.start();
 
-  // 2. Quiet ventilation air loop
-  const ventSrc = c.createBufferSource();
-  ventSrc.buffer = getNoiseBuffer(c);
-  ventSrc.loop = true;
-  const ventFilter = c.createBiquadFilter();
-  ventFilter.type = 'lowpass';
-  ventFilter.frequency.value = 380;
-  const ventGain = c.createGain();
-  ventGain.gain.setValueAtTime(0.0001, now);
-  ventGain.gain.linearRampToValueAtTime(0.028, now + 1.5);
-  ventSrc.connect(ventFilter).connect(ventGain).connect(room);
-  ventSrc.start();
-  roomAmbienceSources = [osc60, osc120, ventSrc];
+  roomAmbienceSources = [osc60, osc120];
+  void recordingReady('ventilation').then(() => {
+    if (roomAmbienceBus !== room) return;
+    const ventilation = playRecording(c, room, 'ventilation', { level: 0, loop: true });
+    if (!ventilation) return;
+    ventilation.gain.gain.linearRampToValueAtTime(0.18, c.currentTime + 1.5);
+    roomAmbienceSources.push(ventilation.source);
+  });
 
   // 3. Occasional faint fluorescent tube buzz
   const scheduleBuzz = () => {
@@ -192,95 +198,60 @@ function startAmbience(): void {
   };
   scheduleBuzz();
 
-  // 4. Periodical distant mechanical room noises (relay click, pipe tick, brief motor whirr)
-  const scheduleMechanical = (initial = false) => {
-    if (typeof window === 'undefined') return;
-    const delayMs = initial ? 2200 + Math.random() * 2300 : 3500 + Math.random() * 4500;
-    mechTimer = window.setTimeout(() => {
-      if (!muted && ctx && masterGain && ctx.state === 'running') {
-        const t = ctx.currentTime;
-        const variant = Math.floor(Math.random() * 3);
-        if (variant === 0) {
-          // Distant duct/pipe metallic tick
-          const osc = ctx.createOscillator();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(310 + Math.random() * 70, t);
-          osc.frequency.exponentialRampToValueAtTime(175, t + 0.12);
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.075, t);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-          osc.connect(g).connect(room);
-          osc.start(t);
-          osc.stop(t + 0.16);
-          playNoiseBurst(920, 2.4, 0.045, 0.068, 0, 'bandpass', room);
-        } else if (variant === 1) {
-          // Wall relay / vent louver click-clunk
-          playNoiseBurst(1180, 2.2, 0.028, 0.085, 0, 'bandpass', room);
-          const osc = ctx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(115, t + 0.085);
-          osc.frequency.exponentialRampToValueAtTime(58, t + 0.17);
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.0001, t + 0.08);
-          g.gain.linearRampToValueAtTime(0.075, t + 0.09);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-          osc.connect(g).connect(room);
-          osc.start(t + 0.08);
-          osc.stop(t + 0.19);
-        } else {
-          // Faint brief equipment/fan motor whirr
-          const dur = 0.55 + Math.random() * 0.4;
-          const osc = ctx.createOscillator();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(175, t);
-          osc.frequency.linearRampToValueAtTime(225, t + dur * 0.45);
-          osc.frequency.linearRampToValueAtTime(160, t + dur);
-          const bp = ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.value = 390;
-          bp.Q.value = 2.0;
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(0.052, t + 0.14);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          osc.connect(bp).connect(g).connect(room);
-          osc.start(t);
-          osc.stop(t + dur + 0.04);
-        }
-      }
-      scheduleMechanical();
-    }, delayMs);
-  };
-  scheduleMechanical(true);
-}
-
-export function stopAmbienceTimers(): void {
-  if (buzzTimer !== null && typeof window !== 'undefined') {
-    window.clearTimeout(buzzTimer);
-    buzzTimer = null;
+  function scheduleRoomDetail(cue: 'mechanical-detail' | 'distant-footsteps', min: number, spread: number, level: number) {
+    let timer: number;
+    function schedule() {
+      timer = window.setTimeout(() => {
+        ambientTimers = ambientTimers.filter(id => id !== timer);
+        if (roomAmbienceBus !== room) return;
+        if (!muted && c.state === 'running') playRecording(c, room, cue, { level });
+        schedule();
+      }, min + Math.random() * spread);
+      ambientTimers.push(timer);
+    }
+    schedule();
   }
-  if (mechTimer !== null && typeof window !== 'undefined') {
-    window.clearTimeout(mechTimer);
-    mechTimer = null;
-  }
+  scheduleRoomDetail('mechanical-detail', 26000, 35000, 0.22);
+  scheduleRoomDetail('distant-footsteps', 35000, 48000, 0.19);
 }
 
 export function stopRoomAmbience(): void {
-  stopAmbienceTimers();
+  roomAudioRequested = false;
+  if (buzzTimer !== null) window.clearTimeout(buzzTimer);
+  buzzTimer = null;
+  ambientTimers.forEach(id => window.clearTimeout(id));
+  ambientTimers = [];
   roomAmbienceBus?.disconnect();
   roomAmbienceBus = null;
   for (const source of roomAmbienceSources) source.stop();
   roomAmbienceSources = [];
+  for (const source of roomRecordings) source.stop();
+  roomRecordings.clear();
   ambienceStarted = false;
 }
 
 export function unlockAudio(): void {
+  roomAudioRequested = true;
+  preloadRecordedAudio();
+  if (muted) return;
+  const audio = getContext();
+  if (audio && !ambienceStarted) startAmbience();
+}
+
+export function playRoomRecording(cue: RecordedCue, level: number, delay = 0, offset = 0) {
   if (muted) return;
   const audio = getContext();
   if (!audio) return;
-  if (!ambienceStarted) {
-    startAmbience();
-  }
+  const playback = playRecording(audio.ctx, audio.out, cue, {
+    level, when: audio.ctx.currentTime + delay, offset,
+  });
+  if (!playback) return;
+  const { source } = playback;
+  roomRecordings.add(source);
+  source.addEventListener('ended', () => roomRecordings.delete(source), { once: true });
+  return () => {
+    if (roomRecordings.delete(source)) source.stop();
+  };
 }
 
 function playNoiseBurst(
@@ -312,42 +283,11 @@ function playNoiseBurst(
 }
 
 export function playStampImpactSound(): void {
-  if (muted) return;
-  const audio = getContext();
-  if (!audio) return;
-  const { ctx: c, out } = audio;
-  const t = c.currentTime;
-
-  const osc = c.createOscillator();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(165, t);
-  osc.frequency.exponentialRampToValueAtTime(52, t + 0.15);
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.72, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-  osc.connect(g).connect(out);
-  osc.start(t);
-  osc.stop(t + 0.22);
-
-  playNoiseBurst(950, 0.9, 0.075, 0.38, 0, 'lowpass');
+  playRoomRecording('stamp-impact', 0.86);
 }
 
 export function playStampPickupSound(): void {
-  if (muted) return;
-  const audio = getContext();
-  if (!audio) return;
-  const { ctx: c, out } = audio;
-  const t = c.currentTime;
-  const osc = c.createOscillator();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(260, t);
-  osc.frequency.exponentialRampToValueAtTime(155, t + 0.05);
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.22, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
-  osc.connect(g).connect(out);
-  osc.start(t);
-  osc.stop(t + 0.075);
+  playRoomRecording('stamp-pickup', 0.66);
 }
 
 export function playPinClickSound(): void {
@@ -369,25 +309,12 @@ export function playPinClickSound(): void {
   playNoiseBurst(2100, 1.5, 0.03, 0.2);
 }
 
-/** Lifting the document folder/stack off the desk (heavier desk-release tap + double-layer rustle). */
 export function playPaperSound(): void {
-  if (muted) return;
-  const audio = getContext();
-  if (!audio) return;
-  const { ctx: c, out } = audio;
-  const t = c.currentTime;
-  const osc = c.createOscillator();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(145, t);
-  osc.frequency.exponentialRampToValueAtTime(76, t + 0.055);
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.18, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-  osc.connect(g).connect(out);
-  osc.start(t);
-  osc.stop(t + 0.07);
-  playNoiseBurst(860, 0.85, 0.12, 0.24);
-  playNoiseBurst(1380, 1.1, 0.14, 0.18, 0.035);
+  playRoomRecording('paper-pickup', 0.45);
+}
+
+export function playPaperRustleSound(): void {
+  playRoomRecording('paper-rustle', 0.34);
 }
 
 /** Lifting the spiral notebook or handbook (soft cover thump + muted page rustle). */
@@ -410,124 +337,8 @@ export function playNotebookSound(): void {
   playNoiseBurst(1200, 1.0, 0.095, 0.2);
 }
 
-/** Sliding/flipping a single paper sheet (crisp high paper whisper, no desk thump). */
 export function playPageTurnSound(): void {
-  playNoiseBurst(2350, 1.4, 0.11, 0.21);
-  playNoiseBurst(3100, 1.6, 0.075, 0.14, 0.045);
-}
-
-/** Heavy interrogation-room door latch + slow creak (~0.70s) matching the visual door opening. */
-export function playDoorOpenSound(): void {
-  if (muted) return;
-  const audio = getContext();
-  if (!audio) return;
-  const { ctx: c, out } = audio;
-  const t = c.currentTime;
-  playNoiseBurst(1350, 2.0, 0.045, 0.26);
-  const osc = c.createOscillator();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(165, t + 0.07);
-  osc.frequency.linearRampToValueAtTime(222, t + 0.42);
-  osc.frequency.linearRampToValueAtTime(192, t + 0.68);
-  const lp = c.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = 520;
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.0001, t + 0.07);
-  g.gain.linearRampToValueAtTime(0.14, t + 0.19);
-  g.gain.linearRampToValueAtTime(0.1, t + 0.5);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-  osc.connect(lp).connect(g).connect(out);
-  osc.start(t + 0.07);
-  osc.stop(t + 0.72);
-  playNoiseBurst(420, 0.9, 0.08, 0.12, 0.58, 'lowpass');
-}
-
-/** Swing whoosh + heavy door frame thud + latch shut (~0.55s). */
-export function playDoorCloseSound(): void {
-  if (muted) return;
-  const audio = getContext();
-  if (!audio) return;
-  const { ctx: c, out } = audio;
-  const t = c.currentTime;
-  playNoiseBurst(340, 0.7, 0.14, 0.14, 0, 'lowpass');
-  const osc = c.createOscillator();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(118, t + 0.14);
-  osc.frequency.exponentialRampToValueAtTime(44, t + 0.3);
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.0001, t + 0.13);
-  g.gain.linearRampToValueAtTime(0.42, t + 0.145);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
-  osc.connect(g).connect(out);
-  osc.start(t + 0.13);
-  osc.stop(t + 0.36);
-  playNoiseBurst(520, 0.9, 0.07, 0.26, 0.14, 'lowpass');
-  playNoiseBurst(1420, 2.2, 0.04, 0.22, 0.32);
-  const tail = c.createOscillator();
-  tail.type = 'sine';
-  tail.frequency.setValueAtTime(72, t + 0.32);
-  tail.frequency.exponentialRampToValueAtTime(40, t + 0.54);
-  const tg = c.createGain();
-  tg.gain.setValueAtTime(0.08, t + 0.32);
-  tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-  tail.connect(tg).connect(out);
-  tail.start(t + 0.32);
-  tail.stop(t + 0.56);
-}
-
-/** Six deliberate alternating footsteps spanning ~1.7s to match the 2.1s walk across the room. */
-export function playFootstepsSound(): void {
-  if (muted) return;
-  const audio = getContext();
-  if (!audio) return;
-  const { ctx: c, out } = audio;
-  const steps = [
-    { offset: 0.24, level: 0.16, freq: 130 },
-    { offset: 0.52, level: 0.2, freq: 142 },
-    { offset: 0.8, level: 0.24, freq: 132 },
-    { offset: 1.08, level: 0.25, freq: 144 },
-    { offset: 1.36, level: 0.22, freq: 130 },
-    { offset: 1.64, level: 0.18, freq: 140 },
-  ];
-  for (const step of steps) {
-    const t = c.currentTime + step.offset;
-    const osc = c.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(step.freq, t);
-    osc.frequency.exponentialRampToValueAtTime(step.freq * 0.43, t + 0.075);
-    const g = c.createGain();
-    g.gain.setValueAtTime(step.level, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
-    osc.connect(g).connect(out);
-    osc.start(t);
-    osc.stop(t + 0.11);
-    playNoiseBurst(480, 0.8, 0.055, step.level * 0.82, step.offset, 'lowpass');
-  }
-}
-
-export function playChairScrapeSound(): void {
-  if (muted) return;
-  const audio = getContext();
-  if (!audio) return;
-  const { ctx: c, out } = audio;
-  const t = c.currentTime;
-  const osc = c.createOscillator();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(220, t);
-  osc.frequency.linearRampToValueAtTime(170, t + 0.38);
-  const bp = c.createBiquadFilter();
-  bp.type = 'bandpass';
-  bp.frequency.setValueAtTime(460, t);
-  bp.Q.value = 3.0;
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(0.28, t + 0.05);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
-  osc.connect(bp).connect(g).connect(out);
-  osc.start(t);
-  osc.stop(t + 0.45);
-  playNoiseBurst(620, 2.0, 0.36, 0.22);
+  playRoomRecording('page-turn', 0.34);
 }
 
 interface VoiceStyle {
@@ -716,18 +527,8 @@ export function playAudioCue(cueId: AudioCueId): void {
     case 'sfx.pin_click':
       playPinClickSound();
       break;
-    case 'sfx.door_open':
-      playDoorOpenSound();
-      break;
-    case 'sfx.door_close':
-      playDoorCloseSound();
-      break;
-    case 'sfx.footsteps':
-      playFootstepsSound();
-      break;
-    case 'sfx.chair_scrape':
-      playChairScrapeSound();
-      break;
+    // Room motion cues follow the shared presentation timeline.
+    // The legacy chair-scrape cue is intentionally silent.
     case 'sfx.stamp_impact':
       playStampImpactSound();
       break;
@@ -735,8 +536,10 @@ export function playAudioCue(cueId: AudioCueId): void {
       playStampPickupSound();
       break;
     case 'sfx.paper_pickup':
-    case 'sfx.paper_rustle':
       playPaperSound();
+      break;
+    case 'sfx.paper_rustle':
+      playPaperRustleSound();
       break;
     case 'sfx.notebook_open':
       playNotebookSound();

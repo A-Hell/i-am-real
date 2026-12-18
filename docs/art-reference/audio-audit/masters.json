@@ -1,0 +1,62 @@
+[
+  {
+    "cue": "paper-handling",
+    "source": "https://bigsoundbank.com/paper-s0785.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/0785.wav",
+    "bytes": 2874298
+  },
+  {
+    "cue": "page-turns",
+    "source": "https://bigsoundbank.com/pages-that-turn-6-s2213.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/2213.wav",
+    "bytes": 143964
+  },
+  {
+    "cue": "concrete-footsteps",
+    "source": "https://bigsoundbank.com/fast-steps-on-concrete-s1318.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/1318.wav",
+    "bytes": 8863310
+  },
+  {
+    "cue": "door-hinge",
+    "source": "https://bigsoundbank.com/door-squeaks-and-rubs-1-s1159.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/1159.wav",
+    "bytes": 627708
+  },
+  {
+    "cue": "duct-ventilation",
+    "source": "https://bigsoundbank.com/ventilation-1-s0032.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/0032.wav",
+    "bytes": 706830
+  },
+  {
+    "cue": "notebook-cover-reference",
+    "source": "https://bigsoundbank.com/closed-book-1-s1410.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/1410.wav",
+    "bytes": 170366
+  },
+  {
+    "cue": "call-switch-and-pin-candidate",
+    "source": "https://bigsoundbank.com/industrial-switch-1-s3061.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/3061.wav",
+    "bytes": 437918
+  },
+  {
+    "cue": "door-handle-and-latch",
+    "source": "https://bigsoundbank.com/interior-door-lock-s0037.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/0037.wav",
+    "bytes": 223100
+  },
+  {
+    "cue": "metal-hinge",
+    "source": "https://bigsoundbank.com/grinding-metal-gate-1-s0303.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/0303.wav",
+    "bytes": 214118
+  },
+  {
+    "cue": "door-close-alternate",
+    "source": "https://bigsoundbank.com/door-slamming-4-s1501.html",
+    "master": "https://bigsoundbank.com/UPLOAD/bwf-en/1501.wav",
+    "bytes": 133584
+  }
+]

@@ -37,9 +37,12 @@ export interface InterrogationSceneProps {
   onNotebook?: () => void;
   onDocuments?: () => void;
   documentsDisabled?: boolean;
+  documentsLocked?: boolean;
   evidencePins?: readonly PinnedEvidenceView[];
   onOpenEvidenceComparison?: () => void;
   canPickUpStamp?: boolean;
+  stampLocked?: boolean;
+  onBlockedStamp?: () => void;
   heldStamp?: Verdict | null;
   onPickUpStamp?: (verdict: Verdict, origin: StampPickupOrigin) => void;
   onCancelHeldStamp?: () => void;
@@ -231,13 +234,15 @@ const deskObjects: readonly { id: DeskObjectId; label: string }[] = [
   { id: 'stamp-red', label: 'Terminate stamp' },
 ];
 
-function DeskProp({ id, label, actionLabel, tooltip, onActivate, enabled = true, hidden = false }: {
+function DeskProp({ id, label, actionLabel, tooltip, onActivate, onBlockedActivate, enabled = true, blocked = false, hidden = false }: {
   id: DeskObjectId;
   label: string;
   actionLabel?: string;
   tooltip?: string;
   onActivate?: (origin: StampPickupOrigin) => void;
+  onBlockedActivate?: () => void;
   enabled?: boolean;
+  blocked?: boolean;
   hidden?: boolean;
 }) {
   const propRef = useRef<HTMLDivElement>(null);
@@ -271,13 +276,18 @@ function DeskProp({ id, label, actionLabel, tooltip, onActivate, enabled = true,
             className="scene-call"
             aria-label={actionLabel}
             type="button"
-            disabled={!enabled}
+            disabled={!enabled && !blocked}
+            aria-disabled={!enabled && blocked ? 'true' : undefined}
             onPointerDown={event => {
               if (event.clientX !== 0 || event.clientY !== 0) {
                 lastPointerRef.current = { x: event.clientX, y: event.clientY };
               }
             }}
             onClick={event => {
+              if (!enabled && blocked) {
+                onBlockedActivate?.();
+                return;
+              }
               const target = propRef.current ?? event.currentTarget;
               const r = target.getBoundingClientRect();
               const hasPointer = event.clientX !== 0 || event.clientY !== 0;
@@ -333,8 +343,8 @@ function DeskEvidenceStack({
 
 export function InterrogationScene({
   door = 'closed', subject, callPressed = false, onCall, canCall, onArrivalComplete,
-  onDepartureComplete, onSubject, onHandbook, onNotebook, onDocuments, documentsDisabled = false, evidencePins = [],
-  onOpenEvidenceComparison, canPickUpStamp = false, heldStamp = null, onPickUpStamp, onCancelHeldStamp, overlays,
+  onDepartureComplete, onSubject, onHandbook, onNotebook, onDocuments, documentsDisabled = false, documentsLocked = false, evidencePins = [],
+  onOpenEvidenceComparison, canPickUpStamp = false, stampLocked = false, onBlockedStamp, heldStamp = null, onPickUpStamp, onCancelHeldStamp, overlays,
 }: InterrogationSceneProps) {
   const subjectLayer = useRef<HTMLDivElement>(null);
   const openingDoor = useRef<HTMLDivElement>(null);
@@ -433,6 +443,8 @@ export function InterrogationScene({
                   actionLabel="Pick up Approve stamp"
                   hidden={heldStamp === 'approved'}
                   enabled={canPickUpStamp && heldStamp === null}
+                  blocked={stampLocked && heldStamp === null}
+                  onBlockedActivate={onBlockedStamp}
                   onActivate={onPickUpStamp ? origin => onPickUpStamp('approved', origin) : undefined}
                 />
               );
@@ -446,6 +458,8 @@ export function InterrogationScene({
                   actionLabel="Pick up Terminate stamp"
                   hidden={heldStamp === 'terminated'}
                   enabled={canPickUpStamp && heldStamp === null}
+                  blocked={stampLocked && heldStamp === null}
+                  onBlockedActivate={onBlockedStamp}
                   onActivate={onPickUpStamp ? origin => onPickUpStamp('terminated', origin) : undefined}
                 />
               );
@@ -460,7 +474,7 @@ export function InterrogationScene({
               aria-label={`Speak to ${subject?.label ?? 'subject'}`} onClick={onSubject} />
           )}
           {onDocuments && (
-            <button type="button" className="document-pile" aria-label="Inspect documents" disabled={documentsDisabled} onClick={onDocuments}
+            <button type="button" className="document-pile" aria-label="Inspect documents" disabled={documentsDisabled} aria-disabled={documentsLocked ? 'true' : undefined} onClick={onDocuments}
               style={{ left: `${documentSlot[0] * 100}%`, top: `${documentSlot[1] * 100}%`,
                 width: `${documentSlot[2] * 100}%`, height: `${documentSlot[3] * 100}%` }}>
               <span className="document-pile-sheet" aria-hidden="true" />
