@@ -6,8 +6,9 @@ The Creative Director is Armaghan. The Head Agent owns canon, interface contract
 1. The current task prompt and explicitly approved change decisions.
 2. Approved shared interface contracts in docs/integration/ and src/contracts/.
 3. docs/canon/I_am_real_Living_Game_Design_Document_v1.8.docx (the text companion is convenient, but the original is authoritative).
-4. Existing authored evidence data, template schema and production art manifests.
-5. Handbook and worldbuilding guide as supporting material. Resolve conflicts with the GDD; do not invent facts.
+4. docs/canon/CHARACTER_DIALOGUE_CATALOGUE.md (authoritative supplementary narrative specification for character dialogue, introductions, inquiries, confrontations, fallbacks, special exchanges and verdict reactions; supersedes abbreviated GDD §27.2 dialogue reconstructions while preserving GDD v1.8 mechanics, identities, records and locked contracts).
+5. Existing authored evidence data, template schema and production art manifests.
+6. Handbook and worldbuilding guide as supporting material. Resolve conflicts with the GDD and Dialogue Catalogue; do not invent facts.
 
 ## Responsibilities
 **Temporary Dual Ownership (until further notice):** Codex is temporarily unavailable, so Antigravity assumes responsibility for both **Gameplay Engineering** (`src/engine/`, `src/store/`, `src/data/`, `tests/logic/`, `docs/handoffs/antigravity/`) and **Visual Engineering** (`public/assets/`, `src/components/`, `src/scene/`, `src/styles/`, `src/App.tsx`, `tests/visual/`).

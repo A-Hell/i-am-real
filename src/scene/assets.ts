@@ -51,7 +51,13 @@ export function resolveDocumentSeal(id: DocumentSealId) {
 }
 
 export function resolveDocumentPortrait(key: string | null): string | null {
-  return key === 'mara' ? url('portraits/mara-id.png') : null;
+  if (key === 'mara') return url('portraits/mara-id.png');
+  if (key === 'elias') return url('portraits/elias-id.png');
+  return null;
+}
+
+export function resolveVerdictSeal(verdict: import('../contracts').Verdict): string {
+  return url(`documents/seals/${verdict}.png`);
 }
 
 export function resolveCharacter(subjectId: SubjectId, requestedPose: CharacterSpriteState) {

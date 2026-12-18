@@ -345,7 +345,7 @@ test('order-independent confrontation, locking, zero cost, fallback, and duplica
   );
   assert.equal(
     storeA.getView().dialogue?.currentLine.text,
-    'I’m not sure what you’re asking.',
+    "I'm not sure what you're asking.",
   );
 });
 
@@ -393,7 +393,7 @@ test('complete deterministic screening loop across Case 01 (Mara) and Case 02 (E
     true,
   );
   const maraConfDlg = store.getView().dialogue!;
-  assert.equal(maraConfDlg.currentLine.text, 'Yes, officer. That’s my address.');
+  assert.equal(maraConfDlg.currentLine.text, "Yes, officer. That's my address.");
   assert.equal(
     store.dispatch({
       type: 'advance_dialogue',
@@ -463,7 +463,7 @@ test('complete deterministic screening loop across Case 01 (Mara) and Case 02 (E
     true,
   );
   const eliasConfDlg = store.getView().dialogue!;
-  assert.match(eliasConfDlg.currentLine.text, /administrative error/);
+  assert.match(eliasConfDlg.currentLine.text, /error in the records/);
   assert.equal(
     store.dispatch({
       type: 'advance_dialogue',
@@ -517,7 +517,7 @@ test('complete deterministic screening loop across Case 01 (Mara) and Case 02 (E
   );
 
   const eliasReaction = completeVerdictAndDeparture(store, 'elias-hra', 'terminated');
-  assert.equal(eliasReaction, 'You’re making a mistake, officer. I have done nothing wrong.');
+  assert.equal(eliasReaction, "You're making a mistake, officer. I have done nothing wrong.");
 
   const afterElias = store.getView();
   assert.equal(afterElias.phase, 'awaiting_call');

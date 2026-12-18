@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 
-export function DeskOverlay({ label, kind, onClose, children }: {
+export function DeskOverlay({ label, kind, onClose, onContextMenu, children }: {
   label: string;
-  kind: 'documents' | 'notebook';
+  kind: 'documents' | 'notebook' | 'comparison';
   onClose: () => void;
+  onContextMenu?: (event: MouseEvent<HTMLDialogElement>) => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -14,8 +15,16 @@ export function DeskOverlay({ label, kind, onClose, children }: {
   }, []);
 
   return (
-    <dialog ref={ref} className={`desk-overlay desk-overlay-${kind}`} aria-label={label}
-      onCancel={event => { event.preventDefault(); onClose(); }}>
+    <dialog
+      ref={ref}
+      className={`desk-overlay desk-overlay-${kind}`}
+      aria-label={label}
+      onContextMenu={onContextMenu}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
       {children}
     </dialog>
   );

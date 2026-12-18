@@ -1,29 +1,153 @@
-import { useEffect, useState } from 'react';
-import type { DocumentFieldView, DocumentView, InquiryBalanceProjection, QuestionOptionView } from '../contracts';
-import { resolveDocumentPortrait, resolveDocumentSeal } from '../scene/assets';
+import { useEffect, useRef, useState } from 'react';
+import type {
+  DocumentFieldView,
+  DocumentRecordId,
+  DocumentView,
+  EvidenceId,
+  InquiryBalanceProjection,
+  PendingTransitionCue,
+  PinTrayProjection,
+  QuestionOptionView,
+  SessionId,
+  Verdict,
+} from '../contracts';
+import { playStampImpactSound } from '../scene/audio';
+import { resolveDeskObject, resolveDocumentPortrait, resolveDocumentSeal, resolveVerdictSeal } from '../scene/assets';
 import { paginate, splitText } from '../scene/pagination';
 import { DeskOverlay } from './DeskOverlay';
 import { InquiryCount, QuestionOptions } from './DialoguePanel';
-import { InspectionArrow, InspectionClose } from './InspectionControls';
+import { EvidenceShortcut, InspectionArrow, InspectionClose } from './InspectionControls';
 
-function DocumentFields({ fields }: { fields: readonly DocumentFieldView[] }) {
+function PinnableValue({
+  value,
+  evidenceId,
+  pinnedIds,
+  canPin,
+  canRemove,
+  label,
+  onPin,
+  onUnpin,
+}: {
+  value: string | null;
+  evidenceId: EvidenceId | null;
+  pinnedIds: ReadonlySet<EvidenceId>;
+  canPin: boolean;
+  canRemove: boolean;
+  label: string;
+  onPin: (id: EvidenceId) => void;
+  onUnpin: (id: EvidenceId) => void;
+}) {
+  if (!value) {
+    return <>{value}</>;
+  }
+  const isPinned = evidenceId !== null && pinnedIds.has(evidenceId);
+  const canInteract =
+    evidenceId !== null && ((isPinned && canRemove) || (!isPinned && canPin));
+
+  if (evidenceId === null || !canInteract) {
+    return (
+      <span className="evidence-highlight" data-pinned={isPinned}>
+        {value}
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className="evidence-pin-button"
+      aria-pressed={isPinned}
+      aria-label={`${isPinned ? 'Unpin' : 'Pin'} ${label}: ${value}`}
+      onClick={() => (isPinned ? onUnpin(evidenceId) : onPin(evidenceId))}
+    >
+      <span className="evidence-highlight" data-pinned={isPinned}>
+        {value}
+      </span>
+    </button>
+  );
+}
+
+function DocumentFields({
+  fields,
+  pinnedIds,
+  canPin,
+  canRemove,
+  onPin,
+  onUnpin,
+}: {
+  fields: readonly DocumentFieldView[];
+  pinnedIds: ReadonlySet<EvidenceId>;
+  canPin: boolean;
+  canRemove: boolean;
+  onPin: (id: EvidenceId) => void;
+  onUnpin: (id: EvidenceId) => void;
+}) {
   return (
     <dl className="document-fields">
       {fields.filter(field => field.status !== 'omitted').map((field, index) => (
-        <div key={`${field.fieldId}-${index}`} data-evidence-id={field.evidenceId ?? undefined}
-          className={field.fullWidth ? 'document-field-wide' : undefined}>
+        <div
+          key={`${field.fieldId}-${index}`}
+          data-evidence-id={field.evidenceId ?? undefined}
+          className={field.fullWidth ? 'document-field-wide' : undefined}
+        >
           <dt>{field.label}</dt>
-          <dd>{field.value}</dd>
+          <dd>
+            <PinnableValue
+              value={field.value}
+              evidenceId={field.evidenceId}
+              pinnedIds={pinnedIds}
+              canPin={canPin}
+              canRemove={canRemove}
+              label={field.label}
+              onPin={onPin}
+              onUnpin={onUnpin}
+            />
+          </dd>
         </div>
       ))}
     </dl>
   );
 }
 
-function DocumentPage({ document, part }: { document: DocumentView; part: number }) {
+function DocumentPage({
+  document,
+  part,
+  pinnedIds,
+  canPin,
+  canRemove,
+  onPin,
+  onUnpin,
+  heldStamp,
+  committedVerdict,
+  visibleVerdictInk,
+  stampAnimating,
+  onTargetHover,
+  onApplyVerdict,
+}: {
+  document: DocumentView;
+  part: number;
+  pinnedIds: ReadonlySet<EvidenceId>;
+  canPin: boolean;
+  canRemove: boolean;
+  onPin: (id: EvidenceId) => void;
+  onUnpin: (id: EvidenceId) => void;
+  heldStamp: Verdict | null;
+  committedVerdict: Verdict | null;
+  visibleVerdictInk: Verdict | null;
+  stampAnimating: boolean;
+  onTargetHover: (hovering: boolean) => void;
+  onApplyVerdict: (recordId: DocumentRecordId) => void;
+}) {
   const { schema, issuer, portraitSlot, priorVerdict, fields } = document;
   const details = documentParts(document)[part];
   const portrait = portraitSlot ? resolveDocumentPortrait(portraitSlot.portraitKey) : null;
+  const canStampTarget =
+    part === 0 &&
+    schema.isVerdictTargetTemplate &&
+    document.isVerdictTarget &&
+    heldStamp !== null &&
+    committedVerdict === null;
+
   return (
     <article className="paper-document" data-template={schema.templateId} aria-label={schema.title}>
       <header className="document-letterhead">
@@ -37,33 +161,152 @@ function DocumentPage({ document, part }: { document: DocumentView; part: number
       {schema.subtitle && <p>{schema.subtitle}</p>}
       {schema.classification && <p>{schema.classification}</p>}
       {part === 0 && issuer && issuer.status !== 'omitted' && (
-        <dl className="document-issuer" data-evidence-id={issuer.evidenceId ?? undefined}><dt>{issuer.label}</dt><dd>{issuer.value}</dd></dl>
+        <dl className="document-issuer" data-evidence-id={issuer.evidenceId ?? undefined}>
+          <dt>{issuer.label}</dt>
+          <dd>
+            <PinnableValue
+              value={issuer.value}
+              evidenceId={issuer.evidenceId}
+              pinnedIds={pinnedIds}
+              canPin={canPin}
+              canRemove={canRemove}
+              label={issuer.label}
+              onPin={onPin}
+              onUnpin={onUnpin}
+            />
+          </dd>
+        </dl>
       )}
-      {part === 0 && <div className="document-body">
-        <DocumentFields fields={fields} />
-        {portrait && (
-          <figure className="document-portrait">
-            <img src={portrait} alt="Subject identification photograph" draggable={false} />
-          </figure>
-        )}
-      </div>}
-      {details.sections.length > 0 && <DocumentFields fields={details.sections} />}
+      {part === 0 && (
+        <div className="document-body">
+          <DocumentFields
+            fields={fields}
+            pinnedIds={pinnedIds}
+            canPin={canPin}
+            canRemove={canRemove}
+            onPin={onPin}
+            onUnpin={onUnpin}
+          />
+          {portrait && (
+            <figure className="document-portrait">
+              <img src={portrait} alt="Subject identification photograph" draggable={false} />
+            </figure>
+          )}
+        </div>
+      )}
+      {details.sections.length > 0 && (
+        <DocumentFields
+          fields={details.sections}
+          pinnedIds={pinnedIds}
+          canPin={canPin}
+          canRemove={canRemove}
+          onPin={onPin}
+          onUnpin={onUnpin}
+        />
+      )}
       {details.rows.length > 0 && schema.kind === 'reports' && details.rows.map(row => (
         <dl className="document-report" key={row.rowId}>
-          {row.cells.map(cell => <div key={cell.columnId} data-evidence-id={cell.evidenceId ?? undefined}><dt>{cell.label}</dt><dd>{cell.value}</dd></div>)}
+          {row.cells.map(cell => (
+            <div key={cell.columnId} data-evidence-id={cell.evidenceId ?? undefined}>
+              <dt>{cell.label}</dt>
+              <dd>
+                <PinnableValue
+                  value={cell.value}
+                  evidenceId={cell.evidenceId}
+                  pinnedIds={pinnedIds}
+                  canPin={canPin}
+                  canRemove={canRemove}
+                  label={cell.label}
+                  onPin={onPin}
+                  onUnpin={onUnpin}
+                />
+              </dd>
+            </div>
+          ))}
         </dl>
       ))}
       {details.rows.length > 0 && schema.kind !== 'reports' && (
         <table>
-          <thead><tr>{schema.tableColumns.map(column => <th scope="col" key={column.columnId}>{column.label}</th>)}</tr></thead>
-          <tbody>{details.rows.map(row => <tr key={row.rowId}>{row.cells.map(cell => (
-            <td key={cell.columnId} data-evidence-id={cell.evidenceId ?? undefined}>{cell.value}</td>
-          ))}</tr>)}</tbody>
+          <thead>
+            <tr>
+              {schema.tableColumns.map(column => <th scope="col" key={column.columnId}>{column.label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {details.rows.map(row => (
+              <tr key={row.rowId}>
+                {row.cells.map(cell => (
+                  <td key={cell.columnId} data-evidence-id={cell.evidenceId ?? undefined}>
+                    <PinnableValue
+                      value={cell.value}
+                      evidenceId={cell.evidenceId}
+                      pinnedIds={pinnedIds}
+                      canPin={canPin}
+                      canRemove={canRemove}
+                      label={cell.label}
+                      onPin={onPin}
+                      onUnpin={onUnpin}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
         </table>
       )}
-      {part === 0 && priorVerdict && <dl className="document-issuer" data-evidence-id={priorVerdict.evidenceId ?? undefined}><dt>{priorVerdict.label}</dt><dd>{priorVerdict.value}</dd></dl>}
+      {part === 0 && priorVerdict && (
+        <dl className="document-issuer" data-evidence-id={priorVerdict.evidenceId ?? undefined}>
+          <dt>{priorVerdict.label}</dt>
+          <dd>
+            <PinnableValue
+              value={priorVerdict.value}
+              evidenceId={priorVerdict.evidenceId}
+              pinnedIds={pinnedIds}
+              canPin={canPin}
+              canRemove={canRemove}
+              label={priorVerdict.label}
+              onPin={onPin}
+              onUnpin={onUnpin}
+            />
+          </dd>
+        </dl>
+      )}
       {part === 0 && schema.isVerdictTargetTemplate && (
-        <div className="document-determination">Officer Final Determination</div>
+        <div
+          className="document-determination"
+          data-stamp-armed={canStampTarget}
+          data-stamped={visibleVerdictInk !== null}
+        >
+          <span className="document-determination-label">Officer Final Determination</span>
+          {canStampTarget && (
+            <button
+              type="button"
+              className="document-determination-target"
+              aria-label={`Apply ${heldStamp} stamp to Officer Final Determination`}
+              onMouseEnter={() => onTargetHover(true)}
+              onMouseLeave={() => onTargetHover(false)}
+              onFocus={() => onTargetHover(true)}
+              onBlur={() => onTargetHover(false)}
+              onClick={() => onApplyVerdict(document.recordId)}
+            />
+          )}
+          {visibleVerdictInk && (
+            <img
+              className={`document-verdict-seal document-verdict-${visibleVerdictInk}`}
+              src={resolveVerdictSeal(visibleVerdictInk)}
+              alt={visibleVerdictInk === 'approved' ? 'APPROVED' : 'TERMINATED'}
+              draggable={false}
+            />
+          )}
+          {stampAnimating && committedVerdict && (
+            <img
+              className="document-stamp-impact-prop"
+              src={resolveDeskObject(committedVerdict === 'approved' ? 'stamp-green' : 'stamp-red')[0]}
+              alt=""
+              draggable={false}
+            />
+          )}
+        </div>
       )}
     </article>
   );
@@ -74,7 +317,8 @@ function documentParts(document: DocumentView) {
     .map(value => ({ ...field, value, fullWidth: true }))), 2);
   const rows = paginate(document.rows, document.schema.kind === 'reports' ? 1 : 5);
   return Array.from({ length: Math.max(1, sections.length, rows.length) }, (_, index) => ({
-    sections: sections[index] ?? [], rows: rows[index] ?? [],
+    sections: sections[index] ?? [],
+    rows: rows[index] ?? [],
   }));
 }
 
@@ -103,41 +347,225 @@ function ContextualQuestions({ recordId, questions, canAsk, onAsk }: {
   );
 }
 
-export function DocumentInspection({ documents, questions, canAsk, balance, onAsk, onClose }: {
+export function DocumentInspection({
+  documents,
+  questions,
+  canAsk,
+  balance,
+  pins,
+  canPinAdd,
+  canPinReplace,
+  canPinRemove,
+  pageIndex,
+  onPageChange,
+  onPin,
+  onUnpin,
+  onOpenComparison,
+  onAsk,
+  onClose,
+  heldStamp,
+  committedVerdict,
+  showVerdictStampImpression,
+  pendingStampTransition,
+  sessionId,
+  onTargetHover,
+  onApplyVerdict,
+  onStampImpactAck,
+  onStampLiftComplete,
+  onCancelHeldStamp,
+}: {
   documents: readonly DocumentView[];
   questions: readonly QuestionOptionView[];
   canAsk: boolean;
   balance: InquiryBalanceProjection;
+  pins: PinTrayProjection;
+  canPinAdd: boolean;
+  canPinReplace: boolean;
+  canPinRemove: boolean;
+  pageIndex: number;
+  onPageChange: (nextIndex: number) => void;
+  onPin: (evidenceId: EvidenceId) => void;
+  onUnpin: (evidenceId: EvidenceId) => void;
+  onOpenComparison: () => void;
   onAsk: (option: QuestionOptionView) => void;
   onClose: () => void;
+  heldStamp: Verdict | null;
+  committedVerdict: Verdict | null;
+  showVerdictStampImpression: boolean;
+  pendingStampTransition: PendingTransitionCue | null;
+  sessionId: SessionId;
+  onTargetHover: (hovering: boolean) => void;
+  onApplyVerdict: (recordId: DocumentRecordId) => void;
+  onStampImpactAck: (sessionId: SessionId, transitionId: PendingTransitionCue['transitionId']) => void;
+  onStampLiftComplete: () => void;
+  onCancelHeldStamp: () => void;
 }) {
   const ordered = [...documents].sort((a, b) => a.orderIndex - b.orderIndex);
   const pages = ordered.flatMap(document => documentParts(document).map((_, part) => ({ document, part })));
-  const [focused, setFocused] = useState(0);
-  const page = Math.min(focused, pages.length - 1);
+  const page = Math.min(pageIndex, pages.length - 1);
   const current = pages[page];
+  const [localStampInk, setLocalStampInk] = useState<Verdict | null>(null);
+  const [stampAnimating, setStampAnimating] = useState(false);
+  const [cursorClientPos, setCursorClientPos] = useState<{ x: number; y: number } | null>(null);
+  const acknowledgedRef = useRef<string | null>(null);
+  const stampContextRef = useRef({ pendingStampTransition, sessionId, onStampImpactAck, onStampLiftComplete });
+  stampContextRef.current = { pendingStampTransition, sessionId, onStampImpactAck, onStampLiftComplete };
+
+  useEffect(() => {
+    if (!heldStamp) {
+      setCursorClientPos(null);
+      return;
+    }
+    const handleMove = (event: PointerEvent) => {
+      setCursorClientPos({ x: event.clientX, y: event.clientY });
+    };
+    window.addEventListener('pointermove', handleMove);
+    return () => window.removeEventListener('pointermove', handleMove);
+  }, [heldStamp]);
+
+  useEffect(() => {
+    const {
+      pendingStampTransition: cue,
+      sessionId: currentSessionId,
+      onStampImpactAck: ack,
+      onStampLiftComplete: liftDone,
+    } = stampContextRef.current;
+
+    if (!committedVerdict || !cue || cue.kind !== 'stamp_impact_complete') {
+      return;
+    }
+    const ackKey = `${currentSessionId}:${cue.transitionId}`;
+    if (acknowledgedRef.current === ackKey) return;
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reducedMotion) {
+      acknowledgedRef.current = ackKey;
+      setLocalStampInk(committedVerdict);
+      playStampImpactSound();
+      ack(currentSessionId, cue.transitionId);
+      liftDone();
+      return;
+    }
+
+    let cancelled = false;
+    setStampAnimating(true);
+    const contactTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      acknowledgedRef.current = ackKey;
+      setLocalStampInk(committedVerdict);
+      playStampImpactSound();
+      ack(currentSessionId, cue.transitionId);
+    }, 180);
+    const liftTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      setStampAnimating(false);
+      liftDone();
+    }, 620);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(contactTimer);
+      window.clearTimeout(liftTimer);
+    };
+  }, [committedVerdict]);
+
   if (!current) return null;
   const { document, part } = current;
   const count = pages.length;
+  const pinnedIds = new Set(pins.activePins.map(p => p.evidenceId));
+  const canPin = heldStamp === null && !pendingStampTransition && (canPinAdd || canPinReplace);
+  const canRemove = heldStamp === null && !pendingStampTransition && canPinRemove;
+  const navigationLocked = heldStamp !== null || pendingStampTransition !== null || committedVerdict !== null;
+  const visibleVerdictInk = showVerdictStampImpression ? committedVerdict : localStampInk;
 
   function cycle(step: number) {
-    setFocused((page + step + count) % count);
+    if (navigationLocked) return;
+    onPageChange((page + step + count) % count);
   }
 
   return (
-    <DeskOverlay label="Case documents" kind="documents" onClose={onClose}>
-      <div className="inspection-sheet">
-        <InspectionArrow label="Previous document" disabled={count < 2} onClick={() => cycle(-1)} />
-        <DocumentPage document={document} part={part} />
-        <InspectionArrow forward label="Next document" disabled={count < 2} onClick={() => cycle(1)} />
+    <DeskOverlay
+      label="Case documents"
+      kind="documents"
+      onContextMenu={event => {
+        if (heldStamp) {
+          event.preventDefault();
+          onCancelHeldStamp();
+        }
+      }}
+      onClose={() => {
+        if (pendingStampTransition) return;
+        if (heldStamp) {
+          onCancelHeldStamp();
+          return;
+        }
+        onClose();
+      }}
+    >
+      <div className="inspection-sheet" data-stamp-held={heldStamp ?? undefined}>
+        <InspectionArrow label="Previous document" disabled={count < 2 || navigationLocked} onClick={() => cycle(-1)} />
+        <DocumentPage
+          document={document}
+          part={part}
+          pinnedIds={pinnedIds}
+          canPin={canPin}
+          canRemove={canRemove}
+          onPin={onPin}
+          onUnpin={onUnpin}
+          heldStamp={heldStamp}
+          committedVerdict={committedVerdict}
+          visibleVerdictInk={visibleVerdictInk}
+          stampAnimating={stampAnimating}
+          onTargetHover={onTargetHover}
+          onApplyVerdict={onApplyVerdict}
+        />
+        <InspectionArrow forward label="Next document" disabled={count < 2 || navigationLocked} onClick={() => cycle(1)} />
         <output className="inspection-count" aria-live="polite">{page + 1} / {count}</output>
       </div>
       <div className="inspection-actions">
-        <InspectionClose onClose={onClose} />
+        <InspectionClose
+          onClose={() => {
+            if (pendingStampTransition) return;
+            onClose();
+          }}
+        />
         <InquiryCount balance={balance} />
-        <ContextualQuestions key={document.recordId} recordId={document.recordId} questions={questions}
-          canAsk={canAsk} onAsk={onAsk} />
+        <EvidenceShortcut
+          pinnedCount={pins.activePins.length}
+          disabled={navigationLocked}
+          onOpen={onOpenComparison}
+        />
+        {heldStamp === null && committedVerdict === null && (
+          <ContextualQuestions
+            key={document.recordId}
+            recordId={document.recordId}
+            questions={questions}
+            canAsk={canAsk}
+            onAsk={onAsk}
+          />
+        )}
       </div>
+      {heldStamp && (
+        <div
+          className="held-stamp-cursor"
+          data-verdict={heldStamp}
+          aria-hidden="true"
+          style={
+            cursorClientPos
+              ? { left: `${cursorClientPos.x}px`, top: `${cursorClientPos.y}px` }
+              : { left: '65vw', top: '65vh' }
+          }
+        >
+          <img
+            src={resolveDeskObject(heldStamp === 'approved' ? 'stamp-green' : 'stamp-red')[0]}
+            alt=""
+            draggable={false}
+          />
+        </div>
+      )}
     </DeskOverlay>
   );
 }

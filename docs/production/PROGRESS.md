@@ -29,7 +29,7 @@ Head Agent maintains this file. A phase is ACCEPTED only after its gate is verif
 - Confirm document asset patch availability and exact inventory; approved template references and source schema must be available.
 - Contract lock still pending; no implementation against guessed interfaces.
 - Missing independent environment layers and remaining assets are planned production tasks.
-- Draft dialogue and any scoring design must be approved before implementation that depends on them.
+- Restored character writing in `docs/canon/CHARACTER_DIALOGUE_CATALOGUE.md` supersedes abbreviated GDD §27.2 draft lines; future case implementations must consult both GDD v1.8 and `CHARACTER_DIALOGUE_CATALOGUE.md`.
 
 ## Gate records (append only)
 
@@ -45,6 +45,7 @@ Head Agent maintains this file. A phase is ACCEPTED only after its gate is verif
 
 ## Decision log
 
+- **2026-12-18 (PH04-A03):** Creative Director restored `docs/canon/CHARACTER_DIALOGUE_CATALOGUE.md` as the authoritative supplementary narrative specification for all 11 subjects; narrative reconciliation and full authoring data preparation underway for PH04–PH07.
 - D001: Shared phase milestones with separate owned work packages; main-only Git, serialized push windows.
 - D002: H48 feature freeze, H48–72 polish/QA/release; H68–72 contingency.
 - D003: Full target eleven cases and both endings, five-case stable baseline as protected minimum; any scope reduction requires Armaghan's explicit approval.

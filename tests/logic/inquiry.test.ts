@@ -116,7 +116,7 @@ test('contextual inquiries associate with document IDs, share 5-inquiry budget, 
     'I worked through an agency before the hospital hired me directly.',
   );
   assert.equal(askAndComplete(store, 'generic.identity.residence'), '24 Ashford Street.');
-  assert.equal(askAndComplete(store, 'generic.memory.android_encounter'), 'Not that I’m aware of. Have you?');
+  assert.equal(askAndComplete(store, 'generic.memory.android_encounter'), "Not that I'm aware of. Have you?");
 
   const zeroView = store.getView();
   assert.equal(zeroView.inquiryBalance.remaining, 0);

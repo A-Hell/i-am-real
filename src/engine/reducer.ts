@@ -261,19 +261,19 @@ function reduceCommand(
         const pbCounter = nextId(state.nextCounter);
         const audCounter = nextId(pbCounter);
         const firstLine = currentCase.introduction.lines[0];
-        const subjectLine = [...currentCase.introduction.lines]
-          .reverse()
-          .find((l) => l.speaker === currentCase.subjectId);
+        const subjectLines = currentCase.introduction.lines
+          .filter((l) => l.speaker === currentCase.subjectId);
         const introTestimonyId: TestimonyId = `${currentCase.subjectId}.testimony.intro`;
-        const introTestimony: TestimonyEntry | null = subjectLine
-          ? {
-              testimonyId: introTestimonyId,
-              evidenceId: makeEvidenceId(currentCase.subjectId, 'testimony', introTestimonyId),
-              subjectId: currentCase.subjectId,
-              summaryText: subjectLine.text,
-              isPinnable: true,
-            }
-          : null;
+        const introTestimony: TestimonyEntry | null =
+          subjectLines.length > 0
+            ? {
+                testimonyId: introTestimonyId,
+                evidenceId: makeEvidenceId(currentCase.subjectId, 'testimony', introTestimonyId),
+                subjectId: currentCase.subjectId,
+                summaryText: subjectLines.map((l) => l.text).join(' '),
+                isPinnable: true,
+              }
+            : null;
 
         return accept(
           {

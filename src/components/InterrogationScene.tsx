@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { CharacterSpriteState, DeskObjectId, DoorVisualState, SubjectId } from '../contracts';
+import type {
+  CharacterSpriteState,
+  DeskObjectId,
+  DoorVisualState,
+  PinnedEvidenceView,
+  SubjectId,
+  Verdict,
+} from '../contracts';
 import {
   documentSlot, resolveBlink, resolveCharacter, resolveDeskObject,
   resolveDocumentSeal, resolveDoor, resolveEnvironment, resolveExpressionSources,
@@ -22,6 +29,12 @@ export interface InterrogationSceneProps {
   onSubject?: () => void;
   onNotebook?: () => void;
   onDocuments?: () => void;
+  evidencePins?: readonly PinnedEvidenceView[];
+  onOpenEvidenceComparison?: () => void;
+  canPickUpStamp?: boolean;
+  heldStamp?: Verdict | null;
+  onPickUpStamp?: (verdict: Verdict) => void;
+  onCancelHeldStamp?: () => void;
   overlays?: ReactNode;
 }
 
@@ -57,8 +70,8 @@ function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
     <>
       <img key={frame.src} className="scene-art" src={frame.src} alt={label} draggable={false}
         style={style} onLoad={() => setLoadedSrc(frame.src)} onError={() => setAttempt(attempt + 1)} />
-      {blinkSrc && loadedSrc === frame.src && (
-        <LayerImageWithEyes src={blinkSrc} style={style} fixed={Boolean(eyesClosed)} />
+      {blinkSrc && loadedSrc === frame.src && contact && (
+        <LayerImageWithEyes src={blinkSrc} style={style} eyeMask={contact.eyeMask} fixed={Boolean(eyesClosed)} />
       )}
       {contact && contactLayer && loadedSrc === frame.src && createPortal(
         <>
@@ -76,14 +89,24 @@ function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
   );
 }
 
-function LayerImageWithEyes({ src, style, fixed }: {
+function LayerImageWithEyes({ src, style, eyeMask, fixed }: {
   src: string;
   style: ReturnType<typeof placeInMaster>;
+  eyeMask: string;
   fixed: boolean;
 }) {
   const [failed, setFailed] = useState(false);
-  return failed ? null : <img className="scene-art seated-blink-art" src={src} alt="" draggable={false}
-    style={style} data-blink-fixed={fixed} onError={() => setFailed(true)} />;
+  return failed ? null : (
+    <img
+      className="scene-art seated-blink-art"
+      src={src}
+      alt=""
+      draggable={false}
+      style={{ ...style, maskImage: eyeMask, WebkitMaskImage: eyeMask }}
+      data-blink-fixed={fixed}
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 const deskObjects: readonly { id: DeskObjectId; label: string }[] = [
@@ -95,24 +118,27 @@ const deskObjects: readonly { id: DeskObjectId; label: string }[] = [
   { id: 'stamp-red', label: 'Terminate stamp' },
 ];
 
-function DeskProp({ id, label, actionLabel, onActivate, enabled = true }: {
+function DeskProp({ id, label, actionLabel, onActivate, enabled = true, hidden = false }: {
   id: DeskObjectId;
   label: string;
   actionLabel?: string;
   onActivate?: () => void;
   enabled?: boolean;
+  hidden?: boolean;
 }) {
   const placement = getDeskPlacement(id);
   const shear = Math.atan(-(placement.topOffset ?? 0) / placement.rect[3]);
   return (
     <>
-      <div className="desk-contact-shadow" aria-hidden="true" style={{
-        ...placeInMaster(placement.shadow),
-        transform: placement.shadowAngle ? `rotate(${placement.shadowAngle}deg)` : undefined,
-      }} />
-      <div className="desk-prop" style={{ ...placeInMaster(placement.rect), transform: `skewX(${shear}rad)` }}>
-        <LayerImage key={id} sources={resolveDeskObject(id)} label={onActivate ? '' : label} />
-        {onActivate && (
+      {!hidden && (
+        <div className="desk-contact-shadow" aria-hidden="true" style={{
+          ...placeInMaster(placement.shadow),
+          transform: placement.shadowAngle ? `rotate(${placement.shadowAngle}deg)` : undefined,
+        }} />
+      )}
+      <div className="desk-prop" data-hidden={hidden} style={{ ...placeInMaster(placement.rect), transform: `skewX(${shear}rad)` }}>
+        {!hidden && <LayerImage key={id} sources={resolveDeskObject(id)} label={onActivate ? '' : label} />}
+        {onActivate && !hidden && (
           <button className="scene-call" aria-label={actionLabel} type="button" disabled={!enabled} onClick={onActivate} />
         )}
       </div>
@@ -120,9 +146,40 @@ function DeskProp({ id, label, actionLabel, onActivate, enabled = true }: {
   );
 }
 
+function DeskEvidenceStack({
+  pins,
+  onOpen,
+}: {
+  pins: readonly PinnedEvidenceView[];
+  onOpen: () => void;
+}) {
+  if (pins.length === 0) return null;
+  const topPin = pins[pins.length - 1];
+  const hasTwo = pins.length >= 2;
+  return (
+    <button
+      type="button"
+      className="desk-evidence-stack"
+      style={placeInMaster([586, 764, 336, 130])}
+      aria-label={`Open evidence comparison (${pins.length} of 2 pinned)`}
+      onClick={onOpen}
+    >
+      {hasTwo && <span className="desk-evidence-slip desk-evidence-slip-back" aria-hidden="true" />}
+      <span className="desk-evidence-slip desk-evidence-slip-top" aria-hidden="true">
+        <span className="desk-evidence-label">{topPin.displayLabel}</span>
+        <span className="desk-evidence-excerpt">
+          <span className="evidence-highlight" data-pinned="true">{topPin.displayValue}</span>
+        </span>
+      </span>
+      <span className="desk-evidence-badge" aria-hidden="true">{pins.length}</span>
+    </button>
+  );
+}
+
 export function InterrogationScene({
   door = 'closed', subject, callPressed = false, onCall, canCall, onArrivalComplete,
-  onDepartureComplete, onSubject, onNotebook, onDocuments, overlays,
+  onDepartureComplete, onSubject, onNotebook, onDocuments, evidencePins = [],
+  onOpenEvidenceComparison, canPickUpStamp = false, heldStamp = null, onPickUpStamp, onCancelHeldStamp, overlays,
 }: InterrogationSceneProps) {
   const subjectLayer = useRef<HTMLDivElement>(null);
   const openingDoor = useRef<HTMLDivElement>(null);
@@ -149,7 +206,18 @@ export function InterrogationScene({
   }, [onMotionComplete, departing, movingContactLayer]);
 
   return (
-    <div className="interrogation-stage" style={stageStyle} aria-label="Interrogation room" role="region">
+    <div
+      className="interrogation-stage"
+      style={stageStyle}
+      aria-label="Interrogation room"
+      role="region"
+      onContextMenu={event => {
+        if (heldStamp && onCancelHeldStamp) {
+          event.preventDefault();
+          onCancelHeldStamp();
+        }
+      }}
+    >
       <div className="scene-master" style={masterStyle}>
         <div className="scene-layer" data-layer="room">
           <LayerImage sources={resolveEnvironment('room')} />
@@ -175,8 +243,38 @@ export function InterrogationScene({
         {onMotionComplete && <div className="scene-layer seat-transition" ref={setMovingContactLayer} aria-hidden="true" />}
         <div className="scene-layer" data-layer="objects">
           <DeskProp id={callId} label="Call button" actionLabel="Call subject" onActivate={onCall} enabled={Boolean(canCall)} />
-          {deskObjects.map(({ id, label }) => <DeskProp key={id} id={id} label={label}
-            actionLabel="Open notebook" onActivate={id === 'notebook-closed' ? onNotebook : undefined} />)}
+          {deskObjects.map(({ id, label }) => {
+            if (id === 'notebook-closed') {
+              return <DeskProp key={id} id={id} label={label} actionLabel="Open notebook" onActivate={onNotebook} />;
+            }
+            if (id === 'stamp-green') {
+              return (
+                <DeskProp
+                  key={id}
+                  id={id}
+                  label={label}
+                  actionLabel="Pick up Approve stamp"
+                  hidden={heldStamp === 'approved'}
+                  enabled={canPickUpStamp && heldStamp === null}
+                  onActivate={onPickUpStamp ? () => onPickUpStamp('approved') : undefined}
+                />
+              );
+            }
+            if (id === 'stamp-red') {
+              return (
+                <DeskProp
+                  key={id}
+                  id={id}
+                  label={label}
+                  actionLabel="Pick up Terminate stamp"
+                  hidden={heldStamp === 'terminated'}
+                  enabled={canPickUpStamp && heldStamp === null}
+                  onActivate={onPickUpStamp ? () => onPickUpStamp('terminated') : undefined}
+                />
+              );
+            }
+            return <DeskProp key={id} id={id} label={label} />;
+          })}
           {onSubject && (
             <button type="button" className="subject-hotspot" style={placeInMaster([693, 192, 286, 348])}
               aria-label={`Speak to ${subject?.label ?? 'subject'}`} onClick={onSubject} />
@@ -192,6 +290,9 @@ export function InterrogationScene({
                 <span>General Information</span>
               </span>
             </button>
+          )}
+          {onOpenEvidenceComparison && (
+            <DeskEvidenceStack pins={evidencePins} onOpen={onOpenEvidenceComparison} />
           )}
         </div>
       </div>
