@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type {
   DocumentFieldView,
   DocumentRecordId,
+  DocumentTableCellView,
   DocumentView,
   EvidenceId,
   InquiryBalanceProjection,
@@ -88,7 +89,7 @@ function DocumentFields({
       {fields.filter(field => field.status !== 'omitted').map((field, index) => (
         <div
           key={`${field.fieldId}-${index}`}
-          data-evidence-id={field.evidenceId ?? undefined}
+          data-field={field.fieldId} data-presence={field.status} data-evidence-id={field.evidenceId ?? undefined}
           className={field.fullWidth ? 'document-field-wide' : undefined}
         >
           <dt>{field.label}</dt>
@@ -150,7 +151,9 @@ function DocumentPage({
     committedVerdict === null;
 
   return (
-    <article className="paper-document" data-template={schema.templateId} aria-label={schema.title}>
+    <article className="paper-document" data-template={schema.templateId} data-kind={schema.kind}
+      data-record={document.recordId} data-sheet={part} aria-label={schema.title}>
+      {schema.classification && <p className="document-classification">{schema.classification}</p>}
       <header className="document-letterhead">
         {schema.seal && <img src={resolveDocumentSeal(schema.seal)} alt="" draggable={false} />}
         <div>
@@ -160,7 +163,6 @@ function DocumentPage({
       </header>
       <h2>{schema.title}</h2>
       {schema.subtitle && <p>{schema.subtitle}</p>}
-      {schema.classification && <p>{schema.classification}</p>}
       {part === 0 && issuer && issuer.status !== 'omitted' && (
         <dl className="document-issuer" data-evidence-id={issuer.evidenceId ?? undefined}>
           <dt>{issuer.label}</dt>
@@ -228,6 +230,7 @@ function DocumentPage({
       ))}
       {details.rows.length > 0 && schema.kind !== 'reports' && (
         <table>
+          <colgroup>{schema.tableColumns.map(column => <col key={column.columnId} style={{ width: `${column.widthPercent}%` }} />)}</colgroup>
           <thead>
             <tr>
               {schema.tableColumns.map(column => <th scope="col" key={column.columnId}>{column.label}</th>)}
@@ -256,7 +259,7 @@ function DocumentPage({
         </table>
       )}
       {part === 0 && priorVerdict && (
-        <dl className="document-issuer" data-evidence-id={priorVerdict.evidenceId ?? undefined}>
+        <dl className="document-prior-verdict" data-evidence-id={priorVerdict.evidenceId ?? undefined}>
           <dt>{priorVerdict.label}</dt>
           <dd>
             <PinnableValue
@@ -316,7 +319,17 @@ function DocumentPage({
 function documentParts(document: DocumentView) {
   const sections = paginate(document.sections.flatMap(field => splitText(field.value ?? '', 320)
     .map(value => ({ ...field, value, fullWidth: true }))), 2);
-  const rows = paginate(document.rows, document.schema.kind === 'reports' ? 1 : 5);
+  const rows = document.schema.kind === 'reports' ? document.rows.flatMap(row => {
+    const sheets: DocumentTableCellView[][] = [[]];
+    for (const cell of row.cells) {
+      const segments = splitText(cell.value ?? '', 220);
+      segments.forEach((value, index) => {
+        if (index > 0) sheets.push([]);
+        sheets[sheets.length - 1].push({ ...cell, value: cell.value === null ? null : value });
+      });
+    }
+    return sheets.map(cells => [{ ...row, cells }]);
+  }) : paginate(document.rows, 5);
   return Array.from({ length: Math.max(1, sections.length, rows.length) }, (_, index) => ({
     sections: sections[index] ?? [],
     rows: rows[index] ?? [],

@@ -438,7 +438,7 @@ test('complete deterministic screening loop across Case 01 (Mara) and Case 02 (E
   assert.equal(betweenView.documents.length, 0);
   assert.equal(betweenView.testimony.length, 0);
   assert.equal(betweenView.pins.activePins.length, 0);
-  assert.equal(betweenView.journal.length, 3);
+  assert.equal(betweenView.journal.length, 12);
   assert.deepEqual(betweenView.verdict.verdictHistory, [
     { subjectId: 'mara', verdict: 'approved' },
   ]);
@@ -544,11 +544,12 @@ test('complete deterministic screening loop across Case 01 (Mara) and Case 02 (E
   const afterElias = store.getView();
   assert.equal(afterElias.phase, 'awaiting_call');
   assert.equal(afterElias.caseIndex, 2);
+  assert.equal(afterElias.totalCases, 11);
   assert.deepEqual(afterElias.verdict.verdictHistory, [
     { subjectId: 'mara', verdict: 'approved' },
     { subjectId: 'elias', verdict: 'terminated' },
   ]);
-  assert.equal(afterElias.availableInteractions.canCallSubject, false);
+  assert.equal(afterElias.availableInteractions.canCallSubject, true);
 
   // Restart resets session completely
   assert.equal(store.dispatch({ type: 'restart_session' }).accepted, true);

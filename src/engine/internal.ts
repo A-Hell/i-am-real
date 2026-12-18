@@ -1,4 +1,5 @@
 import type {
+  EndingRoute,
   KeyedAudioEvent,
   PlaybackInstanceId,
   SubjectId,
@@ -22,6 +23,7 @@ export interface ActiveDialogueInternal {
 export interface EngineState {
   readonly snapshot: GameplayStateSnapshot;
   readonly activeDialogue: ActiveDialogueInternal | null;
+  readonly endingRoute: EndingRoute | null;
   readonly fallbackConfrontationIndex: number;
   readonly audioEvents: readonly KeyedAudioEvent[];
   readonly nextCounter: number;

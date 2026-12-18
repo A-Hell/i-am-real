@@ -24,9 +24,54 @@ export const INITIAL_JOURNAL_ENTRIES: readonly JournalEntry[] = [
     body: 'Pick up groceries\nGet Elizabeth something for her birthday\nFix the kitchen light\nCollect prescription',
   },
   {
+    entryId: 'journal-tuesday-night',
+    heading: 'Tuesday',
+    body: 'Left the empty kettle on the stove and watched it for a full minute. Elizabeth laughed when she saw me. I laughed too, though I had to think for a second about why it was funny.',
+  },
+  {
+    entryId: 'journal-wednesday-lake',
+    heading: 'Wednesday',
+    body: 'Elizabeth asked if I missed the lake. I said yes right away, before I could even picture the water. I do miss it. Sometimes the words just come out before the feeling catches up.',
+  },
+  {
     entryId: 'journal-thursday',
     heading: 'Thursday',
     body: 'Elizabeth asked about my childhood again. Told her about Father and our fishing trips. I hated fishing, but I went because it made him happy.',
+  },
+  {
+    entryId: 'journal-friday-commute',
+    heading: 'Friday',
+    body: 'The 14 tram was late in the rain. Saw a wet stray dog outside the bakery. Felt sad for it, then the feeling stopped the second I stepped on the tram. Like shutting a door.',
+  },
+  {
+    entryId: 'journal-saturday-errands',
+    heading: 'Saturday',
+    body: 'Hall heater is still leaking.\nElizabeth cried on the phone with her sister. I held her for four minutes because that felt like the right time, then made tea. She thanked me, though I keep wondering if I let go too soon.',
+  },
+  {
+    entryId: 'journal-social-pub',
+    heading: 'Saturday Night',
+    body: 'Met Martin and Sam from records at the pub after work. Martin talked about his old van while Sam kept losing at darts. Walked home in the cold, glad I went out.',
+  },
+  {
+    entryId: 'journal-sunday-memory',
+    heading: 'Sunday',
+    body: 'Tried to remember the street I lived on before meeting Elizabeth. I know the rent was due on the first, but when I picture the front door, there is nothing behind it. Just tired.',
+  },
+  {
+    entryId: 'journal-elizabeth-care',
+    heading: 'Sunday Night',
+    body: 'Elizabeth fell asleep on the sofa with her glasses on and the radio low. Put a blanket over her and washed the cups. Will salt the front steps in the morning so she does not slip.',
+  },
+  {
+    entryId: 'journal-annex',
+    heading: 'Monday (Desk)',
+    body: 'Saw two androids led out of Annex B today. One kept fixing its sleeves down the hall. Felt sorry for it for a second, then remembered it was only copying a human habit.',
+  },
+  {
+    entryId: 'journal-own-screening',
+    heading: 'Next Friday',
+    body: 'My own HRA check is at 9:30 in Room 2B. Bring my address slip and staff card. The line on the second floor is always slow, so get coffee first.',
   },
 ];
 

@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { verifyScreeningFlow } from './screening-flow.mjs';
 import { verifyInvestigation } from './investigation-flow.mjs';
+import { verifyCharacterMotion } from './character-motion.mjs';
 import { recordPresentation } from './record-presentation.mjs';
 
 const executable = process.env.IAR_VISUAL_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
@@ -69,7 +70,9 @@ try {
   const page = (method, params) => send(method, params, sessionId);
   await page('Page.enable');
   const deskPass = process.argv.find(arg => arg === '--desk-before' || arg === '--desk-after');
-  if (process.argv.includes('--record-presentation')) {
+  if (process.argv.includes('--character-motion') || process.argv.includes('--campaign')) {
+    await verifyCharacterMotion(page, origin, process.argv.includes('--campaign'));
+  } else if (process.argv.includes('--record-presentation')) {
     await recordPresentation(page, origin, fileURLToPath(new URL('./ph03-c02/', import.meta.url)));
   } else if (process.argv.includes('--investigation')) {
     await verifyInvestigation(page, origin, fileURLToPath(new URL('./ph03-c03/', import.meta.url)));

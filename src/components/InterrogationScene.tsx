@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   CharacterSpriteState,
@@ -9,13 +9,14 @@ import type {
   Verdict,
 } from '../contracts';
 import {
-  documentSlot, resolveBlink, resolveCharacter, resolveDeskObject,
+  decodeSprite, documentSlot, resolveBlink, resolveCharacter, resolveDeskObject,
   resolveDocumentSeal, resolveDoor, resolveEnvironment, resolveExpressionSources,
 } from '../scene/assets';
 import { getDeskPlacement } from '../scene/deskPerspective';
 import { masterStyle, placeInMaster, stageStyle, subjectPlacement } from '../scene/geometry';
-import { playArrival } from '../scene/arrivalMotion';
+import { playArrival, travelPivot } from '../scene/arrivalMotion';
 import { getSeatedContact } from '../scene/seatedContact';
+import { registerSprite } from '../scene/spriteRegistration';
 import '../styles/interrogation-scene.css';
 
 export type StampPickupOrigin = {
@@ -58,25 +59,43 @@ function LayerImage({ sources, label = '' }: {
 function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
   NonNullable<InterrogationSceneProps['subject']> & { contactLayer: HTMLDivElement | null }) {
   const resolved = resolveCharacter(id, pose);
-  const [attempt, setAttempt] = useState(0);
+  const [frame, setFrame] = useState(resolved.primary ? { src: resolved.primary, pose: resolved.pose } : null);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const primary = resolved.primary ? [{ src: resolved.primary, pose: resolved.pose }] : [];
-  const fallback = resolved.neutral && resolved.neutral !== resolved.primary
-    ? [{ src: resolved.neutral, pose: 'neutral' as const }]
-    : [];
-  const frame = [...primary, ...fallback][attempt];
+  const { primary, neutral, pose: resolvedPose } = resolved;
+  useEffect(() => {
+    let active = true;
+    async function swap() {
+      for (const [src, nextPose] of [[primary, resolvedPose], [neutral, 'neutral']] as const) {
+        if (!src) continue;
+        try {
+          await decodeSprite(src);
+          if (active) {
+            setLoadedSrc(src);
+            setFrame(current => current?.src === src ? current : { src, pose: nextPose });
+          }
+          return;
+        } catch { /* Try the approved neutral fallback. */ }
+      }
+      if (active) setFrame(null);
+    }
+    void swap();
+    return () => { active = false; };
+  }, [primary, neutral, resolvedPose]);
   if (!frame) return null;
-  const rect = subjectPlacement(frame.pose);
-  const style = placeInMaster(rect);
+  const base = subjectPlacement(frame.pose);
+  const { rect, mirror, filter } = registerSprite(id, frame.pose, base);
+  const style = { ...placeInMaster(rect), filter, transform: mirror ? 'scaleX(-1)' : undefined };
   const contact = getSeatedContact(id, frame.pose);
   const blinkSrc = contact && (blink || eyesClosed) && frame.pose === 'neutral' ? resolveBlink(id) : null;
+  const blinkRegistration = registerSprite(id, 'blink', base);
 
   return (
     <>
       <img key={frame.src} className="scene-art" src={frame.src} alt={label} draggable={false}
-        style={style} onLoad={() => setLoadedSrc(frame.src)} onError={() => setAttempt(attempt + 1)} />
+        style={style} />
       {blinkSrc && loadedSrc === frame.src && contact && (
-        <LayerImageWithEyes src={blinkSrc} style={style} eyeMask={contact.eyeMask} fixed={Boolean(eyesClosed)} />
+        <LayerImageWithEyes src={blinkSrc} style={{ ...placeInMaster(blinkRegistration.rect), filter: blinkRegistration.filter }}
+          eyeMask={contact.eyeMask} fixed={Boolean(eyesClosed)} />
       )}
       {contact && contactLayer && loadedSrc === frame.src && createPortal(
         <>
@@ -85,6 +104,7 @@ function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
           ))}
           <img className="scene-art seated-contact-art" src={frame.src} alt="" draggable={false} style={{
             ...style,
+            maskImage: contact.armMask,
             clipPath: `inset(${100 * (contact.edgeY - rect[1]) / rect[3]}% 0 0)`,
           }} />
         </>,
@@ -146,6 +166,7 @@ function DeskProp({ id, label, actionLabel, onActivate, enabled = true, hidden =
       <div
         ref={propRef}
         className="desk-prop"
+        data-prop={id}
         data-hidden={hidden}
         style={{ ...placeInMaster(placement.rect), transform: `skewX(${shear}rad)` }}
       >
@@ -227,13 +248,15 @@ export function InterrogationScene({
   const onMotionComplete = onArrivalComplete ?? onDepartureComplete;
   const departing = Boolean(onDepartureComplete);
   const subjectId = subject?.id;
+  const lastSeat = useRef<InterrogationSceneProps['subject']>(undefined);
+
+  useLayoutEffect(() => {
+    if (!subject || !onMotionComplete) lastSeat.current = subject;
+  }, [subject, onMotionComplete]);
 
   useEffect(() => {
     if (!subjectId) return;
-    resolveExpressionSources(subjectId).forEach(src => {
-      const image = new Image();
-      image.src = src;
-    });
+    resolveExpressionSources(subjectId).forEach(src => { void decodeSprite(src).catch(() => {}); });
   }, [subjectId]);
 
   useEffect(() => {
@@ -241,6 +264,16 @@ export function InterrogationScene({
       return playArrival(subjectLayer.current, openingDoor.current, seatTransition.current, movingContactLayer, onMotionComplete, departing);
     }
   }, [onMotionComplete, departing, movingContactLayer]);
+
+  const chair = <div className="scene-layer" data-layer="chair"><LayerImage sources={resolveEnvironment('chair')} /></div>;
+  const standIn = departing && lastSeat.current?.id === subjectId ? lastSeat.current : undefined;
+  const subjectArt = (
+    <div className="scene-layer" data-layer="subject" data-pose={subject?.pose} data-arriving={Boolean(onArrivalComplete)}
+      data-departing={departing} ref={subjectLayer} style={onMotionComplete ? { transformOrigin: travelPivot } : undefined}>
+      {subject && <SubjectLayer key={`${subject.id}/${onMotionComplete ? subject.pose : 'seated'}`}
+        {...subject} contactLayer={onMotionComplete ? null : contactLayer} />}
+    </div>
+  );
 
   return (
     <div
@@ -265,19 +298,18 @@ export function InterrogationScene({
             </div>
           )}
         </div>
-        <div className="scene-layer" data-layer="chair"><LayerImage sources={resolveEnvironment('chair')} /></div>
-        <div className="scene-layer" data-layer="subject" data-arriving={Boolean(onArrivalComplete)}
-          data-departing={departing} ref={subjectLayer}>
-          {subject && <SubjectLayer key={`${subject.id}/${subject.pose}`} {...subject} contactLayer={onMotionComplete ? null : contactLayer} />}
-        </div>
+        {!onMotionComplete && chair}
+        {onMotionComplete ? <div className="scene-layer subject-travel-slot">{subjectArt}</div> : subjectArt}
+        {onMotionComplete && chair}
         {onMotionComplete && subject && (
-          <div className="scene-layer seat-transition" ref={seatTransition} aria-hidden="true">
-            <SubjectLayer id={subject.id} pose="neutral" label="" contactLayer={movingContactLayer} />
+          <div className="scene-layer seat-transition" data-seat-departing={departing} ref={seatTransition} aria-hidden="true">
+            <SubjectLayer id={subject.id} pose={standIn?.pose ?? 'neutral'} label="" contactLayer={movingContactLayer} />
           </div>
         )}
         <div className="scene-layer" data-layer="desk"><LayerImage sources={resolveEnvironment('desk')} /></div>
         <div className="scene-layer" data-layer="subject-contact" ref={setContactLayer} aria-hidden="true" />
-        {onMotionComplete && <div className="scene-layer seat-transition" ref={setMovingContactLayer} aria-hidden="true" />}
+        {onMotionComplete && <div className="scene-layer seat-transition" data-seat-departing={departing}
+          ref={setMovingContactLayer} aria-hidden="true" />}
         <div className="scene-layer" data-layer="objects">
           <DeskProp id={callId} label="Call button" actionLabel="Call subject" onActivate={onCall} enabled={Boolean(canCall)} />
           {deskObjects.map(({ id, label }) => {

@@ -59,6 +59,7 @@ export function createInitialEngineState(): EngineState {
       endingTriggered: false,
     },
     activeDialogue: null,
+    endingRoute: null,
     fallbackConfrontationIndex: 0,
     audioEvents: [],
     nextCounter: 1,
@@ -313,13 +314,57 @@ function reduceCommand(
           },
         ];
 
+        const nextCaseIndex = state.snapshot.caseIndex + 1;
+        const isNormalShiftComplete = nextCaseIndex >= catalog.cases.length;
+
+        if (isNormalShiftComplete) {
+          const trCounter = nextId(audCounter);
+          const musicCounter = nextId(trCounter);
+          return accept(
+            {
+              ...state,
+              snapshot: {
+                ...state.snapshot,
+                phase: 'ending_credits',
+                caseIndex: nextCaseIndex,
+                currentSubjectId: null,
+                inquiriesRemaining: MAX_SUPPLEMENTARY_INQUIRIES,
+                answeredQuestionIds: [],
+                testimony: [],
+                activePinIds: [],
+                confrontedPairKeys: [],
+                committedVerdict: null,
+                stampImpressionVisible: false,
+                verdictHistory: nextHistory,
+                pendingTransition: {
+                  transitionId: makeTransitionId(trCounter),
+                  kind: 'credits_complete',
+                  subjectId: null,
+                },
+                activeCharacterState: null,
+                doorState: 'closed',
+                endingTriggered: true,
+              },
+              activeDialogue: null,
+              endingRoute: 'normal_shift_complete',
+              fallbackConfrontationIndex: 0,
+              audioEvents: [
+                { eventId: makeAudioEventId(audCounter), cueId: 'sfx.door_close' },
+                { eventId: makeAudioEventId(musicCounter), cueId: 'music.ending_credits' },
+              ],
+              nextCounter: musicCounter,
+            },
+            'acknowledge_transition',
+          );
+        }
+
         return accept(
           {
             ...state,
             snapshot: {
               ...state.snapshot,
               phase: 'awaiting_call',
-              caseIndex: state.snapshot.caseIndex + 1,
+              caseIndex: nextCaseIndex,
               currentSubjectId: null,
               inquiriesRemaining: MAX_SUPPLEMENTARY_INQUIRIES,
               answeredQuestionIds: [],
@@ -342,10 +387,66 @@ function reduceCommand(
         );
       }
 
+      if (pending.kind === 'hidden_finale_complete') {
+        if (state.snapshot.phase !== 'hidden_ending_finale') {
+          return reject('acknowledge_transition', 'invalid_phase', 'No hidden ending finale pending.');
+        }
+        const trCounter = nextId(state.nextCounter);
+        const musicCounter = nextId(trCounter);
+        return accept(
+          {
+            ...state,
+            snapshot: {
+              ...state.snapshot,
+              phase: 'ending_credits',
+              currentSubjectId: null,
+              inquiriesRemaining: MAX_SUPPLEMENTARY_INQUIRIES,
+              answeredQuestionIds: [],
+              testimony: [],
+              activePinIds: [],
+              confrontedPairKeys: [],
+              committedVerdict: null,
+              stampImpressionVisible: false,
+              pendingTransition: {
+                transitionId: makeTransitionId(trCounter),
+                kind: 'credits_complete',
+                subjectId: null,
+              },
+              activeCharacterState: null,
+              doorState: 'closed',
+              endingTriggered: true,
+            },
+            activeDialogue: null,
+            endingRoute: state.endingRoute ?? 'project_continuity',
+            audioEvents: [{ eventId: makeAudioEventId(musicCounter), cueId: 'music.ending_credits' }],
+            nextCounter: musicCounter,
+          },
+          'acknowledge_transition',
+        );
+      }
+
+      if (pending.kind === 'credits_complete') {
+        if (state.snapshot.phase !== 'ending_credits') {
+          return reject('acknowledge_transition', 'invalid_phase', 'No ending credits pending.');
+        }
+        return accept(
+          {
+            ...state,
+            snapshot: {
+              ...state.snapshot,
+              phase: 'shift_complete',
+              pendingTransition: null,
+            },
+            audioEvents: [],
+          },
+          'acknowledge_transition',
+        );
+      }
+
       return reject(
         'acknowledge_transition',
         'not_available',
-        `Transition kind "${pending.kind}" is not implemented in PH04-A01.`,
+        `Transition kind "${pending.kind}" is not supported.`,
       );
     }
 
@@ -386,16 +487,20 @@ function reduceCommand(
             }
           : null;
 
+      const triggersHiddenEnding = resolved.sequence.triggersEnding === 'project_continuity';
+
       return accept(
         {
           ...state,
           snapshot: {
             ...state.snapshot,
-            phase: 'dialogue_delivery',
+            phase: triggersHiddenEnding ? 'hidden_ending_dialogue' : 'dialogue_delivery',
             inquiriesRemaining: state.snapshot.inquiriesRemaining - effectiveCost,
             answeredQuestionIds: isReplay
               ? state.snapshot.answeredQuestionIds
               : [...state.snapshot.answeredQuestionIds, command.questionId],
+            activePinIds: triggersHiddenEnding ? [] : state.snapshot.activePinIds,
+            endingTriggered: triggersHiddenEnding ? true : state.snapshot.endingTriggered,
             activeCharacterState: firstLine?.expression ?? 'neutral',
           },
           activeDialogue: {
@@ -406,6 +511,7 @@ function reduceCommand(
             pendingTestimony,
             clearPinsOnComplete: false,
           },
+          endingRoute: triggersHiddenEnding ? 'project_continuity' : state.endingRoute,
           audioEvents: [],
           nextCounter: pbCounter,
         },
@@ -750,7 +856,8 @@ function reduceCommand(
       if (
         state.snapshot.phase !== 'introduction' &&
         state.snapshot.phase !== 'dialogue_delivery' &&
-        state.snapshot.phase !== 'subject_reaction'
+        state.snapshot.phase !== 'subject_reaction' &&
+        state.snapshot.phase !== 'hidden_ending_dialogue'
       ) {
         return reject('advance_dialogue', 'invalid_phase', 'No active dialogue phase.');
       }
@@ -778,6 +885,30 @@ function reduceCommand(
               lineIndex: nextLineIndex,
             },
             audioEvents: [],
+          },
+          'advance_dialogue',
+        );
+      }
+
+      if (state.snapshot.phase === 'hidden_ending_dialogue') {
+        const trCounter = nextId(state.nextCounter);
+        const audCounter = nextId(trCounter);
+        return accept(
+          {
+            ...state,
+            snapshot: {
+              ...state.snapshot,
+              phase: 'hidden_ending_finale',
+              activeCharacterState: 'standing',
+              pendingTransition: {
+                transitionId: makeTransitionId(trCounter),
+                kind: 'hidden_finale_complete',
+                subjectId: state.snapshot.currentSubjectId ?? 'hayes',
+              },
+            },
+            activeDialogue: null,
+            audioEvents: [{ eventId: makeAudioEventId(audCounter), cueId: 'sfx.chair_scrape' }],
+            nextCounter: audCounter,
           },
           'advance_dialogue',
         );

@@ -43,6 +43,8 @@
 .scene-layer[data-arriving='true'],
 .scene-layer[data-departing='true'] { opacity: 0; transform-origin: 21% 63%; }
 .seat-transition { opacity: 0; pointer-events: none; }
+.seat-transition[data-seat-departing='true'] { opacity: 1; }
+.subject-travel-slot { clip-path: inset(0 0 0 13.46%); pointer-events: none; }
 
 .scene-layer[data-layer='subject-contact'] { pointer-events: none; }
 
@@ -63,8 +65,24 @@
   89%, 91% { opacity: 1; }
 }
 
+.scene-layer[data-layer='subject'][data-arriving='false'][data-departing='false'] {
+  transform-origin: 50% 62%;
+  transition: transform 180ms ease-out;
+}
+.scene-layer[data-layer='subject'][data-arriving='false'][data-departing='false'][data-pose='neutral'] {
+  animation: subject-breathe 4.4s step-end 650ms infinite backwards;
+}
+@keyframes subject-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  38% { transform: translateY(-0.1%) scaleY(1.004); }
+  46% { transform: translateY(-0.2%) scaleY(1.008); }
+  66% { transform: translateY(-0.1%) scaleY(1.004); }
+  74% { transform: translateY(0) scaleY(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seated-blink-art[data-blink-fixed='false'] { animation: none; opacity: 0; }
+  .scene-layer[data-layer='subject'][data-arriving='false'][data-departing='false'][data-pose='neutral'] { animation: none; }
 }
 
 .desk-prop,
@@ -97,7 +115,17 @@
   pointer-events: auto;
 }
 
+.desk-prop:not([data-prop^='call-']) > img {
+  transition: transform 200ms cubic-bezier(.22, .85, .36, 1), filter 180ms ease;
+}
 .desk-prop:has(.scene-call:enabled:hover) > img { filter: brightness(1.12); }
+.desk-prop:not([data-prop^='call-']):has(.scene-call:enabled:hover) > img {
+  transform: translateY(-.32cqw);
+}
 .desk-prop:has(.scene-call:focus-visible) > img { filter: brightness(1.25) drop-shadow(0 0 .2cqw #efcf9b9e); }
+@media (prefers-reduced-motion: reduce) {
+  .desk-prop:not([data-prop^='call-']) > img { transition: none; }
+  .desk-prop:not([data-prop^='call-']):has(.scene-call:enabled:hover) > img { transform: none; }
+}
 .scene-call:disabled { cursor: default; }
 .scene-call:focus-visible { outline: none; }

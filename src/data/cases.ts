@@ -12,12 +12,6 @@ import { VICTOR_CASE } from './victor';
 import { WALTER_CASE } from './walter';
 
 /**
- * Currently playable runtime campaign cases (Phase 4 vertical slice: Mara Ellis + Elias Ward).
- * Subjects 03–11 remain staged in ALL_CANONICAL_CASES until their PH05–PH07 visual/ending gates.
- */
-export const CAMPAIGN_CASES: readonly CaseAuthoringRecord[] = [MARA_CASE, ELIAS_CASE];
-
-/**
  * Complete 11-subject canonical authoring catalog reconciled with
  * docs/canon/CHARACTER_DIALOGUE_CATALOGUE.md and GDD v1.8.
  */
@@ -34,3 +28,8 @@ export const ALL_CANONICAL_CASES: readonly CaseAuthoringRecord[] = [
   RAJIV_CASE,
   HAYES_CASE,
 ];
+
+/**
+ * Active 11-subject campaign in canonical order (PH05-A01).
+ */
+export const CAMPAIGN_CASES: readonly CaseAuthoringRecord[] = ALL_CANONICAL_CASES;

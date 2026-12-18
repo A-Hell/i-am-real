@@ -1,14 +1,40 @@
 import { STAGE_COORDINATES } from '../contracts';
 import { subjectPlacement } from './geometry';
 
-const [entranceX, , entranceWidth] = subjectPlacement('entrance');
-const travel = 100 * (STAGE_COORDINATES.subjectCenterX - entranceX - entranceWidth / 2) / STAGE_COORDINATES.masterArtWidth;
-const timing: KeyframeAnimationOptions = { duration: 1850, fill: 'both' };
-const footline = (pixels: number) => 100 * pixels / STAGE_COORDINATES.masterArtHeight;
-const position = (distance: number, lift: number, scale: number) =>
-  `translate(${travel * distance}%, ${footline(lift)}%) scale(${scale})`;
+const [left, top, width, height] = subjectPlacement('entrance');
+const originX = left + width / 2;
+const originY = top + height;
+const { masterArtWidth, masterArtHeight, subjectCenterX } = STAGE_COORDINATES;
+export const travelPivot = `${100 * originX / masterArtWidth}% ${100 * originY / masterArtHeight}%`;
+const timing: KeyframeAnimationOptions = { duration: 2100, fill: 'both' };
 
-/** Bind the lifecycle of both visual tracks to one captured arrival callback. */
+type Waypoint = readonly [time: number, x: number, footY: number, scale: number];
+const threshold: readonly [number, number, number] = [123, 637, .57];
+const stand: readonly [number, number, number] = [subjectCenterX, 655, 1.06];
+const crouch: readonly [number, number, number] = [subjectCenterX, 674, 1.06];
+const entry: readonly Waypoint[] = [
+  [0, ...threshold], [.15, ...threshold], [.32, 310, 643, .68],
+  [.53, 542, 655, .86], [.68, 730, 659, 1.01], [.77, ...stand], [.86, ...crouch], [1, ...crouch],
+];
+const exit: readonly Waypoint[] = [
+  [0, ...crouch], [.14, ...crouch], [.26, ...stand], [.39, 730, 659, 1.01],
+  [.57, 542, 655, .86], [.76, 310, 643, .68], [.89, ...threshold], [1, ...threshold],
+];
+
+function route(waypoints: readonly Waypoint[]): Keyframe[] {
+  return waypoints.map(([offset, x, y, scale], index) => ({
+    offset,
+    transform: `translate(${100 * (x - originX) / masterArtWidth}%, ${100 * (y - originY) / masterArtHeight}%) scale(${scale})`,
+    easing: index === 1 ? 'ease-in' : index === waypoints.length - 3 ? 'ease-out' : 'linear',
+  }));
+}
+
+function cut(at: number, visibleBefore: boolean): Keyframe[] {
+  const first = visibleBefore ? 1 : 0;
+  return [{ opacity: first, easing: 'steps(1, jump-end)' }, { opacity: 1 - first, offset: at }, { opacity: 1 - first }];
+}
+
+/** Every track shares one timeline; only one body pose is visible at the handoff. */
 export function playArrival(
   subject: HTMLDivElement | null,
   door: HTMLDivElement | null,
@@ -20,57 +46,35 @@ export function playArrival(
   let active = true;
   const tracks: Animation[] = [];
   let loadDeadline: number | undefined;
-  const artwork = [subject?.querySelector('img'), door?.querySelector('img'), seat?.querySelector('img')];
 
   async function play() {
-    if (!subject || !door || !seat || !subject.animate || !door.animate || !seat.animate ||
+    if (!subject?.animate || !door?.animate || !seat?.animate ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    const images = [subject.querySelector('img'), door.querySelector('img'), seat.querySelector('img')];
     const ready = await Promise.race([
-      Promise.all(artwork.map(img => img?.decode())).then(() => artwork.every(Boolean)),
+      Promise.all(images.map(img => img?.decode())).then(() => images.every(Boolean)),
       new Promise<false>(resolve => { loadDeadline = window.setTimeout(() => resolve(false), 1600); }),
     ]);
     if (!ready || !active) return;
 
-    const walkEase = 'cubic-bezier(.35,.18,.58,.87)';
-    const walking = departing ? [
-      { opacity: 0, transform: position(1, 28, .96) },
-      { opacity: 1, transform: position(1, 3, 1), offset: .21, easing: walkEase },
-      { opacity: 1, transform: position(.76, 1, .98), offset: .41 },
-      { opacity: 1, transform: position(.53, -5, .96), offset: .54 },
-      { opacity: 1, transform: position(.30, -3, .93), offset: .66 },
-      { opacity: 1, transform: position(.09, -11, .90), offset: .79 },
-      { opacity: 0, transform: position(0, -15, .87), offset: .92 },
-      { opacity: 0, transform: position(0, -15, .87) },
-    ] : [
-      { opacity: 0, transform: position(0, -13, .88) },
-      { opacity: 1, transform: position(.07, -8, .91), offset: .24, easing: walkEase },
-      { opacity: 1, transform: position(.27, -8, .94), offset: .36 },
-      { opacity: 1, transform: position(.48, -2, .96), offset: .49 },
-      { opacity: 1, transform: position(.66, -4, .98), offset: .60 },
-      { opacity: 1, transform: position(.84, 2, 1), offset: .72, easing: walkEase },
-      { opacity: 1, transform: position(1, 5, 1), offset: .82 },
-      { opacity: 0, transform: position(1, 31, .97), offset: .98 },
-      { opacity: 0, transform: position(1, 31, .97) },
-    ];
+    const switchAt = departing ? .14 : .86;
     tracks.push(door.animate(departing ? [
-      { opacity: 0 }, { opacity: 0, offset: .40 }, { opacity: 1, offset: .58 }, { opacity: 1, offset: .91 }, { opacity: 0 },
+      { opacity: 0 }, { opacity: 0, offset: .47 }, { opacity: 1, offset: .64 }, { opacity: 1, offset: .89 }, { opacity: 0 },
     ] : [
-      { opacity: 0 }, { opacity: 1, offset: .17 }, { opacity: 1, offset: .61 }, { opacity: 0, offset: .82 }, { opacity: 0 },
+      { opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .45 }, { opacity: 0, offset: .63 }, { opacity: 0 },
     ], timing));
-    tracks.push(subject.animate(walking, timing));
-    const seatFrames = departing ? [
-      { opacity: 1 }, { opacity: 1, offset: .06 }, { opacity: 0, offset: .21 }, { opacity: 0 },
-    ] : [
-      { opacity: 0 }, { opacity: 0, offset: .82 }, { opacity: 1, offset: .98 }, { opacity: 1 },
-    ];
-    tracks.push(seat.animate(seatFrames, timing));
-    if (seatContact) tracks.push(seatContact.animate(seatFrames, timing));
+    tracks.push(subject.animate(route(departing ? exit : entry), timing));
+    tracks.push(subject.animate(cut(switchAt, !departing), timing));
+    tracks.push(seat.animate(cut(switchAt, departing), timing));
+    if (seatContact) tracks.push(seatContact.animate(cut(switchAt, departing), timing));
+    const start = document.timeline.currentTime;
+    if (start !== null) tracks.forEach(track => { track.startTime = start; });
     await Promise.all(tracks.map(track => track.finished));
   }
 
   void play().catch(() => {
-    // Asset failures and cancelled or unavailable animations share the skip path.
+    // Missing and undecodable assets share the reduced-motion completion path.
   }).then(() => {
     window.clearTimeout(loadDeadline);
     if (active) onComplete();

@@ -2,6 +2,7 @@
 
 import characterManifest from '../../docs/art-reference/characters-manifest.json';
 import deskPlacement from '../../docs/art-reference/desk-placement.json';
+import { SUBJECT_IDS } from '../contracts';
 import type { CharacterSpriteState, DeskObjectId, DeskOverlayId, DocumentSealId, DoorVisualState, SubjectId } from '../contracts';
 
 type AssetSources = readonly string[];
@@ -51,9 +52,7 @@ export function resolveDocumentSeal(id: DocumentSealId) {
 }
 
 export function resolveDocumentPortrait(key: string | null): string | null {
-  if (key === 'mara') return url('portraits/mara-id.png');
-  if (key === 'elias') return url('portraits/elias-id.png');
-  return null;
+  return key && SUBJECT_IDS.some(id => id === key) ? url(`portraits/${key}-id.png`) : null;
 }
 
 export function resolveVerdictSeal(verdict: import('../contracts').Verdict): string {
@@ -79,6 +78,21 @@ export function resolveBlink(subjectId: SubjectId): string | null {
 
 export function resolveExpressionSources(subjectId: SubjectId): AssetSources {
   return Object.entries(characters[subjectId].states)
-    .filter(([pose]) => !['neutral', 'blink', 'entrance', 'departure', 'standing'].includes(pose))
+    .filter(([pose]) => pose !== 'standing')
     .map(([, frame]) => url(frame.path));
+}
+
+const spriteDecodes = new Map<string, Promise<void>>();
+
+export function decodeSprite(src: string): Promise<void> {
+  const cached = spriteDecodes.get(src);
+  if (cached) return cached;
+  const image = new Image();
+  image.src = src;
+  const decoded = image.decode().catch(error => {
+    spriteDecodes.delete(src);
+    throw error;
+  });
+  spriteDecodes.set(src, decoded);
+  return decoded;
 }

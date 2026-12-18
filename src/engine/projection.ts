@@ -6,6 +6,8 @@ import {
   type GameViewProjection,
   type PinnedEvidenceView,
   type PinTrayProjection,
+  type PostShiftReport,
+  type PostShiftReportRow,
   type QuestionOptionView,
   type UnorderedPairKey,
 } from '../contracts';
@@ -161,6 +163,43 @@ function buildPinTrayProjection(
   };
 }
 
+function buildPostShiftReport(
+  state: EngineState,
+  catalog: EngineCatalog,
+): PostShiftReport | null {
+  if (state.snapshot.phase !== 'shift_complete') {
+    return null;
+  }
+
+  const rows: PostShiftReportRow[] = state.snapshot.verdictHistory
+    .map((entry) => {
+      const subjectCase = catalog.cases.find((c) => c.subjectId === entry.subjectId);
+      if (!subjectCase) {
+        return null;
+      }
+      const expectedVerdict = subjectCase.groundTruth === 'human' ? 'approved' : 'terminated';
+      return {
+        subjectId: entry.subjectId,
+        displayName: subjectCase.displayName,
+        actualIdentity: subjectCase.groundTruth,
+        playerVerdict: entry.verdict,
+        isCorrect: entry.verdict === expectedVerdict,
+      };
+    })
+    .filter((row): row is PostShiftReportRow => row !== null);
+
+  const totalCompletedVerdicts = rows.length;
+  const totalCorrectVerdicts = rows.filter((r) => r.isCorrect).length;
+  const accuracy = totalCompletedVerdicts > 0 ? totalCorrectVerdicts / totalCompletedVerdicts : 0;
+
+  return {
+    rows,
+    totalCompletedVerdicts,
+    totalCorrectVerdicts,
+    accuracy,
+  };
+}
+
 export function projectGameView(state: EngineState, catalog: EngineCatalog): GameViewProjection {
   const { snapshot } = state;
   const currentSubjectId = snapshot.currentSubjectId;
@@ -200,7 +239,7 @@ export function projectGameView(state: EngineState, catalog: EngineCatalog): Gam
       targetSlotId: 'hra_determination',
       committedVerdict: snapshot.committedVerdict,
       verdictHistory: snapshot.verdictHistory,
-      postShiftReport: null,
+      postShiftReport: buildPostShiftReport(state, catalog),
     },
     presentation: {
       sessionId: snapshot.sessionId,
@@ -210,7 +249,7 @@ export function projectGameView(state: EngineState, catalog: EngineCatalog): Gam
       doorState: snapshot.doorState,
       pendingTransition: snapshot.pendingTransition,
       audioEvents: state.audioEvents,
-      endingRoute: null,
+      endingRoute: state.endingRoute,
       showVerdictStampImpression: snapshot.stampImpressionVisible,
     },
   };

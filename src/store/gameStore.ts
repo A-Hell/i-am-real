@@ -20,6 +20,21 @@ const DEFAULT_CATALOG: EngineCatalog = {
   getDocumentsForSubject: (subjectId) => CANONICAL_DOCUMENTS_BY_SUBJECT[subjectId],
 };
 
+type DevMutator = (transform: (engine: EngineState, catalog: EngineCatalog) => EngineState) => void;
+const devMutators = new WeakMap<GameStoreAdapter, DevMutator>();
+
+export function applyDevStoreTransform(
+  store: GameStoreAdapter,
+  transform: (engine: EngineState, catalog: EngineCatalog) => EngineState,
+): boolean {
+  const mutator = devMutators.get(store);
+  if (!mutator) {
+    return false;
+  }
+  mutator(transform);
+  return true;
+}
+
 interface InternalStoreState {
   readonly engine: EngineState;
   readonly view: GameViewProjection;
@@ -60,11 +75,23 @@ export function createGameStore(catalog: EngineCatalog = DEFAULT_CATALOG): GameS
     return result;
   };
 
-  return {
+  const adapter: GameStoreAdapter = {
     getView,
     subscribe,
     dispatch,
   };
+
+  devMutators.set(adapter, (transform) => {
+    const current = zustandStore.getState();
+    const nextEngine = transform(current.engine, catalog);
+    const nextView = projectGameView(nextEngine, catalog);
+    zustandStore.setState({
+      engine: nextEngine,
+      view: nextView,
+    });
+  });
+
+  return adapter;
 }
 
 export const gameStore: GameStoreAdapter = createGameStore();

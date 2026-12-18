@@ -60,7 +60,10 @@ function makeSingleCaseStore(record: CaseAuthoringRecord): GameStoreAdapter {
 
 function advanceDialogueToInvestigation(store: GameStoreAdapter): readonly string[] {
   const lines: string[] = [];
-  while (store.getView().phase === 'dialogue_delivery') {
+  while (
+    store.getView().phase === 'dialogue_delivery' ||
+    store.getView().phase === 'introduction'
+  ) {
     const v = store.getView();
     const d = v.dialogue!;
     lines.push(d.currentLine.text);
@@ -289,4 +292,392 @@ test('Elias recovered loneliness confrontation, special exchanges, fishing memor
   assert.equal(continuityOpt.effectiveCost, 0);
   assert.equal(continuityOpt.allowsZeroBalance, true);
   assert.equal(continuityOpt.canAskNow, true);
+});
+
+test('full 11-case campaign progression, case-local resets, journal persistence, and both verdicts', () => {
+  const store = createGameStore();
+  assert.equal(store.dispatch({ type: 'start_session' }).accepted, true);
+  assert.equal(store.getView().totalCases, 11);
+
+  for (let i = 0; i < SUBJECT_IDS.length; i += 1) {
+    const expectedSubject = SUBJECT_IDS[i];
+    const beforeCall = store.getView();
+    assert.equal(beforeCall.phase, 'awaiting_call');
+    assert.equal(beforeCall.caseIndex, i);
+    assert.equal(beforeCall.availableInteractions.canCallSubject, true);
+
+    assert.equal(store.dispatch({ type: 'call_subject' }).accepted, true);
+    const arriving = store.getView();
+    assert.equal(arriving.presentation.subjectId, expectedSubject);
+    const trIn = arriving.presentation.pendingTransition!;
+    assert.equal(
+      store.dispatch({
+        type: 'acknowledge_transition',
+        sessionId: arriving.sessionId,
+        transitionId: trIn.transitionId,
+        kind: 'subject_entrance_complete',
+      }).accepted,
+      true,
+    );
+    assert.equal(store.getView().phase, 'awaiting_introduction');
+    assert.equal(store.dispatch({ type: 'begin_introduction' }).accepted, true);
+    advanceDialogueToInvestigation(store);
+
+    const inv = store.getView();
+    assert.equal(inv.inquiryBalance.remaining, 5);
+    assert.equal(inv.testimony.length, 1);
+    assert.equal(inv.pins.activePins.length, 0);
+    assert.equal(inv.journal.length, 12);
+    assert.equal('groundTruth' in inv, false);
+    assert.equal(inv.documents[0].isVerdictTarget, true);
+    assert.equal(inv.verdict.targetDocumentId, inv.documents[0].recordId);
+
+    // Ask 1 generic question + free replay
+    assert.equal(store.dispatch({ type: 'ask_question', questionId: 'generic.identity.residence' }).accepted, true);
+    advanceDialogueToInvestigation(store);
+    assert.equal(store.getView().inquiryBalance.remaining, 4);
+    assert.equal(store.dispatch({ type: 'ask_question', questionId: 'generic.identity.residence' }).accepted, true);
+    advanceDialogueToInvestigation(store);
+    assert.equal(store.getView().inquiryBalance.remaining, 4);
+
+    // Alternate approved / terminated across all 11 cases
+    const verdict = i % 2 === 0 ? 'approved' : 'terminated';
+    assert.equal(
+      store.dispatch({
+        type: 'apply_verdict',
+        targetDocumentId: inv.verdict.targetDocumentId!,
+        verdict,
+      }).accepted,
+      true,
+    );
+    const committed = store.getView();
+    const trStamp = committed.presentation.pendingTransition!;
+    assert.equal(
+      store.dispatch({
+        type: 'acknowledge_transition',
+        sessionId: committed.sessionId,
+        transitionId: trStamp.transitionId,
+        kind: 'stamp_impact_complete',
+      }).accepted,
+      true,
+    );
+    assert.equal(store.getView().phase, 'awaiting_verdict_close');
+    assert.equal(
+      store.dispatch({ type: 'close_verdict_document', sessionId: store.getView().sessionId }).accepted,
+      true,
+    );
+    assert.equal(store.getView().phase, 'subject_reaction');
+    while (store.getView().phase === 'subject_reaction') {
+      const rv = store.getView();
+      const rd = rv.dialogue!;
+      assert.equal(
+        store.dispatch({
+          type: 'advance_dialogue',
+          sessionId: rv.sessionId,
+          playbackInstanceId: rd.playbackInstanceId,
+          expectedLineId: rd.currentLine.lineId,
+        }).accepted,
+        true,
+      );
+    }
+    const dep = store.getView();
+    assert.equal(dep.phase, 'subject_departing');
+    const trOut = dep.presentation.pendingTransition!;
+    assert.equal(
+      store.dispatch({
+        type: 'acknowledge_transition',
+        sessionId: dep.sessionId,
+        transitionId: trOut.transitionId,
+        kind: 'subject_departure_complete',
+      }).accepted,
+      true,
+    );
+  }
+
+  const credits = store.getView();
+  assert.equal(credits.phase, 'ending_credits');
+  assert.equal(credits.caseIndex, 11);
+  assert.equal(credits.presentation.endingRoute, 'normal_shift_complete');
+  assert.equal(credits.presentation.pendingTransition?.kind, 'credits_complete');
+  assert.equal(credits.presentation.audioEvents.some((e) => e.cueId === 'music.ending_credits'), true);
+  assert.equal(credits.verdict.postShiftReport, null);
+  assert.equal(credits.availableInteractions.canCallSubject, false);
+  assert.equal(store.dispatch({ type: 'call_subject' }).rejectionReason, 'invalid_phase');
+  assert.equal(
+    store.dispatch({
+      type: 'acknowledge_transition',
+      sessionId: credits.sessionId,
+      transitionId: 'tr_stale',
+      kind: 'credits_complete',
+    }).rejectionReason,
+    'stale_transition',
+  );
+
+  assert.equal(
+    store.dispatch({
+      type: 'acknowledge_transition',
+      sessionId: credits.sessionId,
+      transitionId: credits.presentation.pendingTransition!.transitionId,
+      kind: 'credits_complete',
+    }).accepted,
+    true,
+  );
+
+  const end = store.getView();
+  assert.equal(end.phase, 'shift_complete');
+  assert.equal(end.verdict.verdictHistory.length, 11);
+  assert.equal(end.availableInteractions.canCallSubject, false);
+  assert.equal(end.availableInteractions.canAskQuestions, false);
+  assert.equal(end.availableInteractions.canOpenNotebook, false);
+  assert.equal(end.availableInteractions.canInspectDocuments, false);
+  assert.equal(
+    store.dispatch({
+      type: 'acknowledge_transition',
+      sessionId: end.sessionId,
+      transitionId: credits.presentation.pendingTransition!.transitionId,
+      kind: 'credits_complete',
+    }).rejectionReason,
+    'stale_transition',
+  );
+
+  const report = end.verdict.postShiftReport!;
+  assert.ok(report);
+  assert.equal(report.totalCompletedVerdicts, 11);
+  assert.equal(report.rows.length, 11);
+  const expectedCorrect = ALL_CANONICAL_CASES.filter((c, idx) => {
+    const playerVerdict = idx % 2 === 0 ? 'approved' : 'terminated';
+    const expected = c.groundTruth === 'human' ? 'approved' : 'terminated';
+    return playerVerdict === expected;
+  }).length;
+  assert.equal(report.totalCorrectVerdicts, expectedCorrect);
+  assert.equal(report.accuracy, expectedCorrect / 11);
+
+  // Verify both verdict reactions are authored & reachable for every subject
+  for (const record of ALL_CANONICAL_CASES) {
+    for (const verdict of ['approved', 'terminated'] as const) {
+      const single = makeSingleCaseStore(record);
+      const targetDocId = single.getView().verdict.targetDocumentId!;
+      assert.equal(single.dispatch({ type: 'apply_verdict', targetDocumentId: targetDocId, verdict }).accepted, true);
+      const tr = single.getView().presentation.pendingTransition!;
+      assert.equal(
+        single.dispatch({
+          type: 'acknowledge_transition',
+          sessionId: single.getView().sessionId,
+          transitionId: tr.transitionId,
+          kind: 'stamp_impact_complete',
+        }).accepted,
+        true,
+      );
+      assert.equal(
+        single.dispatch({ type: 'close_verdict_document', sessionId: single.getView().sessionId }).accepted,
+        true,
+      );
+      assert.equal(single.getView().phase, 'subject_reaction');
+      assert.equal(
+        single.getView().dialogue?.currentLine.text,
+        record.verdictReactions[verdict].sequence.lines[0].text,
+      );
+    }
+  }
+});
+
+test('Hayes Project Continuity trigger locks investigation at zero balance and emits hayes_standing_start', () => {
+  const store = createGameStore();
+  assert.equal(store.dispatch({ type: 'start_session' }).accepted, true);
+
+  // Advance through first 10 subjects
+  for (let i = 0; i < 10; i += 1) {
+    assert.equal(store.dispatch({ type: 'call_subject' }).accepted, true);
+    const arr = store.getView();
+    assert.equal(
+      store.dispatch({
+        type: 'acknowledge_transition',
+        sessionId: arr.sessionId,
+        transitionId: arr.presentation.pendingTransition!.transitionId,
+        kind: 'subject_entrance_complete',
+      }).accepted,
+      true,
+    );
+    assert.equal(store.dispatch({ type: 'begin_introduction' }).accepted, true);
+    advanceDialogueToInvestigation(store);
+    const groundTruthVerdict = ALL_CANONICAL_CASES[i].groundTruth === 'human' ? 'approved' : 'terminated';
+    assert.equal(
+      store.dispatch({
+        type: 'apply_verdict',
+        targetDocumentId: store.getView().verdict.targetDocumentId!,
+        verdict: groundTruthVerdict,
+      }).accepted,
+      true,
+    );
+    assert.equal(
+      store.dispatch({
+        type: 'acknowledge_transition',
+        sessionId: store.getView().sessionId,
+        transitionId: store.getView().presentation.pendingTransition!.transitionId,
+        kind: 'stamp_impact_complete',
+      }).accepted,
+      true,
+    );
+    assert.equal(
+      store.dispatch({ type: 'close_verdict_document', sessionId: store.getView().sessionId }).accepted,
+      true,
+    );
+    while (store.getView().phase === 'subject_reaction') {
+      const rv = store.getView();
+      const rd = rv.dialogue!;
+      assert.equal(
+        store.dispatch({
+          type: 'advance_dialogue',
+          sessionId: rv.sessionId,
+          playbackInstanceId: rd.playbackInstanceId,
+          expectedLineId: rd.currentLine.lineId,
+        }).accepted,
+        true,
+      );
+    }
+    const dep = store.getView();
+    assert.equal(
+      store.dispatch({
+        type: 'acknowledge_transition',
+        sessionId: dep.sessionId,
+        transitionId: dep.presentation.pendingTransition!.transitionId,
+        kind: 'subject_departure_complete',
+      }).accepted,
+      true,
+    );
+  }
+
+  // Case 11: Hayes
+  assert.equal(store.dispatch({ type: 'call_subject' }).accepted, true);
+  const hayesArr = store.getView();
+  assert.equal(hayesArr.presentation.subjectId, 'hayes');
+  assert.equal(
+    store.dispatch({
+      type: 'acknowledge_transition',
+      sessionId: hayesArr.sessionId,
+      transitionId: hayesArr.presentation.pendingTransition!.transitionId,
+      kind: 'subject_entrance_complete',
+    }).accepted,
+    true,
+  );
+  assert.equal(store.dispatch({ type: 'begin_introduction' }).accepted, true);
+  advanceDialogueToInvestigation(store);
+
+  // Spend all 5 inquiries and pin one item
+  for (const qId of GENERIC_QUESTION_IDS.slice(0, 5)) {
+    assert.equal(store.dispatch({ type: 'ask_question', questionId: qId }).accepted, true);
+    advanceDialogueToInvestigation(store);
+  }
+  assert.equal(store.getView().inquiryBalance.remaining, 0);
+  const continuityField = store.getView().documents[0].fields[0].evidenceId!;
+  assert.equal(store.dispatch({ type: 'pin_evidence', evidenceId: continuityField }).accepted, true);
+
+  // Trigger Project Continuity -> immediately enters hidden_ending_dialogue, clears pins, locks investigation
+  assert.equal(store.dispatch({ type: 'ask_question', questionId: 'hayes.ctx.project_continuity' }).accepted, true);
+  const hid = store.getView();
+  assert.equal(hid.phase, 'hidden_ending_dialogue');
+  assert.equal(hid.presentation.endingRoute, 'project_continuity');
+  assert.equal(hid.pins.activePins.length, 0);
+  assert.equal(hid.availableInteractions.canAskQuestions, false);
+  assert.equal(hid.availableInteractions.canApplyVerdict, false);
+  assert.equal(hid.availableInteractions.canPinAdd, false);
+  assert.equal(
+    store.dispatch({
+      type: 'apply_verdict',
+      targetDocumentId: hid.verdict.targetDocumentId!,
+      verdict: 'terminated',
+    }).rejectionReason,
+    'invalid_phase',
+  );
+
+  // Advance through all Project Continuity lines -> hidden_ending_finale + hayes_standing_start
+  while (store.getView().phase === 'hidden_ending_dialogue') {
+    const hv = store.getView();
+    const hd = hv.dialogue!;
+    assert.equal(
+      store.dispatch({
+        type: 'advance_dialogue',
+        sessionId: hv.sessionId,
+        playbackInstanceId: hd.playbackInstanceId,
+        expectedLineId: hd.currentLine.lineId,
+      }).accepted,
+      true,
+    );
+  }
+
+  const finale = store.getView();
+  assert.equal(finale.phase, 'hidden_ending_finale');
+  assert.equal(finale.presentation.characterState, 'standing');
+  assert.equal(finale.presentation.pendingTransition?.kind, 'hidden_finale_complete');
+  assert.equal(finale.presentation.audioEvents.some((e) => e.cueId === 'sfx.chair_scrape'), true);
+  assert.equal(finale.verdict.verdictHistory.length, 10); // Hayes never gets a verdict entry
+  assert.equal(finale.verdict.postShiftReport, null);
+
+  // Stale transition & session checks on hidden finale
+  assert.equal(
+    store.dispatch({
+      type: 'acknowledge_transition',
+      sessionId: 'sess_wrong',
+      transitionId: finale.presentation.pendingTransition!.transitionId,
+      kind: 'hidden_finale_complete',
+    }).rejectionReason,
+    'stale_session',
+  );
+  assert.equal(
+    store.dispatch({
+      type: 'acknowledge_transition',
+      sessionId: finale.sessionId,
+      transitionId: 'tr_wrong',
+      kind: 'hidden_finale_complete',
+    }).rejectionReason,
+    'stale_transition',
+  );
+
+  // Hidden finale -> ending_credits -> shift_complete -> postShiftReport (10/10 accuracy, no Hayes row)
+  assert.equal(
+    store.dispatch({
+      type: 'acknowledge_transition',
+      sessionId: finale.sessionId,
+      transitionId: finale.presentation.pendingTransition!.transitionId,
+      kind: 'hidden_finale_complete',
+    }).accepted,
+    true,
+  );
+  const credits = store.getView();
+  assert.equal(credits.phase, 'ending_credits');
+  assert.equal(credits.presentation.endingRoute, 'project_continuity');
+  assert.equal(credits.presentation.pendingTransition?.kind, 'credits_complete');
+  assert.equal(credits.presentation.audioEvents.some((e) => e.cueId === 'music.ending_credits'), true);
+  assert.equal(credits.verdict.postShiftReport, null);
+
+  assert.equal(
+    store.dispatch({
+      type: 'acknowledge_transition',
+      sessionId: credits.sessionId,
+      transitionId: credits.presentation.pendingTransition!.transitionId,
+      kind: 'credits_complete',
+    }).accepted,
+    true,
+  );
+  const terminal = store.getView();
+  assert.equal(terminal.phase, 'shift_complete');
+  assert.equal(terminal.availableInteractions.canCallSubject, false);
+  assert.equal(terminal.availableInteractions.canAskQuestions, false);
+  assert.equal(terminal.availableInteractions.canApplyVerdict, false);
+  const report = terminal.verdict.postShiftReport!;
+  assert.ok(report);
+  assert.equal(report.rows.length, 10);
+  assert.equal(report.rows.some((r) => r.subjectId === 'hayes'), false);
+  assert.equal(report.totalCompletedVerdicts, 10);
+  assert.equal(report.totalCorrectVerdicts, 10);
+  assert.equal(report.accuracy, 1);
+
+  // Restart safety from shift_complete
+  assert.equal(store.dispatch({ type: 'restart_session' }).accepted, true);
+  const restarted = store.getView();
+  assert.equal(restarted.phase, 'awaiting_call');
+  assert.equal(restarted.caseIndex, 0);
+  assert.equal(restarted.verdict.postShiftReport, null);
+  assert.equal(restarted.presentation.endingRoute, null);
+  assert.deepEqual(restarted.verdict.verdictHistory, []);
 });

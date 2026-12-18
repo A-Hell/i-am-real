@@ -8,6 +8,45 @@ import { EvidenceShortcut, InspectionClose, NotebookChevron } from './Inspection
 const pages = { testimony: 'Screening testimony', journal: 'Personal journal' } as const;
 export type NotebookTab = keyof typeof pages;
 
+function estimateJournalLines(heading: string, body: string): number {
+  const headingLines = Math.max(1, Math.ceil(heading.length / 34));
+  const bodyLines = body
+    .split('\n')
+    .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 35)), 0);
+  return headingLines + bodyLines;
+}
+
+function packJournalPages(entries: readonly JournalEntry[]) {
+  const MAX_LINES_PER_PAGE = 19;
+  const expanded = entries.flatMap(entry =>
+    splitText(entry.body, 520).map((text, index) => ({
+      id: `${entry.entryId}-${index}`,
+      heading: index === 0 ? entry.heading : `${entry.heading} (cont.)`,
+      text,
+      lines: estimateJournalLines(index === 0 ? entry.heading : `${entry.heading} (cont.)`, text),
+    })),
+  );
+  const pages: Array<typeof expanded> = [];
+  let currentPage: typeof expanded = [];
+  let usedLines = 0;
+
+  for (const item of expanded) {
+    const gap = currentPage.length > 0 ? 1 : 0;
+    if (currentPage.length > 0 && usedLines + gap + item.lines > MAX_LINES_PER_PAGE) {
+      pages.push(currentPage);
+      currentPage = [item];
+      usedLines = item.lines;
+    } else {
+      currentPage.push(item);
+      usedLines += gap + item.lines;
+    }
+  }
+  if (currentPage.length > 0) {
+    pages.push(currentPage);
+  }
+  return pages;
+}
+
 export function Notebook({
   testimony,
   journal,
@@ -53,13 +92,7 @@ export function Notebook({
     ),
     4,
   );
-  const journalPages = journal.flatMap(entry =>
-    splitText(entry.body, 520).map((text, index) => ({
-      id: `${entry.entryId}-${index}`,
-      heading: entry.heading,
-      text,
-    })),
-  );
+  const journalPages = packJournalPages(journal);
   const count = Math.max(1, page === 'testimony' ? notes.length : journalPages.length);
   const current = Math.min(leaf, count - 1);
 
@@ -131,7 +164,12 @@ export function Notebook({
               : <p>No screening testimony recorded.</p>
           ) : (
             journalPages[current]
-              ? <article key={journalPages[current].id}><h2>{journalPages[current].heading}</h2><p>{journalPages[current].text}</p></article>
+              ? journalPages[current].map(entry => (
+                <article key={entry.id}>
+                  <h2>{entry.heading}</h2>
+                  <p>{entry.text}</p>
+                </article>
+              ))
               : <p>No journal entries.</p>
           )}
         </section>
