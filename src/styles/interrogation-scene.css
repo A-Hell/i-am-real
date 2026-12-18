@@ -54,20 +54,16 @@
 }
 
 .seated-blink-art {
-  mask-image:
-    radial-gradient(ellipse 6.4% 4.5% at 45.2% 32.5%, #000 69%, transparent 100%),
-    radial-gradient(ellipse 6.4% 4.5% at 58.8% 29.6%, #000 69%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.seated-blink-art[data-blink-fixed='false'] { animation: seated-blink 5.4s step-end infinite; }
-@keyframes seated-blink {
-  0%, 88%, 92%, 100% { opacity: 0; }
-  89%, 91% { opacity: 1; }
+.seated-blink-art[data-blink-visible='true'] {
+  opacity: 1;
 }
 
 .scene-layer[data-layer='subject'][data-arriving='false'][data-departing='false'] {
   transform-origin: 50% 62%;
-  transition: transform 180ms ease-out;
 }
 .scene-layer[data-layer='subject'][data-arriving='false'][data-departing='false'][data-pose='neutral'] {
   animation: subject-breathe 4.4s step-end 650ms infinite backwards;
@@ -81,7 +77,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seated-blink-art[data-blink-fixed='false'] { animation: none; opacity: 0; }
+  .seated-blink-art[data-blink-fixed='false'] { opacity: 0; }
   .scene-layer[data-layer='subject'][data-arriving='false'][data-departing='false'][data-pose='neutral'] { animation: none; }
 }
 
@@ -123,6 +119,28 @@
   transform: translateY(-.32cqw);
 }
 .desk-prop:has(.scene-call:focus-visible) > img { filter: brightness(1.25) drop-shadow(0 0 .2cqw #efcf9b9e); }
+.desk-prop[data-has-tooltip='true'] { pointer-events: auto; cursor: help; }
+.desk-prop[data-has-tooltip='true']:focus-visible { outline: none; }
+.desk-prop-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + .35cqw);
+  transform: translateX(-50%) translateY(.2cqw);
+  padding: .22em .55em;
+  border: 1px solid #8b714a;
+  background: rgba(20, 16, 12, 0.94);
+  color: #e9d9b5;
+  font: 700 clamp(11px, .72cqw, 14px)/1.25 IAR-Mono, monospace;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+  box-shadow: 0 .25cqw .6cqw #0009;
+}
+.desk-prop[data-has-tooltip='true']:is(:hover, :focus-visible) .desk-prop-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 @media (prefers-reduced-motion: reduce) {
   .desk-prop:not([data-prop^='call-']) > img { transition: none; }
   .desk-prop:not([data-prop^='call-']):has(.scene-call:enabled:hover) > img { transform: none; }

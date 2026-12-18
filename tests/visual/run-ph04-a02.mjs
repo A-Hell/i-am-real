@@ -6,8 +6,10 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
+import { gameUrl } from './game-url.mjs';
+
 const executable = process.env.IAR_VISUAL_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const origin = process.argv[2] ?? 'http://127.0.0.1:5192/';
+const origin = gameUrl(process.argv[2] ?? 'http://127.0.0.1:5192/');
 const output = fileURLToPath(new URL('./ph04-a02/', import.meta.url));
 await mkdir(output, { recursive: true });
 

@@ -503,6 +503,27 @@ export function DocumentInspection({
     onPageChange((page + step + count) % count);
   }
 
+  const navRef = useRef({ cycle, navigationLocked, count });
+  navRef.current = { cycle, navigationLocked, count };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { cycle: doCycle, navigationLocked: locked, count: total } = navRef.current;
+      if (locked || total < 2) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        doCycle(-1);
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        doCycle(1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <DeskOverlay
       label="Case documents"
@@ -549,6 +570,9 @@ export function DocumentInspection({
             onClose();
           }}
         />
+        {committedVerdict !== null && !pendingStampTransition && (
+          <p className="verdict-close-hint" aria-live="polite">Close form to continue</p>
+        )}
         <InquiryCount balance={balance} />
         <EvidenceShortcut
           pinnedCount={pins.activePins.length}

@@ -1,0 +1,172 @@
+.main-menu-viewport {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  overflow: hidden;
+  background: #060705;
+  color: #e4dbc5;
+  font-family: Georgia, serif;
+}
+
+.main-menu-viewport:is([data-menu-phase='blackout'], [data-menu-phase='room-fade']) {
+  background: transparent;
+}
+
+.main-menu-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--menu-fit, 1));
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  background: #10110d;
+}
+
+.main-menu-world,
+.main-menu-plate,
+.menu-light-falloff,
+.menu-lamp,
+.main-menu-vignette,
+.opening-blackout {
+  position: absolute;
+  inset: 0;
+}
+
+.main-menu-plate {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.main-menu-world { transform-origin: 0 0; will-change: transform; }
+.main-menu-plate, .menu-light-falloff, .menu-lamp, .main-menu-vignette, .opening-blackout { pointer-events: none; }
+
+.menu-light-falloff {
+  background: radial-gradient(ellipse 655px 740px at 835px 155px,
+    transparent 19%, #0c0d090f 43%, #0c0d094d 70%, #090a078c 100%);
+  mix-blend-mode: multiply;
+}
+
+.menu-lamp {
+  background: radial-gradient(ellipse 355px 340px at 835px 66px,
+    #ffcb6d4a 0%, #e3ae5529 38%, transparent 100%);
+  mix-blend-mode: screen;
+  opacity: 0.76;
+}
+
+.main-menu-vignette {
+  background: radial-gradient(ellipse 82% 87% at 50% 42%, transparent 42%, #04050357 100%);
+}
+
+.main-menu-nav {
+  position: absolute;
+  left: 746px;
+  top: 294px;
+  width: 178px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  z-index: 2;
+  transition: opacity 300ms ease;
+}
+
+.main-menu-nav[data-loading='true'] { visibility: hidden; }
+.main-menu-nav[aria-hidden='true'] { opacity: 0; pointer-events: none; }
+
+.main-menu-logo {
+  width: 174px;
+  height: 174px;
+  object-fit: contain;
+  margin-bottom: 9px;
+  filter: drop-shadow(0 2px 2px #100d0b);
+  pointer-events: none;
+}
+
+.main-menu-choice {
+  position: relative;
+  font: 20px/1.2 Georgia, serif;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  padding: 10px 5px;
+  border: 0;
+  background: none;
+  text-shadow: 0 2px 3px #080805;
+  color: #cbc1a9;
+  cursor: pointer;
+  transition: color 150ms ease, text-shadow 150ms ease;
+}
+
+.main-menu-primary { font-size: 23px; font-weight: bold; color: #eee1c9; }
+
+.main-menu-choice:is(:hover, :focus-visible) {
+  color: #fff1cb;
+  text-shadow: 0 0 14px #b19c64, 0 2px 3px #0c0d09;
+  outline: none;
+}
+
+.main-menu-choice:is(:hover, :focus-visible)::before {
+  content: '›';
+  position: absolute;
+  left: -11px;
+  color: #d7c094;
+  font-size: 20px;
+}
+
+.opening-hand {
+  position: absolute;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opening-blackout { background: #000; opacity: 0; }
+
+.main-menu-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.main-menu-dialog[open] { display: grid; place-items: center; }
+.main-menu-dialog::backdrop { background: #080906a6; }
+
+.main-menu-panel {
+  width: min(460px, 92vw);
+  background: #25251b;
+  border: 1px solid #817454;
+  box-shadow: 0 12px 60px #0008;
+  padding: 32px 36px 28px;
+  transform: scale(clamp(0.78, var(--menu-fit, 1), 1.25));
+}
+
+.main-menu-panel h2 { font: 32px Georgia, serif; margin: 0 0 25px; }
+.main-menu-panel p, .main-menu-panel label { font: 19px/1.55 Georgia, serif; color: #cec4ad; }
+.main-menu-panel label { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin: 17px 0; }
+.main-menu-panel input { accent-color: #b53b32; min-width: 0; }
+
+.main-menu-panel button {
+  font: 18px Georgia, serif;
+  background: #36362a;
+  border: 1px solid #8d7a57;
+  color: inherit;
+  padding: 10px 20px;
+  margin-top: 19px;
+  cursor: pointer;
+}
+
+.main-menu-panel :focus-visible { outline: 2px solid #e1bd7d; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .main-menu-choice, .main-menu-nav { transition: none; }
+}

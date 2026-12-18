@@ -7,7 +7,7 @@ import type { CharacterSpriteState, DeskObjectId, DeskOverlayId, DocumentSealId,
 
 type AssetSources = readonly string[];
 export type MasterRect = readonly [x: number, y: number, width: number, height: number];
-type CharacterFrame = CharacterSpriteState | 'blink';
+type CharacterFrame = CharacterSpriteState | 'blink' | 'desk-slam';
 
 const characters: Record<SubjectId, {
   states: Partial<Record<CharacterFrame, { path: string }>>;
@@ -76,9 +76,14 @@ export function resolveBlink(subjectId: SubjectId): string | null {
   return frame ? url(frame.path) : null;
 }
 
+export function resolveHayesDeskSlam(): string | null {
+  const frame = characters.hayes.states['desk-slam'];
+  return frame ? url(frame.path) : null;
+}
+
 export function resolveExpressionSources(subjectId: SubjectId): AssetSources {
   return Object.entries(characters[subjectId].states)
-    .filter(([pose]) => pose !== 'standing')
+    .filter(([pose]) => pose !== 'standing' && pose !== 'desk-slam')
     .map(([, frame]) => url(frame.path));
 }
 

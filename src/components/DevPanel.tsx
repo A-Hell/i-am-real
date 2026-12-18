@@ -139,6 +139,13 @@ export default function DevPanel({ store }: { store: GameStoreAdapter }) {
         >
           Jump: Hidden ending (report)
         </button>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('iar:dev-hayes-slam'))}
+          style={{ background: '#2d251b', color: '#e9d9b5', border: '1px solid #8b714a', padding: '5px', cursor: 'pointer' }}
+        >
+          Toggle: Hayes desk-slam pose
+        </button>
       </div>
     </aside>
   );

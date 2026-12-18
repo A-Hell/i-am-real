@@ -1,5 +1,5 @@
 {
-  "title": "I am real. \u2014 production character sprites",
+  "title": "I am real. — production character sprites",
   "seated_canvas": [
     1254,
     1254
@@ -188,55 +188,39 @@
             1254,
             1254
           ],
-          "sha256": "18e5de9a9befde877ad659dfbc89d8d03f46a492002fe1553782f937c6429aca"
+          "sha256": "97c43693acb7a1b61c50dfda6ba23d5efd5e9132f428c8a0a09cae65b1d6b766"
         },
         "blink": {
           "path": "characters/walter/blink.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            425,
-            443
-          ],
-          "sha256": "e10e90984932ec7d697684ab990e00dc33d49348083b68afca5d0e2a609051ce"
+          "sha256": "aa97193169847aa1432e0c7aee213a4f584b1b68f61b6f98d45f796ec06df29b"
         },
         "amused": {
           "path": "characters/walter/amused.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            425,
-            444
-          ],
-          "sha256": "2bf0cbbd326f902d650f4bacc7ea48a16f92d45e2b2995c667e67fea50f5dc26"
+          "sha256": "f7f4b123c4fb66ac0eac6e13c6227b9ffec068d26247c5d5ecee535c112331fe"
         },
         "annoyed": {
           "path": "characters/walter/annoyed.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            425,
-            443
-          ],
-          "sha256": "d2f1d1e9878725a73038f28fa0443b35d5987159d62d00317463cf467b2cd74b"
+          "sha256": "510a8611d0d9e27e0728721144dbc5799508a834113df2d738a2d255f88534ee"
         },
         "furious": {
           "path": "characters/walter/furious.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            426,
-            448
-          ],
-          "sha256": "f2728c745df05c4064b29e0022a9a55f5723ddc537d6211b34d67ed75dc2575d"
+          "sha256": "4e5d9da0fc60ba8819324e2851da8fa3c7c0dd7320d28d825e490a478270c159"
         },
         "entrance": {
           "path": "characters/walter/entrance.png",
@@ -273,55 +257,39 @@
             1254,
             1254
           ],
-          "sha256": "3b91775972322f65fe7c428878df8f2ba2c68bb39f1ff7bee153a954ba57ed78"
+          "sha256": "63dccd3e6e0005c9f58cb800f7557b57dcca7677a482e2d853ff7839305dd366"
         },
         "blink": {
           "path": "characters/nora/blink.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            380,
-            447
-          ],
-          "sha256": "143d11629635fd85d081e6af16983f82da457cc8eb6f873648bfdcce0ab8edc7"
+          "sha256": "12e0f07f927911a9ad5ab75b94bf95fc41c8e9d3736c3f53d938849c7122279b"
         },
         "confused": {
           "path": "characters/nora/confused.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            380,
-            447
-          ],
-          "sha256": "91bba43326e712c83c5b06c0866d3af6d31ee18ab8b750ab9682b71c670b21f1"
+          "sha256": "4e3314faeb0e3636b84a68fb02e6a395afea53f4b0817528098d05474ccd3817"
         },
         "relieved": {
           "path": "characters/nora/relieved.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            380,
-            447
-          ],
-          "sha256": "73b2f1080bd774967efc87d208d285beaeb0728ce1dce3edabcb416e17608f02"
+          "sha256": "1e107b9c389156854ae1c82480224f2f8971d7042d203a8a8ea7c9ca741e8b84"
         },
         "terrified": {
           "path": "characters/nora/terrified.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            380,
-            447
-          ],
-          "sha256": "23559dbbe02d6419936d1a4ef7b3c77d1748e610b64efb84f164bbe63e946f80"
+          "sha256": "8f4d1584f5778561061a5cf366b9defcf4021c0a87368debb3267fa5519ca5e6"
         },
         "entrance": {
           "path": "characters/nora/entrance.png",
@@ -358,55 +326,39 @@
             1254,
             1254
           ],
-          "sha256": "8c45b6eed546e6f0c51a0ef7633997bf07b1b1759f196f7fad6e6783c0058980"
+          "sha256": "03e8a0d3e07e9298f1d30f61cf4199c5937b2953a76930e48439a4a169a74a57"
         },
         "blink": {
           "path": "characters/victor/blink.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            452,
-            452
-          ],
-          "sha256": "61536fe5b3c2c8e2c62e5f71bd2bae21b0c929256671b3c1eac8cbaa838d220f"
+          "sha256": "d214b61a3ef87b72c8e64fa802bd9cae9a0e931180ff302d7d3ca5e1ccf8e3e4"
         },
         "stern": {
           "path": "characters/victor/stern.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            453,
-            453
-          ],
-          "sha256": "f2931ece932cb7d8b12dec1e15b131e289fac61f3ef731d2700bc3a24493cd4c"
+          "sha256": "9472ef31d4ba325b77859e3ed253cb21918e8f6892611f94d9e26b7c5c7bbe40"
         },
         "approving": {
           "path": "characters/victor/approving.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            453,
-            453
-          ],
-          "sha256": "3e307454c4066a207c43663920ab948e4cbc52726246120d1fb5d13886814e30"
+          "sha256": "ccbbb01f90b8316e3faa62fd2bb73bc79ed972049e63145440b4b6896ffe93e3"
         },
         "panicked": {
           "path": "characters/victor/panicked.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            452,
-            457
-          ],
-          "sha256": "4ea37bd78ad3f6b8ce5bab81e0a468ef0c3b8222c7040cc9a02a771e846e3fb6"
+          "sha256": "b11233f4d77a31c9781db0c8dd50764fd033975aea5daaec7244ae0c96c81bf5"
         },
         "entrance": {
           "path": "characters/victor/entrance.png",
@@ -443,55 +395,39 @@
             1254,
             1254
           ],
-          "sha256": "dbe1a122add962b199f971a2b2beac5002c76adaba7820ba250a0ae206cc7022"
+          "sha256": "47a3323fb04c5ba19b99ca02168bfd8c70c0e2c2becf40bca0d77053f76cc650"
         },
         "blink": {
           "path": "characters/daniel/blink.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            445,
-            463
-          ],
-          "sha256": "eafa026aa8510f982ec59f59eb28d6300718e5606c9c28005f930e0d863d555f"
+          "sha256": "2a5199f2f90f8fa9e5fdc0d1eee9aa07f9ebbdb3aec74fa768fc082a45268688"
         },
         "uncomfortable": {
           "path": "characters/daniel/uncomfortable.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            445,
-            461
-          ],
-          "sha256": "e1b54cb2f078bed0b2acf4c41c7617bafd0a77773e81c55c479cab8b291cb613"
+          "sha256": "d95b5c8940f1f9e3d6205348e6545803c2d7ed1c8156afca2bd0935ac132d800"
         },
         "relieved": {
           "path": "characters/daniel/relieved.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            445,
-            462
-          ],
-          "sha256": "51e1f2be2c9d32a12cb0d0f8d9f5ca25c52c046f53bbf8f33a8bf1e3000cc56f"
+          "sha256": "debc439a654ab1cc26c6391d660ff5083aa98fdf649da0764de5eb80fa0b7101"
         },
         "afraid": {
           "path": "characters/daniel/afraid.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            445,
-            461
-          ],
-          "sha256": "d949507909e91654d7f9b5c9552b7cede6f643bbd8e9f36d8bae6593289000ed"
+          "sha256": "d24787ea2ffc5d95ed327df0f014f2e16e64935c1439e8d72798322a56349b24"
         },
         "entrance": {
           "path": "characters/daniel/entrance.png",
@@ -528,55 +464,39 @@
             1254,
             1254
           ],
-          "sha256": "13ef9527f361fc5227af34980af8f597a6fecbd0af7d43c25f284af6f13977cb"
+          "sha256": "162f8a7c02ec148252af1972166fae378acfd7396823142fd1c4fb21156a4d3e"
         },
         "blink": {
           "path": "characters/adrian/blink.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            409,
-            437
-          ],
-          "sha256": "00f036d36fdf036e777a797eaff80517c0defda9a2670af3a467e56a13689705"
+          "sha256": "6b9bf51c4b750423c11ea2727e89b1f383863e9d794cb48c20f35a5b455f3f96"
         },
         "confused": {
           "path": "characters/adrian/confused.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            408,
-            437
-          ],
-          "sha256": "84e4f30a4acddd1b8a3c7b8aeab52611b3da96ac23eb9ffe5f9be79dc1020c1c"
+          "sha256": "e1924a258cc1d370b75c911af89c4cf923f6ea1105b992caabb3bbf960bfda2c"
         },
         "relieved": {
           "path": "characters/adrian/relieved.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            408,
-            438
-          ],
-          "sha256": "9c50d73255ba8a6ddee267b666c5f4fb317e97bac3eb48bcdb50277ddd1e42f1"
+          "sha256": "3f8b6faf5af73b2388efa47598af4d35fb9013110409ada9b77daf83ed7d1c37"
         },
         "fearful": {
           "path": "characters/adrian/fearful.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            408,
-            442
-          ],
-          "sha256": "ecc5000b3e47e7ca860ca0a1ab942a3fa1ad394008f46b2b2ac43cc817199379"
+          "sha256": "21bc2cd13bd4640c8c2d4e3032b5c0082d8e99c7faf1ca22d420557c97fdc910"
         },
         "entrance": {
           "path": "characters/adrian/entrance.png",
@@ -613,55 +533,39 @@
             1254,
             1254
           ],
-          "sha256": "9c5eabe38de62acc024e2c3892ea8258c95c10b3561f732b4a828245d33b844e"
+          "sha256": "5927a2c63f189bc88ffbb7bfa5001232514470b472934e3f61b48fb0a910945f"
         },
         "blink": {
           "path": "characters/clara/blink.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            410,
-            442
-          ],
-          "sha256": "bddc55e19c433d6d3e81eaf846f6745cd4d7691424e290b171bc1ea03a7b3511"
+          "sha256": "575dddf6fb576daf9a63a469334b090e941dd5c6ff7a53c12cd0a95555b61520"
         },
         "uneasy": {
           "path": "characters/clara/uneasy.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            410,
-            442
-          ],
-          "sha256": "b5ad51cf9e23707ef0d26d61837bd5aace96065e301afe1f8fe0383ca1eeabbc"
+          "sha256": "c411b94838a8a5a7b85b99a54b9e66b86ee7f98655428499c651e83bfda22cd8"
         },
         "relieved": {
           "path": "characters/clara/relieved.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            410,
-            442
-          ],
-          "sha256": "7002dd8fbafe412ef3e5243b505e029d231bb2740c56f0b68cf8ff73b5ae6a8e"
+          "sha256": "8cb5ea0f5c9e9f4f6599b5a3fcba2ccce17bc87f794d9e79bb1dadd3e8cda7a7"
         },
         "desperate": {
           "path": "characters/clara/desperate.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            410,
-            442
-          ],
-          "sha256": "c898e3d546dc474a9262773cbc37bc7d550530bfb3534f15e75e4a05743af135"
+          "sha256": "44b13c915ad0470bd7628059438455bb90425db93764becba815d2ebb7e038b7"
         },
         "entrance": {
           "path": "characters/clara/entrance.png",
@@ -698,55 +602,39 @@
             1254,
             1254
           ],
-          "sha256": "34cabcc908594fb7ad021b459fecca2a3e0145975d4c26f82964adbf539a6c9b"
+          "sha256": "5d714ea2cda3526af25d4f0d0a3447f7335215e42254876771a814d4251f2fc5"
         },
         "blink": {
           "path": "characters/simon/blink.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            438,
-            450
-          ],
-          "sha256": "d89361c5f0037303d579dd0d5fe91ba8f327790c92f8a5b5ce4c7aba8944b368"
+          "sha256": "a6e4e04843baa6968fd200ea891f50c5092e2dca912c73a14901b967fc9111d8"
         },
         "amused": {
           "path": "characters/simon/amused.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            438,
-            450
-          ],
-          "sha256": "1587155147f94382fc99498a7e9c3856f878a74c98848e494e62aabe4c2c9bd1"
+          "sha256": "4b4756652082bc2f3d697f1e57818bb68e9739a93d2373a32b433fbe74ccd6fe"
         },
         "confrontational": {
           "path": "characters/simon/confrontational.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            439,
-            450
-          ],
-          "sha256": "9ec5c4c3f1af47eeb45436a78280ef1be148cfe026900ece77866f47ac0d8d86"
+          "sha256": "45c457a2f36ee621ce0a475b9fd6b20d77e32de6d67ea236503c9f13d62323b2"
         },
         "resigned": {
           "path": "characters/simon/resigned.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            439,
-            452
-          ],
-          "sha256": "646a7173f3b7419fb171ee55596b43a9d6b1374ce550ae3fd7722cf4d77924b7"
+          "sha256": "7a233938461e4f7666b66bb928119a2d4555da8953b9640183df1d5c41595103"
         },
         "entrance": {
           "path": "characters/simon/entrance.png",
@@ -783,55 +671,39 @@
             1254,
             1254
           ],
-          "sha256": "754353e86cfc9addae607ea6d499b2ea445094bb576283b33e1f29fe8d0c3e94"
+          "sha256": "843dc513e4df23860190ebeadfa1515bc0e8ad2ad01c041b5229346d508d2309"
         },
         "blink": {
           "path": "characters/rajiv/blink.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            463,
-            470
-          ],
-          "sha256": "16928e6a9588d41018c1071ca4e21f376740759df223e556715c08061315e384"
+          "sha256": "dec88db439274c01c16f05029a5f85570513ef0e460afe67f0134673bbb52810"
         },
         "bored": {
           "path": "characters/rajiv/bored.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            463,
-            470
-          ],
-          "sha256": "c6f41c700438def0e952ad59de179e56a1f9332240dd51e4a1ac62b3112e92eb"
+          "sha256": "325a5b8047b47ee4ddf57a0e3eb7a5a606b293c3717bb965fa2f141eb4d1c026"
         },
         "relieved": {
           "path": "characters/rajiv/relieved.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            463,
-            470
-          ],
-          "sha256": "a763290c140e965942f8421ca9b3e7804b648c21d7642dec01a8cf9d6f314810"
+          "sha256": "7f07406a2c9b7a3e8208a4ca4675f45de3ded6d6ccd0ad088942d84689627230"
         },
         "indignant": {
           "path": "characters/rajiv/indignant.png",
           "canvas_pixels": [
-            1254,
-            1254
+            627,
+            627
           ],
-          "source_crop_pixels": [
-            463,
-            470
-          ],
-          "sha256": "c9b8fbcda7313436a6277d0aaac631571920fa20f86247971f6b47868bb62a85"
+          "sha256": "9bb03cf26d59a23d8cd047911412bade6f5417cfe2fd54e86d8a81d4bffbf1a0"
         },
         "entrance": {
           "path": "characters/rajiv/entrance.png",
@@ -868,7 +740,7 @@
             1254,
             1254
           ],
-          "sha256": "8a43690570f43dfb0801d607c9a803d2b9445ed724098ef15d62b934cdde98d3"
+          "sha256": "e8d4af409feb6a426e4e5464d2e90569eba8e26efa1d8d8192de75d5485c34bc"
         },
         "blink": {
           "path": "characters/hayes/blink.png",
@@ -876,11 +748,7 @@
             1254,
             1254
           ],
-          "source_crop_pixels": [
-            435,
-            447
-          ],
-          "sha256": "38af55a2bc55ce6e26b6041b9c419fe3e095a51c6cb6c5a4111858b2d5e4f855"
+          "sha256": "920b7a3ddd5a5eae422776f3c9576dbdee8fd327713ef73d1d652672ab030747"
         },
         "impatient": {
           "path": "characters/hayes/impatient.png",
@@ -888,11 +756,7 @@
             1254,
             1254
           ],
-          "source_crop_pixels": [
-            435,
-            447
-          ],
-          "sha256": "0b0ecbf13ea3ac13442388061ecc2bd48745f43a5242647194b6aba393085927"
+          "sha256": "a8981a1080464894928336326be25d15d788a5284975ce50d7a61e720a1297be"
         },
         "alarmed": {
           "path": "characters/hayes/alarmed.png",
@@ -900,11 +764,7 @@
             1254,
             1254
           ],
-          "source_crop_pixels": [
-            435,
-            447
-          ],
-          "sha256": "2f8acd290b3c748ffec412d0d121009f1c3131726e09a8595d6803ff3ea7ba68"
+          "sha256": "7a9d712d2e47f26f9bf9c7fbac1e2a06a436ae20cf28c238bd1cf91a6ea50a8a"
         },
         "stern": {
           "path": "characters/hayes/stern.png",
@@ -912,11 +772,7 @@
             1254,
             1254
           ],
-          "source_crop_pixels": [
-            435,
-            447
-          ],
-          "sha256": "0c8c64c0620377480ccb585e2e265b7d6e2c579525da54fbd935c39df63eddf9"
+          "sha256": "037d4ab30c82666b643e6eb8be511d69fd58a943c40ba3c7a75d179409304e95"
         },
         "entrance": {
           "path": "characters/hayes/entrance.png",
@@ -953,6 +809,14 @@
             1522
           ],
           "sha256": "68ff0767042317433b2e7c0de15f4c712d66edf64a1d0e1896e5a74a8bb888e0"
+        },
+        "desk-slam": {
+          "path": "characters/hayes/desk-slam.png",
+          "canvas_pixels": [
+            1086,
+            1448
+          ],
+          "sha256": "06ccb2609fae5a758c9d4dff5829888a9b4675577fde38413122b11cc30a1b5c"
         }
       }
     }

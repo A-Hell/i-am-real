@@ -91,7 +91,7 @@ export function EvidenceComparison({
             />
           ) : (
             <div className="comparison-card comparison-card-empty">
-              <p>Select a document field, table cell, or testimony entry to examine.</p>
+              <p>Pick a clue from a document or your notes.</p>
             </div>
           )}
           {second ? (
@@ -103,7 +103,7 @@ export function EvidenceComparison({
             />
           ) : (
             <div className="comparison-card comparison-card-empty">
-              <p>Select another piece of evidence to compare.</p>
+              <p>Pick one more clue to compare.</p>
             </div>
           )}
         </div>

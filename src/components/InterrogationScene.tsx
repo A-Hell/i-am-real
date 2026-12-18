@@ -10,12 +10,12 @@ import type {
 } from '../contracts';
 import {
   decodeSprite, documentSlot, resolveBlink, resolveCharacter, resolveDeskObject,
-  resolveDocumentSeal, resolveDoor, resolveEnvironment, resolveExpressionSources,
+  resolveDocumentSeal, resolveDoor, resolveEnvironment, resolveExpressionSources, resolveHayesDeskSlam,
 } from '../scene/assets';
 import { getDeskPlacement } from '../scene/deskPerspective';
 import { masterStyle, placeInMaster, stageStyle, subjectPlacement } from '../scene/geometry';
 import { playArrival, travelPivot } from '../scene/arrivalMotion';
-import { getSeatedContact } from '../scene/seatedContact';
+import { getHayesDeskSlamContact, getSeatedContact, buildAboveDeskClipPath } from '../scene/seatedContact';
 import { registerSprite } from '../scene/spriteRegistration';
 import '../styles/interrogation-scene.css';
 
@@ -33,6 +33,7 @@ export interface InterrogationSceneProps {
   onArrivalComplete?: () => void;
   onDepartureComplete?: () => void;
   onSubject?: () => void;
+  onHandbook?: () => void;
   onNotebook?: () => void;
   onDocuments?: () => void;
   evidencePins?: readonly PinnedEvidenceView[];
@@ -58,20 +59,35 @@ function LayerImage({ sources, label = '' }: {
 
 function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
   NonNullable<InterrogationSceneProps['subject']> & { contactLayer: HTMLDivElement | null }) {
+  const [devSlam, setDevSlam] = useState(() =>
+    import.meta.env.DEV && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('pose') === 'desk-slam',
+  );
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const onToggle = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ active?: boolean }>).detail;
+      setDevSlam(prev => (typeof detail?.active === 'boolean' ? detail.active : !prev));
+    };
+    window.addEventListener('iar:dev-hayes-slam', onToggle);
+    return () => window.removeEventListener('iar:dev-hayes-slam', onToggle);
+  }, []);
+  const showSlam = import.meta.env.DEV && id === 'hayes' && devSlam && pose !== 'entrance' && pose !== 'departure';
   const resolved = resolveCharacter(id, pose);
-  const [frame, setFrame] = useState(resolved.primary ? { src: resolved.primary, pose: resolved.pose } : null);
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const { primary, neutral, pose: resolvedPose } = resolved;
+  const slamSrc = showSlam ? resolveHayesDeskSlam() : null;
+  const effectivePrimary = slamSrc ?? resolved.primary;
+  const effectivePose = slamSrc ? 'neutral' : resolved.pose;
+  const [frame, setFrame] = useState(effectivePrimary ? { src: effectivePrimary, pose: effectivePose } : null);
+  const { neutral } = resolved;
   useEffect(() => {
     let active = true;
     async function swap() {
-      for (const [src, nextPose] of [[primary, resolvedPose], [neutral, 'neutral']] as const) {
+      for (const [src, nextPose] of [[effectivePrimary, effectivePose], [neutral, 'neutral']] as const) {
         if (!src) continue;
         try {
           await decodeSprite(src);
           if (active) {
-            setLoadedSrc(src);
-            setFrame(current => current?.src === src ? current : { src, pose: nextPose });
+            setFrame(current => (current?.src === src && current?.pose === nextPose ? current : { src, pose: nextPose }));
           }
           return;
         } catch { /* Try the approved neutral fallback. */ }
@@ -80,24 +96,52 @@ function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
     }
     void swap();
     return () => { active = false; };
-  }, [primary, neutral, resolvedPose]);
+  }, [effectivePrimary, neutral, effectivePose]);
   if (!frame) return null;
-  const base = subjectPlacement(frame.pose);
-  const { rect, mirror, filter } = registerSprite(id, frame.pose, base);
-  const style = { ...placeInMaster(rect), filter, transform: mirror ? 'scaleX(-1)' : undefined };
-  const contact = getSeatedContact(id, frame.pose);
-  const blinkSrc = contact && (blink || eyesClosed) && frame.pose === 'neutral' ? resolveBlink(id) : null;
+  const isDeskSlam = Boolean(slamSrc && frame.src === slamSrc);
+  const base = subjectPlacement(isDeskSlam ? 'desk-slam' : frame.pose, id);
+  const { rect, mirror, filter } = isDeskSlam
+    ? { rect: base, mirror: false, filter: undefined }
+    : registerSprite(id, frame.pose, base);
+  const contact = isDeskSlam ? getHayesDeskSlamContact() : getSeatedContact(id, frame.pose);
+  const aboveDeskClip = contact?.aboveDesk ? buildAboveDeskClipPath(rect, contact.edgeY, contact.aboveDeskArms) : undefined;
+  const style = {
+    ...placeInMaster(rect),
+    filter,
+    transform: mirror ? 'scaleX(-1)' : undefined,
+    clipPath: aboveDeskClip,
+  };
+  const blinkSrc = !isDeskSlam && contact ? resolveBlink(id) : null;
+  const blinkActive = Boolean(blinkSrc && (blink || eyesClosed) && frame.pose === 'neutral');
   const blinkRegistration = registerSprite(id, 'blink', base);
+  const blinkElement = blinkSrc && contact ? (
+    <LayerImageWithEyes
+      src={blinkSrc}
+      style={{ ...placeInMaster(blinkRegistration.rect), filter: blinkRegistration.filter }}
+      eyeMask={contact.eyeMask}
+      active={blinkActive}
+      fixed={Boolean(eyesClosed)}
+    />
+  ) : null;
+
+  if (contact?.aboveDesk) {
+    const content = (
+      <>
+        {contact.shadows.map(shadow => (
+          <div key={shadow[0]} className="seated-contact-shadow" style={placeInMaster(shadow)} />
+        ))}
+        <img className="scene-art" src={frame.src} alt={label} draggable={false} style={style} />
+        {blinkElement}
+      </>
+    );
+    return contactLayer ? createPortal(content, contactLayer) : content;
+  }
 
   return (
     <>
-      <img key={frame.src} className="scene-art" src={frame.src} alt={label} draggable={false}
-        style={style} />
-      {blinkSrc && loadedSrc === frame.src && contact && (
-        <LayerImageWithEyes src={blinkSrc} style={{ ...placeInMaster(blinkRegistration.rect), filter: blinkRegistration.filter }}
-          eyeMask={contact.eyeMask} fixed={Boolean(eyesClosed)} />
-      )}
-      {contact && contactLayer && loadedSrc === frame.src && createPortal(
+      <img className="scene-art" src={frame.src} alt={label} draggable={false} style={style} />
+      {blinkElement}
+      {contact && contactLayer && createPortal(
         <>
           {contact.shadows.map(shadow => (
             <div key={shadow[0]} className="seated-contact-shadow" style={placeInMaster(shadow)} />
@@ -114,13 +158,54 @@ function SubjectLayer({ id, pose, label, eyesClosed, blink, contactLayer }:
   );
 }
 
-function LayerImageWithEyes({ src, style, eyeMask, fixed }: {
+function LayerImageWithEyes({ src, style, eyeMask, active, fixed }: {
   src: string;
   style: ReturnType<typeof placeInMaster>;
   eyeMask: string;
+  active: boolean;
   fixed: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const [blinking, setBlinking] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  useEffect(() => {
+    if (!active || fixed) {
+      setBlinking(false);
+      return;
+    }
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setBlinking(false);
+      return;
+    }
+    let cancelled = false;
+    let holdTimer: number | undefined;
+    let waitTimer: number | undefined;
+    const schedule = () => {
+      const delayMs = 3000 + Math.random() * 3000;
+      waitTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        setBlinking(true);
+        holdTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setBlinking(false);
+          schedule();
+        }, 125);
+      }, delayMs);
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      if (waitTimer !== undefined) window.clearTimeout(waitTimer);
+      if (holdTimer !== undefined) window.clearTimeout(holdTimer);
+      setBlinking(false);
+    };
+  }, [active, fixed]);
+
+  const visible = !failed && active && (fixed || blinking);
   return failed ? null : (
     <img
       className="scene-art seated-blink-art"
@@ -129,6 +214,7 @@ function LayerImageWithEyes({ src, style, eyeMask, fixed }: {
       draggable={false}
       style={{ ...style, maskImage: eyeMask, WebkitMaskImage: eyeMask }}
       data-blink-fixed={fixed}
+      data-blink-visible={visible}
       onError={() => setFailed(true)}
     />
   );
@@ -143,10 +229,11 @@ const deskObjects: readonly { id: DeskObjectId; label: string }[] = [
   { id: 'stamp-red', label: 'Terminate stamp' },
 ];
 
-function DeskProp({ id, label, actionLabel, onActivate, enabled = true, hidden = false }: {
+function DeskProp({ id, label, actionLabel, tooltip, onActivate, enabled = true, hidden = false }: {
   id: DeskObjectId;
   label: string;
   actionLabel?: string;
+  tooltip?: string;
   onActivate?: (origin: StampPickupOrigin) => void;
   enabled?: boolean;
   hidden?: boolean;
@@ -168,9 +255,15 @@ function DeskProp({ id, label, actionLabel, onActivate, enabled = true, hidden =
         className="desk-prop"
         data-prop={id}
         data-hidden={hidden}
+        data-has-tooltip={Boolean(tooltip) || undefined}
+        tabIndex={tooltip && !hidden ? 0 : undefined}
+        aria-label={tooltip && !hidden ? `${label}: ${tooltip}` : undefined}
         style={{ ...placeInMaster(placement.rect), transform: `skewX(${shear}rad)` }}
       >
-        {!hidden && <LayerImage key={id} sources={resolveDeskObject(id)} label={onActivate ? '' : label} />}
+        {!hidden && <LayerImage key={id} sources={resolveDeskObject(id)} label={onActivate || tooltip ? '' : label} />}
+        {tooltip && !hidden && (
+          <span className="desk-prop-tooltip" role="tooltip">{tooltip}</span>
+        )}
         {onActivate && !hidden && (
           <button
             className="scene-call"
@@ -218,8 +311,9 @@ function DeskEvidenceStack({
     <button
       type="button"
       className="desk-evidence-stack"
+      data-ready={hasTwo}
       style={placeInMaster([586, 764, 336, 130])}
-      aria-label={`Open evidence comparison (${pins.length} of 2 pinned)`}
+      aria-label={hasTwo ? 'Compare 2 pinned clues' : `Open evidence comparison (${pins.length} of 2 pinned)`}
       onClick={onOpen}
     >
       {hasTwo && <span className="desk-evidence-slip desk-evidence-slip-back" aria-hidden="true" />}
@@ -230,13 +324,14 @@ function DeskEvidenceStack({
         </span>
       </span>
       <span className="desk-evidence-badge" aria-hidden="true">{pins.length}</span>
+      {hasTwo && <span className="desk-evidence-ready" aria-hidden="true">Compare</span>}
     </button>
   );
 }
 
 export function InterrogationScene({
   door = 'closed', subject, callPressed = false, onCall, canCall, onArrivalComplete,
-  onDepartureComplete, onSubject, onNotebook, onDocuments, evidencePins = [],
+  onDepartureComplete, onSubject, onHandbook, onNotebook, onDocuments, evidencePins = [],
   onOpenEvidenceComparison, canPickUpStamp = false, heldStamp = null, onPickUpStamp, onCancelHeldStamp, overlays,
 }: InterrogationSceneProps) {
   const subjectLayer = useRef<HTMLDivElement>(null);
@@ -267,6 +362,17 @@ export function InterrogationScene({
 
   const chair = <div className="scene-layer" data-layer="chair"><LayerImage sources={resolveEnvironment('chair')} /></div>;
   const standIn = departing && lastSeat.current?.id === subjectId ? lastSeat.current : undefined;
+  const isAboveDesk = Boolean(subject && !['mara', 'elias'].includes(subject.id));
+  const seatLayer = onMotionComplete && subject ? (
+    <div className="scene-layer seat-transition" data-seat-departing={departing} ref={seatTransition} aria-hidden="true">
+      <SubjectLayer
+        id={subject.id}
+        pose={standIn?.pose ?? 'neutral'}
+        label=""
+        contactLayer={isAboveDesk ? null : movingContactLayer}
+      />
+    </div>
+  ) : null;
   const subjectArt = (
     <div className="scene-layer" data-layer="subject" data-pose={subject?.pose} data-arriving={Boolean(onArrivalComplete)}
       data-departing={departing} ref={subjectLayer} style={onMotionComplete ? { transformOrigin: travelPivot } : undefined}>
@@ -301,18 +407,18 @@ export function InterrogationScene({
         {!onMotionComplete && chair}
         {onMotionComplete ? <div className="scene-layer subject-travel-slot">{subjectArt}</div> : subjectArt}
         {onMotionComplete && chair}
-        {onMotionComplete && subject && (
-          <div className="scene-layer seat-transition" data-seat-departing={departing} ref={seatTransition} aria-hidden="true">
-            <SubjectLayer id={subject.id} pose={standIn?.pose ?? 'neutral'} label="" contactLayer={movingContactLayer} />
-          </div>
-        )}
+        {!isAboveDesk && seatLayer}
         <div className="scene-layer" data-layer="desk"><LayerImage sources={resolveEnvironment('desk')} /></div>
+        {isAboveDesk && seatLayer}
         <div className="scene-layer" data-layer="subject-contact" ref={setContactLayer} aria-hidden="true" />
         {onMotionComplete && <div className="scene-layer seat-transition" data-seat-departing={departing}
           ref={setMovingContactLayer} aria-hidden="true" />}
         <div className="scene-layer" data-layer="objects">
           <DeskProp id={callId} label="Call button" actionLabel="Call subject" onActivate={onCall} enabled={Boolean(canCall)} />
           {deskObjects.map(({ id, label }) => {
+            if (id === 'handbook-closed') {
+              return <DeskProp key={id} id={id} label={label} actionLabel="Open handbook" onActivate={onHandbook} />;
+            }
             if (id === 'notebook-closed') {
               return <DeskProp key={id} id={id} label={label} actionLabel="Open notebook" onActivate={onNotebook} />;
             }
@@ -341,6 +447,9 @@ export function InterrogationScene({
                   onActivate={onPickUpStamp ? origin => onPickUpStamp('terminated', origin) : undefined}
                 />
               );
+            }
+            if (id === 'officer-id') {
+              return <DeskProp key={id} id={id} label={label} tooltip="Officer HR-012" />;
             }
             return <DeskProp key={id} id={id} label={label} />;
           })}

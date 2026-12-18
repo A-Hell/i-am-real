@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
+import { gameUrl } from './game-url.mjs';
+
 const executable = process.env.IAR_VISUAL_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const origin = process.argv[2] ?? 'http://127.0.0.1:5194/';
+const origin = gameUrl(process.argv[2] ?? 'http://127.0.0.1:5194/');
 
 const tempRoot = await realpath(tmpdir());
 const profile = await mkdtemp(join(tempRoot, 'iar-visual-ph04-a05-'));

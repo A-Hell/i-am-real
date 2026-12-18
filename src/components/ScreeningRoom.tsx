@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type {
   DocumentRecordId,
   EvidenceId,
@@ -10,31 +10,89 @@ import type {
   UnorderedPairKey,
   Verdict,
 } from '../contracts';
+import {
+  isAudioMuted,
+  playAudioCue,
+  playNotebookSound,
+  playPageTurnSound,
+  playPaperSound,
+  playStampPickupSound,
+  subscribeAudioMute,
+  toggleAudioMuted,
+  unlockAudio,
+} from '../scene/audio';
 import { DialoguePanel, QuestionPanel, type QuestionMenu } from './DialoguePanel';
 import { DocumentInspection } from './DocumentInspection';
 import { EvidenceComparison } from './EvidenceComparison';
+import { Handbook } from './Handbook';
 import { InterrogationScene, type StampPickupOrigin } from './InterrogationScene';
 import { Notebook, type NotebookTab } from './Notebook';
 import '../styles/investigation.css';
 
 export function ScreeningRoom({ store }: { store: GameStoreAdapter }) {
   const view = useSyncExternalStore(store.subscribe, store.getView);
+  const muted = useSyncExternalStore(subscribeAudioMute, isAudioMuted);
+  const playedAudioIdsRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (store.getView().phase === 'session_init') store.dispatch({ type: 'start_session' });
   }, [store]);
 
-  return <ScreeningSession key={`${view.sessionId}/${view.caseIndex}`} store={store} view={view} />;
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
+  useEffect(() => {
+    for (const ev of view.presentation.audioEvents) {
+      if (playedAudioIdsRef.current.has(ev.eventId)) continue;
+      playedAudioIdsRef.current.add(ev.eventId);
+      playAudioCue(ev.cueId);
+    }
+  }, [view.presentation.audioEvents]);
+
+  return (
+    <>
+      <ScreeningSession key={`${view.sessionId}/${view.caseIndex}`} store={store} view={view} />
+      <button
+        type="button"
+        className="audio-toggle"
+        aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+        aria-pressed={muted}
+        title={muted ? 'Unmute audio' : 'Mute audio'}
+        onClick={() => toggleAudioMuted()}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          {muted ? (
+            <>
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </>
+          ) : (
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          )}
+        </svg>
+      </button>
+    </>
+  );
 }
 
 function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: GameViewProjection }) {
   const { phase, sessionId, presentation, dialogue, availableInteractions, questions, inquiryBalance, pins, verdict } = view;
   const { subjectId, subjectDisplayName, characterState, doorState, pendingTransition, showVerdictStampImpression } = presentation;
   const [menu, setMenu] = useState<QuestionMenu | null>(null);
-  const [overlay, setOverlay] = useState<'documents' | 'notebook' | 'comparison' | null>(null);
+  const [overlay, setOverlay] = useState<'documents' | 'notebook' | 'comparison' | 'handbook' | null>(null);
   const [comparisonReturnTo, setComparisonReturnTo] = useState<'documents' | 'notebook' | null>(null);
   const [docPageIndex, setDocPageIndex] = useState(0);
   const [notebookTab, setNotebookTab] = useState<NotebookTab>('testimony');
   const [notebookLeaf, setNotebookLeaf] = useState(0);
+  const [handbookSpread, setHandbookSpread] = useState(0);
   const [heldStamp, setHeldStamp] = useState<Verdict | null>(null);
   const [stampPickup, setStampPickup] = useState<StampPickupOrigin | null>(null);
 
@@ -108,6 +166,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
   }
 
   function openComparison(from: 'documents' | 'notebook' | null) {
+    playPaperSound();
     setComparisonReturnTo(from);
     setOverlay('comparison');
   }
@@ -128,6 +187,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
 
   function handlePickUpStamp(picked: Verdict, origin: StampPickupOrigin) {
     if (!availableInteractions.canApplyVerdict) return;
+    playStampPickupSound();
     setHeldStamp(picked);
     setStampPickup(origin);
     setMenu(null);
@@ -190,8 +250,9 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
               ? () => setMenu('categories')
               : undefined
         }
-        onDocuments={canInspect && !heldStamp ? () => setOverlay('documents') : undefined}
-        onNotebook={availableInteractions.canOpenNotebook && !heldStamp ? () => setOverlay('notebook') : undefined}
+        onDocuments={canInspect && !heldStamp ? () => { playPaperSound(); setOverlay('documents'); } : undefined}
+        onHandbook={availableInteractions.canOpenHandbook && !heldStamp ? () => { playNotebookSound(); setOverlay('handbook'); } : undefined}
+        onNotebook={availableInteractions.canOpenNotebook && !heldStamp ? () => { playNotebookSound(); setOverlay('notebook'); } : undefined}
         evidencePins={pins.activePins}
         onOpenEvidenceComparison={
           phase === 'investigation' && !heldStamp ? () => openComparison(null) : undefined
@@ -206,6 +267,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
               <DialoguePanel
                 key={`${dialogue.playbackInstanceId}/${dialogue.currentLine.lineId}`}
                 dialogue={dialogue}
+                subjectId={subjectId}
                 subjectName={subjectName}
                 canAdvance={availableInteractions.canAdvanceDialogue}
                 onAdvance={() => store.dispatch({
@@ -238,7 +300,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
                 canPinReplace={availableInteractions.canPinReplace}
                 canPinRemove={availableInteractions.canPinRemove}
                 pageIndex={docPageIndex}
-                onPageChange={setDocPageIndex}
+                onPageChange={next => { playPageTurnSound(); setDocPageIndex(next); }}
                 onPin={handlePin}
                 onUnpin={handleUnpin}
                 onOpenComparison={() => openComparison('documents')}
@@ -268,7 +330,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
                 page={notebookTab}
                 leaf={notebookLeaf}
                 onPageChange={setNotebookTab}
-                onLeafChange={setNotebookLeaf}
+                onLeafChange={next => { playPageTurnSound(); setNotebookLeaf(next); }}
                 onPin={handlePin}
                 onUnpin={handleUnpin}
                 onOpenComparison={() => openComparison('notebook')}
@@ -282,6 +344,13 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
                 onRemove={handleUnpin}
                 onEnquire={handleEnquire}
                 onClose={closeComparison}
+              />
+            )}
+            {overlay === 'handbook' && availableInteractions.canOpenHandbook && (
+              <Handbook
+                spread={handbookSpread}
+                onSpreadChange={next => { playPageTurnSound(); setHandbookSpread(next); }}
+                onClose={() => setOverlay(null)}
               />
             )}
           </>

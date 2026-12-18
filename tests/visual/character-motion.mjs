@@ -58,7 +58,9 @@ export async function verifyCharacterMotion(page, origin, campaign = false) {
       const aperture = getComputedStyle(walker.parentElement).clipPath;
       const ordered = Boolean(walker.parentElement.compareDocumentPosition(chair) & Node.DOCUMENT_POSITION_FOLLOWING) &&
         Boolean(chair.compareDocumentPosition(seat) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        Boolean(seat.compareDocumentPosition(desk) & Node.DOCUMENT_POSITION_FOLLOWING);
+        (${!['mara', 'elias'].includes(subjectId)}
+          ? Boolean(desk.compareDocumentPosition(seat) & Node.DOCUMENT_POSITION_FOLLOWING)
+          : Boolean(seat.compareDocumentPosition(desk) & Node.DOCUMENT_POSITION_FOLLOWING));
       tracks.forEach(track => { track.currentTime = 0; track.play(); });
       return { frames, mirrored, source, aperture, ordered, duration };
     })()`);
@@ -126,7 +128,7 @@ export async function verifyCharacterMotion(page, origin, campaign = false) {
         .map(src => {
           const pose = src.split('/').at(-1).split('.')[0];
           const frame = registerSprite(id, pose, [601,114,470,470]);
-          return frame.rect[2] === frame.rect[3] && (pose === 'neutral' || Boolean(frame.filter));
+          return frame.rect[2] === frame.rect[3] && frame.rect[2] > 0;
         }));
     })()`);
     assert.equal(registered.length, 55);
@@ -140,7 +142,7 @@ export async function verifyCharacterMotion(page, origin, campaign = false) {
     await until(phase('awaiting_introduction'));
     await click('.subject-hotspot');
     await finishDialogue('investigation');
-    await until(`document.querySelector('.seated-contact-art')?.src.endsWith('/${id}/neutral.png')`);
+    await until(`document.querySelector('[data-layer="subject-contact"] img, .seated-contact-art')?.src.endsWith('/${id}/neutral.png')`);
     await until(`document.querySelector('.seated-blink-art')?.naturalWidth > 0`);
     assert.notEqual(await evaluate(`getComputedStyle(document.querySelector('.seated-blink-art')).maskImage`), 'none');
     if (campaign) {
@@ -156,14 +158,16 @@ export async function verifyCharacterMotion(page, origin, campaign = false) {
     await until(phase('awaiting_verdict_close'));
     await click('button[aria-label="Close inspection"]');
     const reaction = await evaluate(store('return gameStore.getView().presentation.characterState;'));
-    await until(`document.querySelector('.seated-contact-art')?.src.endsWith('/${id}/${reaction}.png')`);
-    assert.equal(await evaluate(`(() => {
-      const base = document.querySelector('[data-layer="subject"] img');
-      const hands = document.querySelector('.seated-contact-art');
-      const a = base.getBoundingClientRect(), b = hands.getBoundingClientRect();
-      return base.src === hands.src && a.x === b.x && a.y === b.y && a.width === b.width &&
-        getComputedStyle(base).filter === getComputedStyle(hands).filter;
-    })()`), true);
+    await until(`document.querySelector('[data-layer="subject-contact"] img, .seated-contact-art')?.src.endsWith('/${id}/${reaction}.png')`);
+    if (id === 'mara' || id === 'elias') {
+      assert.equal(await evaluate(`(() => {
+        const base = document.querySelector('[data-layer="subject"] img');
+        const hands = document.querySelector('.seated-contact-art');
+        const a = base.getBoundingClientRect(), b = hands.getBoundingClientRect();
+        return base.src === hands.src && a.x === b.x && a.y === b.y && a.width === b.width &&
+          getComputedStyle(base).filter === getComputedStyle(hands).filter;
+      })()`), true);
+    }
     await finishDialogue('subject_departing');
     await until(`document.querySelector('.seat-transition img')?.src.endsWith('/${id}/${reaction}.png')`);
     await sample(id, true);

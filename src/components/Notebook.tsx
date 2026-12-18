@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { EvidenceId, JournalEntry, PinTrayProjection, TestimonyEntry } from '../contracts';
 import { resolveDeskOverlay } from '../scene/assets';
 import { paginate, splitText } from '../scene/pagination';
@@ -96,6 +96,30 @@ export function Notebook({
   const count = Math.max(1, page === 'testimony' ? notes.length : journalPages.length);
   const current = Math.min(leaf, count - 1);
 
+  const pageNavRef = useRef({ current, count, onLeafChange });
+  pageNavRef.current = { current, count, onLeafChange };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { current: cur, count: total, onLeafChange: setLeaf } = pageNavRef.current;
+      const target = event.target;
+      if (target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        if (cur > 0) {
+          event.preventDefault();
+          setLeaf(cur - 1);
+        }
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+        if (cur < total - 1) {
+          event.preventDefault();
+          setLeaf(cur + 1);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   function show(tab: NotebookTab) {
     onPageChange(tab);
     onLeafChange(0);
@@ -107,10 +131,9 @@ export function Notebook({
         <img className="notebook-texture" src={resolveDeskOverlay('notebook-open')} alt="" draggable={false} />
         <header className="notebook-toolbar">
           <div role="tablist" aria-label="Notebook sections" onKeyDown={event => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            if (!['Home', 'End'].includes(event.key)) return;
             event.preventDefault();
-            const next = event.key === 'Home' ? 'testimony' : event.key === 'End' ? 'journal'
-              : page === 'testimony' ? 'journal' : 'testimony';
+            const next = event.key === 'Home' ? 'testimony' : 'journal';
             show(next);
             event.currentTarget.querySelector<HTMLButtonElement>(`[data-page="${next}"]`)?.focus();
           }}>

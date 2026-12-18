@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ActiveDialogueProjection, InquiryBalanceProjection, QuestionCategory, QuestionOptionView } from '../contracts';
+import type { ActiveDialogueProjection, InquiryBalanceProjection, QuestionCategory, QuestionOptionView, SubjectId } from '../contracts';
+import { playChatterBlip } from '../scene/audio';
 import { splitText } from '../scene/pagination';
 
 const categories = { identity: 'Identity', memory: 'Memory', history: 'History' } as const;
 export type QuestionMenu = 'categories' | QuestionCategory;
 
-export function DialoguePanel({ dialogue, subjectName, canAdvance, onAdvance }: {
+export function DialoguePanel({ dialogue, subjectId, subjectName, canAdvance, onAdvance }: {
   dialogue: ActiveDialogueProjection;
+  subjectId?: SubjectId | null;
   subjectName: string;
   canAdvance: boolean;
   onAdvance: () => void;
@@ -20,6 +22,7 @@ export function DialoguePanel({ dialogue, subjectName, canAdvance, onAdvance }: 
   const [revealed, setRevealed] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const complete = skipped || revealed >= text.length;
+  const lastChatterAtRef = useRef(0);
 
   useEffect(() => {
     if (complete) return;
@@ -28,15 +31,26 @@ export function DialoguePanel({ dialogue, subjectName, canAdvance, onAdvance }: 
       return;
     }
     const startedAt = performance.now() + (page === 0 ? pauseMs : 0);
+    const chatter = speaker !== 'officer' ? dialogue.chatterProfile : null;
+    const cadence = chatter ? Math.max(45, chatter.cadenceMs) : 60;
     let frame: number;
     function tick(now: number) {
       const count = Math.min(text.length, Math.max(0, Math.floor((now - startedAt) / 24)));
-      setRevealed(count);
+      setRevealed(prev => {
+        if (chatter && count > prev && count > 0) {
+          const ch = text[count - 1];
+          if (ch && /\S/.test(ch) && now - lastChatterAtRef.current >= cadence) {
+            lastChatterAtRef.current = now;
+            playChatterBlip(chatter, subjectId);
+          }
+        }
+        return count;
+      });
       if (count < text.length) frame = requestAnimationFrame(tick);
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [complete, page, pauseMs, text]);
+  }, [complete, dialogue.chatterProfile, page, pauseMs, speaker, subjectId, text]);
 
   function activate() {
     if (!complete) setSkipped(true);
@@ -47,6 +61,23 @@ export function DialoguePanel({ dialogue, subjectName, canAdvance, onAdvance }: 
     }
     else if (canAdvance) onAdvance();
   }
+
+  const activateRef = useRef(activate);
+  activateRef.current = activate;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      const target = event.target;
+      if (target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      activateRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const name = speaker === 'officer' ? 'Officer' : subjectName;
   return (
@@ -69,7 +100,7 @@ export function DialoguePanel({ dialogue, subjectName, canAdvance, onAdvance }: 
 }
 
 export function InquiryCount({ balance }: { balance: InquiryBalanceProjection }) {
-  return <span className="inquiry-count" aria-live="polite">{balance.remaining} / {balance.max} inquiries remaining</span>;
+  return <span className="inquiry-count" aria-live="polite">{balance.remaining} / {balance.max} questions left</span>;
 }
 
 export function QuestionOptions({ questions, canAsk, onAsk }: {
@@ -81,7 +112,7 @@ export function QuestionOptions({ questions, canAsk, onAsk }: {
     <ul className="question-options">
       {questions.map(option => (
         <li key={option.questionId}>
-          <button type="button" disabled={!canAsk || !option.canAskNow} onClick={() => onAsk(option)}>
+          <button type="button" data-answered={option.isAnswered} disabled={!canAsk || !option.canAskNow} onClick={() => onAsk(option)}>
             <span>{option.promptText}</span>
             {option.isAnswered && <small>Replay</small>}
           </button>

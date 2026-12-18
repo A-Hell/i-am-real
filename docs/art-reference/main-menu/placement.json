@@ -1,0 +1,63 @@
+{
+  "status": "creative preview; not integrated in game",
+  "logical_art_canvas": [
+    1672,
+    941
+  ],
+  "hand_canvas": [
+    1254,
+    1254
+  ],
+  "assets": {
+    "background": "hallway-master-v1.png",
+    "handReach": "hand-reach.png",
+    "handGrip": "hand-grip.png",
+    "logo": "logo.svg"
+  },
+  "camera": {
+    "idleScaleRecommended": 1.05,
+    "idleTranslationMaxPxAtNative": [
+      12,
+      7
+    ],
+    "closeScale": 2.7,
+    "masterKnobCenterXY": [
+      694,
+      433
+    ],
+    "closeKnobScreenXY": [
+      400,
+      610
+    ],
+    "closeCameraFormula": "screenXY = (worldXY - [694,433])*2.7 + [400,610]"
+  },
+  "hand": {
+    "sharedPivotXY": [
+      945,
+      420
+    ],
+    "scaleRelativeToMaster": 0.17,
+    "displayScaleAtCloseCamera": 0.459,
+    "topLeftAtCloseCameraXY": [
+      -34,
+      417
+    ],
+    "approxWidthAtCloseCamera": 576,
+    "poseNotes": "Reach contains no knob. Grip contains knob face integrated into sprite. Align shared pivot with background knob; rotate grip subtly around this pivot. Keep left/bottom sleeve cropped by viewport; check double knob/edge during turn."
+  },
+  "logo": {
+    "suggestedDoorCenterXY": [
+      835,
+      347
+    ],
+    "suggestedWidthNativePx": 145,
+    "note": "Preview-only proposed placement; UI options rendered live, not baked."
+  },
+  "proposedTimingSeconds": {
+    "beginShiftToMenuHidden": 0.3,
+    "approachComplete": 1.65,
+    "gripContact": 2.3,
+    "turnCompleteAndHardCut": 2.6,
+    "fadeInComplete": 3.85
+  }
+}

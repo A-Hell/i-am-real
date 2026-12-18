@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 
 export function DeskOverlay({ label, kind, onClose, onContextMenu, children }: {
   label: string;
-  kind: 'documents' | 'notebook' | 'comparison';
+  kind: 'documents' | 'notebook' | 'comparison' | 'handbook';
   onClose: () => void;
   onContextMenu?: (event: MouseEvent<HTMLDialogElement>) => void;
   children: ReactNode;
