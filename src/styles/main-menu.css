@@ -154,6 +154,9 @@
 .main-menu-panel p, .main-menu-panel label { font: 19px/1.55 Georgia, serif; color: #cec4ad; }
 .main-menu-panel label { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin: 17px 0; }
 .main-menu-panel input { accent-color: #b53b32; min-width: 0; }
+.menu-audio-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 16px; margin: 13px 0; }
+.menu-audio-row label { justify-content: flex-start; gap: 10px; margin: 0; }
+.menu-audio-row input[type='range'] { width: 100%; cursor: pointer; }
 
 .main-menu-panel button {
   font: 18px Georgia, serif;
@@ -166,6 +169,362 @@
 }
 
 .main-menu-panel :focus-visible { outline: 2px solid #e1bd7d; outline-offset: 3px; }
+
+/* PH08 — HRA Dossier Settings Interface (uses existing aged-paper.png + hra.png) */
+.hra-settings-folder {
+  position: relative;
+  width: min(760px, 94vw);
+  padding: 14px 16px 18px;
+  background: linear-gradient(160deg, #746244 0%, #584831 55%, #463825 100%);
+  border: 1px solid #302619;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 1px 0 rgba(235, 215, 175, 0.22),
+    inset 0 -3px 10px rgba(0, 0, 0, 0.35),
+    0 24px 70px rgba(0, 0, 0, 0.8);
+  transform: scale(clamp(0.76, var(--menu-fit, 1), 1.18));
+}
+
+.hra-settings-folder::before {
+  content: '';
+  position: absolute;
+  inset: 7px 10px 10px 10px;
+  background: #c7b48d var(--hra-paper) center / cover;
+  opacity: 0.72;
+  transform: rotate(-0.8deg);
+  border: 1px solid #6e5c40;
+  pointer-events: none;
+}
+
+.hra-settings-clip {
+  position: absolute;
+  top: -10px;
+  right: 120px;
+  width: 58px;
+  height: 28px;
+  z-index: 3;
+  background: linear-gradient(180deg, #32322d 0%, #191916 100%);
+  border: 1px solid #0e0e0c;
+  border-radius: 2px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.hra-settings-clip::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: -12px;
+  height: 16px;
+  border: 2px solid #8a8373;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+.hra-settings-panel {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 28px 38px 26px;
+  color: #1f1912;
+  background:
+    radial-gradient(ellipse 38% 28% at 88% 88%, rgba(66, 46, 24, 0.34) 0%, transparent 72%),
+    radial-gradient(ellipse 26% 20% at 14% 12%, rgba(74, 54, 30, 0.24) 0%, transparent 70%),
+    radial-gradient(ellipse 46% 30% at 48% 6%, rgba(58, 42, 24, 0.18) 0%, transparent 75%),
+    linear-gradient(rgba(68, 52, 30, 0.26), rgba(48, 36, 20, 0.34)),
+    #b8a37c var(--hra-paper) center / cover;
+  border: 1px solid #5f4e34;
+  box-shadow:
+    inset 0 0 68px rgba(48, 34, 18, 0.62),
+    inset 0 0 18px rgba(28, 19, 10, 0.34),
+    0 5px 16px rgba(0, 0, 0, 0.48);
+  transform: none;
+  font-family: IAR-Mono, monospace;
+}
+
+.hra-settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+
+.hra-settings-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hra-settings-brand img {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: contain;
+  filter: grayscale(1) contrast(1.35) brightness(0.28);
+  mix-blend-mode: multiply;
+  opacity: 0.94;
+}
+
+.hra-settings-panel .hra-settings-kicker {
+  margin: 0;
+  color: #1c1610;
+  font: 700 13px/1.25 IAR-Mono, monospace;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hra-settings-panel .hra-settings-sub {
+  margin: 2px 0 0;
+  color: #2f261b;
+  font: 700 12px/1.25 IAR-Mono, monospace;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hra-settings-stamp {
+  padding: 7px 14px;
+  border: 2px solid #7e2820;
+  color: #7e2820;
+  text-align: center;
+  transform: rotate(-3deg);
+  background: rgba(126, 40, 32, 0.04);
+  opacity: 0.88;
+  box-shadow: inset 0 0 0 1px rgba(126, 40, 32, 0.25);
+}
+
+.hra-settings-stamp strong {
+  display: block;
+  font: 700 20px/1.05 IAR-Display, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.hra-settings-stamp span {
+  display: block;
+  margin-top: 2px;
+  font: 600 9px/1.15 IAR-Mono, monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.hra-settings-panel .hra-settings-title {
+  display: inline-block;
+  margin: 4px 0 22px;
+  padding: 0 18px 4px 0;
+  border-bottom: 2px solid #261f16;
+  color: #1f1912;
+  font: 700 34px/1.05 IAR-Mono, monospace;
+  letter-spacing: .01em;
+}
+
+.hra-settings-section {
+  display: grid;
+  gap: 10px;
+}
+
+.hra-setting-row {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.05fr) minmax(180px, 1.25fr) 54px;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0;
+  transition: opacity 140ms ease;
+}
+
+.hra-setting-row-display {
+  grid-template-columns: minmax(210px, 1fr) auto;
+}
+
+.hra-settings-panel .hra-setting-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #231d15;
+  font: 600 17px/1.25 IAR-Mono, monospace;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hra-settings-panel .hra-setting-toggle-label:hover .hra-setting-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hra-setting-static-label {
+  cursor: default !important;
+}
+
+.hra-setting-static-label:hover .hra-setting-name {
+  text-decoration: none !important;
+}
+
+.hra-setting-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: #2b251c;
+}
+
+.hra-setting-icon svg { width: 21px; height: 21px; }
+
+.hra-setting-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.hra-setting-name small {
+  margin-top: 2px;
+  color: #5e503c;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.hra-setting-row[data-enabled='false'] .hra-setting-toggle-label {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.hra-setting-row[data-enabled='false'] .hra-slider {
+  opacity: 0.45;
+}
+
+.hra-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 11px;
+  margin: 0;
+  border: 1.5px solid #2b251c;
+  border-radius: 0;
+  background: linear-gradient(
+    to right,
+    #2f281f 0%,
+    #2f281f var(--fill, 50%),
+    rgba(191, 174, 138, 0.72) var(--fill, 50%),
+    rgba(191, 174, 138, 0.72) 100%
+  );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.hra-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 22px;
+  border: 1.5px solid #231d15;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #dfd2b5 0%, #b5a37e 100%);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.hra-slider::-moz-range-thumb {
+  width: 18px;
+  height: 22px;
+  border: 1.5px solid #231d15;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #dfd2b5 0%, #b5a37e 100%);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.hra-slider-value {
+  text-align: right;
+  color: #231d15;
+  font: 700 16px/1 IAR-Mono, monospace;
+}
+
+.hra-settings-rule {
+  margin: 16px 0;
+  border: 0;
+  border-top: 1px solid rgba(56, 46, 33, 0.45);
+}
+
+.hra-onoff-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hra-settings-panel .hra-onoff-btn {
+  min-width: 78px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1.5px solid #3c3226;
+  background: rgba(204, 187, 152, 0.55);
+  color: #231d15;
+  font: 700 15px/1 IAR-Mono, monospace;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.hra-settings-panel .hra-onoff-btn[aria-pressed='true'] {
+  background: #2f281f;
+  border-color: #1c1711;
+  color: #e9dcbe;
+}
+
+.hra-settings-panel .hra-onoff-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.hra-settings-footer {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 6px;
+}
+
+.hra-settings-panel .hra-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 26px 10px 20px;
+  border: 1px solid #96835f;
+  background: linear-gradient(180deg, #d7c7a2 0%, #c1af86 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 248, 228, 0.4);
+  color: #1f1912;
+  font: 700 18px/1 IAR-Mono, monospace;
+  transform: rotate(-1.3deg);
+  cursor: pointer;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.hra-settings-panel .hra-back-button:hover {
+  filter: brightness(1.06);
+  transform: rotate(-1.3deg) translateY(-1px);
+}
+
+.hra-settings-panel :focus-visible {
+  outline: 2px solid #7e2820;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .hra-settings-panel { padding: 20px 18px 18px; }
+  .hra-settings-header { flex-direction: column; gap: 10px; }
+  .hra-settings-clip { display: none; }
+  .hra-setting-row { grid-template-columns: minmax(0, 1fr) 54px; gap: 8px 12px; }
+  .hra-slider { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hra-setting-row, .hra-settings-panel .hra-onoff-btn, .hra-settings-panel .hra-back-button { transition: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .main-menu-choice, .main-menu-nav { transition: none; }

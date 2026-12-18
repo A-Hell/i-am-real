@@ -1,20 +1,20 @@
-import { assetUrl } from './assets';
+import { decodeAudioAsset } from './runtimeAssets';
 import { getAudioPlaybackContext } from './audio';
 
 const cues = ['crt-startup', 'desk-slam', 'ending-theme', 'heartbeat', 'receiver-pickup',
   'telephone-line', 'telephone-ring', 'title-impact'] as const;
 type EndingCue = typeof cues[number];
+const endingPath = (cue: EndingCue) => `audio/ending/${cue}.ogg`;
+export const endingAudioPaths = cues.map(endingPath);
 const buffers = new Map<EndingCue, AudioBuffer>();
 let loading: Promise<unknown> | undefined;
 
 export function preloadEndingAudio() {
-  const audio = getAudioPlaybackContext();
-  if (!audio || loading) return;
-  loading = Promise.allSettled(cues.map(async cue => {
-    const response = await fetch(assetUrl(`audio/ending/${cue}.ogg`));
-    if (!response.ok) return;
-    buffers.set(cue, await audio.ctx.decodeAudioData(await response.arrayBuffer()));
-  }));
+  return loading ??= Promise.allSettled(cues.map(async cue => {
+    buffers.set(cue, await decodeAudioAsset(endingPath(cue)));
+  })).then(results => {
+    if (results.some(result => result.status === 'rejected')) loading = undefined;
+  });
 }
 
 export function createEndingAudio() {
@@ -24,7 +24,8 @@ export function createEndingAudio() {
     if (!buffer) return;
     const audio = getAudioPlaybackContext();
     if (!audio) return;
-    const { ctx, out } = audio;
+    const { ctx } = audio;
+    const out = cue === 'ending-theme' ? audio.music : audio.sfx;
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
     gain.gain.value = volume;

@@ -1,3 +1,5 @@
+import { assetUrl } from '../scene/assets';
+import { handbookIllustrations } from '../scene/handbookAssets';
 import { useEffect, useRef } from 'react';
 import { resolveDocumentSeal } from '../scene/assets';
 import { DeskOverlay } from './DeskOverlay';
@@ -109,7 +111,7 @@ export function Handbook({
                   <p className="handbook-kicker">Section 01 · Your Desk</p>
                   <h3>Desk Tools</h3>
                   <figure className="handbook-figure">
-                    <img src="/assets/handbook/desk-guide.png" alt="Desk objects: Call button, Handbook, Files, Notes, and Stamps" draggable={false} />
+                    <img src={assetUrl(handbookIllustrations.desk)} alt="Desk objects: Call button, Handbook, Files, Notes, and Stamps" draggable={false} />
                   </figure>
                   <ol className="handbook-steps">
                     <li><strong>Call:</strong> Bring in the next person waiting outside.</li>
@@ -145,7 +147,7 @@ export function Handbook({
                   <p className="handbook-kicker">Section 03 · Files</p>
                   <h3>Check Every Page</h3>
                   <figure className="handbook-figure">
-                    <img src="/assets/handbook/files-guide.png" alt="File inspection with arrows, question counter, and document question" draggable={false} />
+                    <img src={assetUrl(handbookIllustrations.files)} alt="File inspection with arrows, question counter, and document question" draggable={false} />
                   </figure>
                   <ul className="handbook-bullets">
                     <li><strong>1. Arrows:</strong> Always check the files behind page 1. Every record is ready from the start.</li>
@@ -181,7 +183,7 @@ export function Handbook({
                   <p className="handbook-kicker">Section 05 · Pin &amp; Compare</p>
                   <h3>Spot Mismatches</h3>
                   <figure className="handbook-figure">
-                    <img src="/assets/handbook/pin-compare-guide.png" alt="Comparing two pinned clues side by side and clicking Enquire" draggable={false} />
+                    <img src={assetUrl(handbookIllustrations.pins)} alt="Comparing two pinned clues side by side and clicking Enquire" draggable={false} />
                   </figure>
                   <ul className="handbook-bullets">
                     <li><strong>Pin 2 clues:</strong> Click highlighted facts in files or notes (for example: <em>"Born in 1980"</em> and <em>"School built 1995"</em>).</li>
@@ -195,7 +197,7 @@ export function Handbook({
                   <p className="handbook-kicker">Section 06 · Final Verdict</p>
                   <h3>Stamping the Form</h3>
                   <figure className="handbook-figure">
-                    <img src="/assets/handbook/stamp-guide.png" alt="Officer Final Determination box stamped Approved" draggable={false} />
+                    <img src={assetUrl(handbookIllustrations.stamp)} alt="Officer Final Determination box stamped Approved" draggable={false} />
                   </figure>
                   <ul className="handbook-bullets">
                     <li><strong>Stamp page 1:</strong> Pick up Approve or Terminate and click the <strong>Officer Final Determination</strong> box.</li>

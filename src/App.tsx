@@ -2,10 +2,14 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExtern
 import { InterrogationScene } from './components/InterrogationScene';
 import { DepartureFixture } from './components/DepartureFixture';
 import { ExpressionFixture } from './components/ExpressionFixture';
+import { StandaloneCredits } from './components/EndingSequence';
 import { MainMenu } from './components/MainMenu';
+import { LoadingScreen } from './components/LoadingScreen';
+import { loadUiFonts, warmUpcomingSubject } from './scene/startupAssets';
+import { OpeningBroadcast } from './components/OpeningBroadcast';
 import { EndingSequence } from './components/EndingSequence';
 import { ScreeningRoom } from './components/ScreeningRoom';
-import { assetUrl, decodeSprite, resolveDoor, resolveEnvironment, resolveHayesDeskSlam } from './scene/assets';
+import { assetUrl, decodeSprite, endingTitlePath, resolveDoor, resolveEnvironment, resolveHayesDeskSlam } from './scene/assets';
 import { preloadEndingAudio } from './scene/endingAudio';
 import { stopRoomAmbience, unlockAudio } from './scene/audio';
 import { preloadRecordedAudio } from './scene/recordedAudio';
@@ -17,26 +21,38 @@ const DevPanel = import.meta.env.DEV ? lazy(() => import('./components/DevPanel'
 
 export default function App() {
   const search = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null;
+  const view = search?.get('view');
+  useEffect(() => { if (view) void loadUiFonts(); }, [view]);
   if (search?.get('view') === 'departure') return <DepartureFixture />;
   if (search?.get('view') === 'expressions') return <ExpressionFixture />;
   if (search?.get('view') === 'game') return <GameEntry startInRoom />;
+  if (search?.get('view') === 'menu') return <GameEntry skipBroadcast />;
   const fixture = search ? getVisualFixture(search) : null;
   return fixture ? (
     <main className="scene-viewport"><InterrogationScene {...fixture} /></main>
   ) : <GameEntry />;
 }
 
-function GameEntry({ startInRoom = false }: { startInRoom?: boolean }) {
-  const [entry, setEntry] = useState<'menu' | 'blackout' | 'game'>(startInRoom ? 'game' : 'menu');
+function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom?: boolean; skipBroadcast?: boolean }) {
+  const [entry, setEntry] = useState<'loading' | 'broadcast' | 'menu' | 'credits' | 'blackout' | 'game'>(
+    startInRoom ? 'game' : skipBroadcast ? 'menu' : 'loading',
+  );
+  const [introHandoff, setIntroHandoff] = useState<{ allowAudio: boolean } | null>(null);
   const game = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { void preloadMenuArtwork(); }, []);
+  useEffect(() => { if (skipBroadcast) void preloadMenuArtwork(); }, [skipBroadcast]);
+  const finishLoading = useCallback(() => setEntry('broadcast'), []);
   const warmRoom = useCallback(() => {
+    setIntroHandoff(null);
     preloadEndingAudio();
     const layers = [...resolveEnvironment('room'), ...resolveDoor('closed'),
       ...resolveEnvironment('chair'), ...resolveEnvironment('desk')];
     void Promise.allSettled(layers.map(decodeSprite));
   }, []);
   const revealRoom = useCallback(() => setEntry('blackout'), []);
+  const finishBroadcast = useCallback((allowAudio: boolean) => {
+    setIntroHandoff({ allowAudio });
+    setEntry('menu');
+  }, []);
   const finishOpening = useCallback(() => {
     unlockAudio();
     setEntry('game');
@@ -47,13 +63,16 @@ function GameEntry({ startInRoom = false }: { startInRoom?: boolean }) {
   }, []);
 
   useEffect(() => {
-    preloadRecordedAudio();
+    if (entry === 'menu' || entry === 'game') preloadRecordedAudio();
     if (entry === 'game') game.current?.querySelector<HTMLButtonElement>('[aria-label="Call subject"]')?.focus({ preventScroll: true });
   }, [entry]);
 
   return (
     <>
-      {entry !== 'menu' && (
+      {entry === 'loading' && <LoadingScreen onDone={finishLoading} />}
+      {entry === 'broadcast' && <OpeningBroadcast onDone={finishBroadcast} />}
+      {entry === 'credits' && <StandaloneCredits onDone={() => setEntry('menu')} />}
+      {(entry === 'blackout' || entry === 'game') && (
         <div ref={element => {
           game.current = element;
           if (element) element.inert = entry !== 'game';
@@ -61,18 +80,33 @@ function GameEntry({ startInRoom = false }: { startInRoom?: boolean }) {
           <GameScreen developerControls={entry === 'game'} onReturn={returnToMenu} />
         </div>
       )}
-      {entry !== 'game' && <MainMenu onBegin={warmRoom} onCut={revealRoom} onComplete={finishOpening} />}
+      {(entry === 'menu' || entry === 'blackout') && (
+        <MainMenu
+          onBegin={warmRoom}
+          onCut={revealRoom}
+          onComplete={finishOpening}
+          startAudioOnMount={introHandoff?.allowAudio}
+          onCredits={() => {
+            setIntroHandoff(null);
+            setEntry('credits');
+          }}
+        />
+      )}
+      {entry === 'menu' && introHandoff && (
+        <div className="broadcast-menu-fade" aria-hidden="true" onAnimationEnd={() => setIntroHandoff(null)} />
+      )}
     </>
   );
 }
 
 function GameScreen({ developerControls, onReturn }: { developerControls: boolean; onReturn: () => void }) {
   const view = useSyncExternalStore(gameStore.subscribe, gameStore.getView);
+  useEffect(() => { warmUpcomingSubject(view.caseIndex); }, [view.caseIndex]);
   const isEnding = view.phase === 'hidden_ending_dialogue' || view.phase === 'hidden_ending_finale'
     || view.phase === 'ending_credits' || view.phase === 'shift_complete';
   useEffect(() => {
     const slam = resolveHayesDeskSlam();
-    void Promise.allSettled([decodeSprite(assetUrl('branding/ending-title.svg')), ...(slam ? [decodeSprite(slam)] : [])]);
+    void Promise.allSettled([decodeSprite(assetUrl(endingTitlePath)), ...(slam ? [decodeSprite(slam)] : [])]);
     const preload = () => preloadEndingAudio();
     window.addEventListener('pointerdown', preload, { once: true });
     window.addEventListener('keydown', preload, { once: true });

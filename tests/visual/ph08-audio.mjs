@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -35,10 +35,18 @@ export async function verifyPh08Audio(page, origin) {
     const urls = new WeakMap(), names = new WeakMap(), gainBySource = new WeakMap();
     const gainOwners = new WeakMap();
     window.ph08 = [];
-    const bytes = Response.prototype.arrayBuffer;
-    Response.prototype.arrayBuffer = async function () {
+    const blobs = new WeakMap();
+    const responseBlob = Response.prototype.blob;
+    Response.prototype.blob = async function () {
+      const blob = await responseBlob.call(this);
+      if (this.url.includes('/audio/ph08/')) blobs.set(blob, this.url);
+      return blob;
+    };
+    const bytes = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = async function () {
       const data = await bytes.call(this);
-      if (this.url.includes('/audio/ph08/')) urls.set(data, this.url);
+      const name = blobs.get(this);
+      if (name) urls.set(data, name);
       return data;
     };
     const decode = OfflineAudioContext.prototype.decodeAudioData;
@@ -138,9 +146,6 @@ export async function verifyPh08Audio(page, origin) {
   await click('.main-menu-choice:nth-of-type(2)');
   await until(`${selector('.main-menu-dialog')}?.open`);
   await key('Escape', 27);
-  await click('.main-menu-choice:nth-of-type(3)');
-  await until(`${selector('.main-menu-dialog')}?.open`);
-  await key('Escape', 27);
   assert.equal(starts(await events(), 'main-theme-preserving-humanity').length, 1);
 
   if (output) await delay(4000);
@@ -151,8 +156,8 @@ export async function verifyPh08Audio(page, origin) {
   records = await events();
   for (const name of ['officer-step-01','officer-step-02','menu-handle','menu-latch']) assert.equal(starts(records, name).length, 1);
   assert.equal(starts(records,'menu-latch')[0].phase, 'blackout');
-  assert.equal(starts(records,'menu-latch')[0].offset, 0.07);
-  assert.equal(starts(records,'officer-step-01')[0].offset, 0.075);
+  assert.equal(starts(records,'menu-latch')[0].offset, 0.038);
+  assert.equal(starts(records,'officer-step-01')[0].offset, 0);
   const fade = records.find(event => event.type === 'ramp' && event.name === 'main-theme-preserving-humanity' && event.value === 0);
   assert.ok(Math.abs(fade.seconds - 1.5) < 0.025);
   assert.ok(records.some(event => event.type === 'stop' && event.name === 'ventilation'));
@@ -170,7 +175,7 @@ export async function verifyPh08Audio(page, origin) {
   assert.equal(starts(records,'room-door-close').length, 1);
   const open = starts(records,'room-door-open')[0];
   const close = starts(records,'room-door-close')[0];
-  assert.ok(Math.abs(close.when - open.when + 0.12 - 1.323) < 0.07);
+  assert.ok(Math.abs(close.when - open.when + 0.125 - 1.323) < 0.07);
   assert.equal(starts(records,'main-theme-preserving-humanity').length, 1);
 
   await click('.subject-hotspot');
@@ -191,6 +196,9 @@ export async function verifyPh08Audio(page, origin) {
   await saveMix('dialogue-and-desk');
   records = await events();
   for (const name of ['paper-pickup','paper-rustle','stamp-pickup','stamp-impact']) assert.equal(starts(records,name).length, 1);
+  const stamp = starts(records,'stamp-impact')[0];
+  assert.equal(stamp.offset, 0);
+  assert.ok(Math.abs(stamp.when - stamp.now - 0.18) < 0.025);
   await click('[aria-label="Close inspection"]');
   for (let i = 0; i < 8 && !(await evaluate(phase('subject_departing'))); i++) {
     await until(`Boolean(${selector('.dialogue-line')})`);
@@ -206,5 +214,21 @@ export async function verifyPh08Audio(page, origin) {
   assert.equal(exit.length, 6);
   assert.ok(exit.slice(1).every((step, i) => step.name !== exit[i].name && step.level < exit[i].level));
   console.log('PASS 21 decoded assets, gesture, theme continuity/fade, menu latch, room motion sync, desk cues and departure');
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await page('Page.navigate', { url: origin });
+  await until(`Boolean(${selector('.main-menu-primary:enabled')})`);
+  await until('window.ph08.filter(event => event.type === "decode").length === 21');
+  await key('Tab', 9);
+  await until('window.ph08.some(event => event.type === "start" && event.name === "main-theme-preserving-humanity")');
+  await click('.main-menu-primary');
+  await until(`${phase('awaiting_call')} && !${selector('.main-menu-viewport')}`);
+  records = await events();
+  assert.equal(starts(records,'officer-step-01').length, 0);
+  assert.equal(starts(records,'officer-step-02').length, 0);
+  assert.equal(starts(records,'menu-handle').length, 0);
+  assert.equal(starts(records,'menu-latch').length, 1);
+  const briefFade = records.find(event => event.type === 'ramp' && event.name === 'main-theme-preserving-humanity' && event.value === 0);
+  assert.ok(Math.abs(briefFade.seconds - 0.24) < 0.025);
+  console.log('PASS reduced-motion menu fade, skipped travel cues and single cut latch');
   if (output) console.log('Post-compressor browser audio:', output);
 }

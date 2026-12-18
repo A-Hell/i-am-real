@@ -12,7 +12,7 @@ import type {
   SessionId,
   Verdict,
 } from '../contracts';
-import { playStampImpactSound } from '../scene/audio';
+import { playRoomRecording, playStampImpactSound } from '../scene/audio';
 import { resolveDeskObject, resolveDocumentPortrait, resolveDocumentSeal, resolveVerdictSeal } from '../scene/assets';
 import { paginate, splitText } from '../scene/pagination';
 import { DeskOverlay } from './DeskOverlay';
@@ -518,11 +518,11 @@ export function DocumentInspection({
 
     let cancelled = false;
     setStampAnimating(true);
+    const stopStampSound = playRoomRecording('stamp-impact', 0.86, 0.18);
     const contactTimer = window.setTimeout(() => {
       if (cancelled) return;
       acknowledgedRef.current = ackKey;
       setLocalStampInk(committedVerdict);
-      playStampImpactSound();
       ack(currentSessionId, cue.transitionId);
     }, 180);
     const liftTimer = window.setTimeout(() => {
@@ -533,6 +533,7 @@ export function DocumentInspection({
 
     return () => {
       cancelled = true;
+      stopStampSound?.();
       window.clearTimeout(contactTimer);
       window.clearTimeout(liftTimer);
     };

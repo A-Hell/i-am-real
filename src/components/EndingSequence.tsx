@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GameStoreAdapter, GameViewProjection } from '../contracts';
-import { assetUrl } from '../scene/assets';
-import { stopRoomAmbience } from '../scene/audio';
+import { assetUrl, endingTitlePath } from '../scene/assets';
+import { getAudioPlaybackContext, isAudioMuted, stopRoomAmbience } from '../scene/audio';
+import { playRecording, preloadRecordedAudio, recordingReady } from '../scene/recordedAudio';
 import { createEndingAudio } from '../scene/endingAudio';
 import { masterStyle, placeInMaster, stageStyle } from '../scene/geometry';
 import { DialoguePanel } from './DialoguePanel';
@@ -152,7 +153,7 @@ function HiddenEnding({ view, audio, advance, onCut }: {
   );
 }
 
-function Credits({ reduced, onDone }: { reduced: boolean; onDone: () => void }) {
+function Credits({ reduced, onDone, skipLabel }: { reduced: boolean; onDone: () => void; skipLabel?: string }) {
   const roll = useRef<HTMLDivElement>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -174,9 +175,53 @@ function Credits({ reduced, onDone }: { reduced: boolean; onDone: () => void }) 
       </div>)}
     </div>
     <button className="ending-skip" type="button" autoFocus onClick={onDone}>
-      {reduced ? 'Continue to report ›' : 'Skip Credits ›'}
+      {skipLabel ?? (reduced ? 'Continue to report ›' : 'Skip Credits ›')}
     </button>
   </section>;
+}
+
+export function StandaloneCredits({ onDone }: { onDone: () => void }) {
+  const [reduced] = useState(() => matchMedia(motionQuery).matches);
+  const finishedRef = useRef(false);
+  const musicSourceRef = useRef<AudioBufferSourceNode | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    preloadRecordedAudio();
+    const startMusic = async () => {
+      if (isAudioMuted()) return;
+      const audio = getAudioPlaybackContext();
+      if (!audio) return;
+      await recordingReady('theme');
+      if (!active || isAudioMuted() || musicSourceRef.current) return;
+      const playback = playRecording(audio.ctx, audio.music, 'theme', { level: 0, loop: true });
+      if (!playback) return;
+      musicSourceRef.current = playback.source;
+      playback.gain.gain.linearRampToValueAtTime(0.32, audio.ctx.currentTime + 1.0);
+    };
+    void startMusic();
+    return () => {
+      active = false;
+      try { musicSourceRef.current?.stop(); } catch { /* already stopped */ }
+      musicSourceRef.current = null;
+    };
+  }, []);
+
+  const handleDone = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    try { musicSourceRef.current?.stop(); } catch { /* already stopped */ }
+    musicSourceRef.current = null;
+    onDone();
+  };
+
+  return (
+    <main className="ending-viewport">
+      <div className="ending-stage" style={stageStyle}>
+        <Credits reduced={reduced} onDone={handleDone} skipLabel="Back to Main Menu ›" />
+      </div>
+    </main>
+  );
 }
 
 export function EndingSequence({ store, view, onReturn }: {
@@ -260,7 +305,7 @@ export function EndingSequence({ store, view, onReturn }: {
     <div className="ending-stage" style={stageStyle}>
       {screen === 'title' && <section className="ending-card ending-title" data-fading={fading} aria-label="I am real">
         <div className="ending-title-lockup">
-          <img src={assetUrl('branding/ending-title.svg')} alt="I AM REAL!" />
+          <img src={assetUrl(endingTitlePath)} alt="I AM REAL!" />
           <p aria-label={subtitle}>{reduced ? subtitle : subtitle.slice(0, revealed)}{!reduced && revealed > 0 && revealed < subtitle.length ? '_' : ''}</p>
         </div>
       </section>}

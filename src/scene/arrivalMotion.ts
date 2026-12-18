@@ -9,6 +9,8 @@ const originY = top + height;
 const { masterArtWidth, masterArtHeight, subjectCenterX } = STAGE_COORDINATES;
 export const travelPivot = `${100 * originX / masterArtWidth}% ${100 * originY / masterArtHeight}%`;
 const duration = 2100;
+const closeLead = 0.125;
+const entryDelayMs = 500;
 const timing: KeyframeAnimationOptions = { duration, fill: 'both' };
 const doorway = {
   entry: { open: 0, close: 0.63 },
@@ -68,10 +70,21 @@ export function playArrival(
   const stopCues: (() => void)[] = [];
   const direction = departing ? 'exit' : 'entry';
   let loadDeadline: number | undefined;
+  let entryDelayTimer: number | undefined;
 
   async function play() {
     if (!subject?.animate || !door?.animate || !seat?.animate ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    if (!departing) {
+      await new Promise<void>(resolve => {
+        entryDelayTimer = window.setTimeout(() => {
+          entryDelayTimer = undefined;
+          resolve();
+        }, entryDelayMs);
+      });
+      if (!active) return;
+    }
 
     const images = [subject.querySelector('img'), door.querySelector('img'), seat.querySelector('img')];
     const ready = await Promise.race([
@@ -100,7 +113,7 @@ export function playArrival(
         const proximity = departing ? 1 - progress : progress;
         return playRoomRecording(nextStep(), 0.32 + proximity * 0.36, contact * duration / 1000 - 0.075);
       }),
-      playRoomRecording('room-door-close', 0.68, close * duration / 1000 - 0.12),
+      playRoomRecording('room-door-close', 0.68, close * duration / 1000 - closeLead),
     ];
     for (const stop of sounds) if (stop) stopCues.push(stop);
     await Promise.all(tracks.map(track => track.finished));
@@ -113,13 +126,14 @@ export function playArrival(
     window.clearTimeout(loadDeadline);
     if (active) {
       // The reduced-motion/missing-art path closes immediately with the same contact.
-      if (!tracks.length) playRoomRecording('room-door-close', 0.68, 0, 0.12);
+      if (!tracks.length) playRoomRecording('room-door-close', 0.68, 0, closeLead - 0.004);
       onComplete();
     }
   });
 
   return () => {
     active = false;
+    window.clearTimeout(entryDelayTimer);
     window.clearTimeout(loadDeadline);
     tracks.forEach(track => track.cancel());
     if (!completed) stopCues.forEach(stop => stop());

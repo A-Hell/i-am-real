@@ -1,4 +1,4 @@
-import { assetUrl } from './assets';
+import { decodeAudioAsset } from './runtimeAssets';
 
 export const roomSteps = ['subjects-step-01', 'subjects-step-02', 'subjects-step-03',
   'subjects-step-04', 'subjects-step-05', 'subjects-step-06'] as const;
@@ -30,19 +30,16 @@ const files = {
 export type RecordedCue = keyof typeof files;
 const buffers = new Map<RecordedCue, AudioBuffer>();
 const pending = new Map<RecordedCue, Promise<AudioBuffer | undefined>>();
-let decoder: OfflineAudioContext | undefined;
+export const recordingPath = (cue: RecordedCue) => `audio/ph08/${files[cue]}.ogg`;
+export const recordedPaths = (Object.keys(files) as RecordedCue[]).map(recordingPath);
 
 export function preloadRecordedAudio() {
   for (const cue of Object.keys(files) as RecordedCue[]) {
     if (pending.has(cue)) continue;
-    const task = (async () => {
-      const response = await fetch(assetUrl(`audio/ph08/${files[cue]}.ogg`));
-      if (!response.ok) return;
-      decoder ??= new OfflineAudioContext(1, 1, 48000);
-      const buffer = await decoder.decodeAudioData(await response.arrayBuffer());
+    const task = decodeAudioAsset(recordingPath(cue)).then(buffer => {
       buffers.set(cue, buffer);
       return buffer;
-    })().catch(() => undefined);
+    }).catch(() => { pending.delete(cue); return undefined; });
     pending.set(cue, task);
   }
 }
@@ -56,7 +53,11 @@ export function playRecording(ctx: AudioContext, output: AudioNode, cue: Recorde
   if (!buffer) return;
   const source = ctx.createBufferSource();
   const gain = ctx.createGain();
-  gain.gain.value = level;
+  gain.gain.value = offset > 0 ? 0 : level;
+  if (offset > 0) {
+    gain.gain.setValueAtTime(0, when);
+    gain.gain.linearRampToValueAtTime(level, when + 0.003);
+  }
   source.buffer = buffer;
   source.loop = loop;
   source.connect(gain).connect(output);

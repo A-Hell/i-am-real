@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { getAudioVolume, isAudioMuted, setAudioMuted, setAudioVolume } from '../scene/audio';
+import { assetUrl, documentPaperPath, resolveDocumentSeal } from '../scene/assets';
+import { getAudioSettings, subscribeAudioSettings, updateAudioSettings } from '../scene/audio';
+import { getDisplaySettings, subscribeDisplaySettings, updateDisplaySettings } from '../scene/displaySettings';
 import { menuArtwork } from '../scene/menuAssets';
 import { createMenuAudio } from '../scene/menuAudio';
 import {
@@ -27,10 +29,12 @@ interface OpeningRun {
   played: Set<string>;
 }
 
-export function MainMenu({ onBegin, onCut, onComplete }: {
+export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMount = false }: {
   onBegin: () => void;
   onCut: () => void;
   onComplete: () => void;
+  onCredits?: () => void;
+  startAudioOnMount?: boolean;
 }) {
   const viewport = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -46,15 +50,18 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
   const camera = useRef(CENTER_CAMERA);
   const run = useRef<OpeningRun>();
   const audio = useRef<ReturnType<typeof createMenuAudio>>();
+  const introAudio = useRef(startAudioOnMount);
 
   const [hallwayReady, setHallwayReady] = useState(false);
   const [opening, setOpening] = useState(false);
   const [panel, setPanel] = useState<'settings' | 'credits' | null>(null);
-  const [sound, setSound] = useState(() => !isAudioMuted());
-  const [volume, setVolume] = useState(getAudioVolume);
-  const [cameraMovement, setCameraMovement] = useState(true);
+  const [audioSettings, setAudioSettings] = useState(getAudioSettings);
+  const [displaySettings, setDisplaySettings] = useState(getDisplaySettings);
   const [systemReduced, setSystemReduced] = useState(() => matchMedia(reducedMotionQuery).matches);
-  const motion = cameraMovement && !systemReduced;
+  const motion = displaySettings.cameraMovement && !systemReduced;
+
+  useEffect(() => subscribeAudioSettings(setAudioSettings), []);
+  useEffect(() => subscribeDisplaySettings(setDisplaySettings), []);
 
   useLayoutEffect(() => {
     const frame = viewport.current!;
@@ -81,6 +88,7 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
     const playback = createMenuAudio();
     audio.current = playback;
     const activate = () => { void playback.activate(); };
+    if (introAudio.current) activate();
     window.addEventListener('pointerdown', activate, { passive: true });
     window.addEventListener('keydown', activate, { passive: true });
     return () => {
@@ -144,13 +152,13 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
           onCut();
         } else if (animate) {
           applyMenuCamera(hallway, approachCamera(active.camera, elapsed));
-          if (elapsed >= 450 && elapsed < 600 && !active.played.has('officer-step-01')) {
+          if (elapsed >= 375 && elapsed < 525 && !active.played.has('officer-step-01')) {
             active.played.add('officer-step-01');
-            audio.current?.effect('officer-step-01', 0.075);
+            audio.current?.effect('officer-step-01');
           }
-          if (elapsed >= 1030 && elapsed < 1180 && !active.played.has('officer-step-02')) {
+          if (elapsed >= 955 && elapsed < 1105 && !active.played.has('officer-step-02')) {
             active.played.add('officer-step-02');
-            audio.current?.effect('officer-step-02', 0.075);
+            audio.current?.effect('officer-step-02');
           }
           if (elapsed >= OPENING.contact) {
             const turn = ease((elapsed - OPENING.contact) / (OPENING.cut - OPENING.contact));
@@ -230,49 +238,223 @@ export function MainMenu({ onBegin, onCut, onComplete }: {
       <div ref={stage} className="main-menu-stage" style={{ width: MENU_WIDTH, height: MENU_HEIGHT }}
         onPointerMove={trackCamera} onPointerLeave={() => { pointer.current = { x: 0, y: 0 }; }}>
         <div ref={world} className="main-menu-world">
-          <img className="main-menu-plate" src={menuArtwork.hallway} alt="Closed interrogation room door in a dim hallway"
+          <img className="main-menu-plate" src={menuArtwork('hallway')} alt="Closed interrogation room door in a dim hallway"
             draggable={false} onLoad={() => setHallwayReady(true)} onError={() => setHallwayReady(true)} />
           <div className="menu-light-falloff" aria-hidden="true" />
           <div ref={lamp} className="menu-lamp" aria-hidden="true" />
           <nav className="main-menu-nav" aria-label="Main menu" aria-hidden={opening || undefined}
             data-loading={!hallwayReady}>
-            <img className="main-menu-logo" src={menuArtwork.logo} alt="I AM REAL!" draggable={false} />
+            <img className="main-menu-logo" src={menuArtwork('logo')} alt="I AM REAL!" draggable={false} />
             <button type="button" className="main-menu-choice main-menu-primary" disabled={!hallwayReady || opening} onClick={begin}>Begin Shift</button>
             <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={() => openPanel('settings')}>Settings</button>
-            <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={() => openPanel('credits')}>Credits</button>
+            <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={() => {
+              if (onCredits) {
+                if (run.current) return;
+                audio.current?.dispose();
+                onCredits();
+              } else {
+                openPanel('credits');
+              }
+            }}>Credits</button>
           </nav>
-          <img ref={reach} className="opening-hand" style={handStyle} src={menuArtwork.reach} alt="" draggable={false} />
-          <img ref={grip} className="opening-hand" style={handStyle} src={menuArtwork.grip} alt="" draggable={false} />
+          <img ref={reach} className="opening-hand" style={handStyle} src={menuArtwork('reach')} alt="" draggable={false} />
+          <img ref={grip} className="opening-hand" style={handStyle} src={menuArtwork('grip')} alt="" draggable={false} />
         </div>
         <div className="main-menu-vignette" aria-hidden="true" />
         <dialog ref={dialog} className="main-menu-dialog" aria-labelledby="main-menu-dialog-title">
           {panel && (
-            <div className="main-menu-panel">
-              <h2 id="main-menu-dialog-title">{panel === 'settings' ? 'Settings' : 'Credits'}</h2>
-              {panel === 'settings' ? (
-                <>
-                  <label>Sound effects<input type="checkbox" checked={sound} onChange={event => {
-                    setSound(event.target.checked);
-                    setAudioMuted(!event.target.checked);
-                    if (event.target.checked) void audio.current?.activate();
-                  }} /></label>
-                  <label>Volume<input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => {
-                    const level = Number(event.target.value);
-                    setVolume(level);
-                    setAudioVolume(level);
-                  }} /></label>
-                  <label>Camera movement<input type="checkbox" checked={motion} disabled={systemReduced}
-                    onChange={event => setCameraMovement(event.target.checked)} /></label>
-                </>
-              ) : (
-                <>
-                  <p>I am real.</p>
-                  <p>Creative Director — Armaghan</p>
-                  <p>Final game credits pending approval.</p>
-                </>
-              )}
-              <button type="button" ref={back} onClick={() => dialog.current?.close()}>Back</button>
-            </div>
+            panel === 'settings' ? (
+              <div
+                className="hra-settings-folder"
+                style={{ '--hra-paper': `url('${assetUrl(documentPaperPath)}')` } as React.CSSProperties}
+              >
+                <div className="hra-settings-clip" aria-hidden="true" />
+                <div className="main-menu-panel hra-settings-panel">
+                  <header className="hra-settings-header">
+                    <div className="hra-settings-brand">
+                      <img src={resolveDocumentSeal('hra')} alt="" draggable={false} />
+                      <div>
+                        <p className="hra-settings-kicker">Human Recognition Authority</p>
+                        <p className="hra-settings-sub">Personnel Interface</p>
+                      </div>
+                    </div>
+                    <div className="hra-settings-stamp" aria-hidden="true">
+                      <strong>System Settings</strong>
+                      <span>Confidential — Internal Use Only</span>
+                    </div>
+                  </header>
+
+                  <h2 id="main-menu-dialog-title" className="hra-settings-title">Settings</h2>
+
+                  <section className="hra-settings-section" aria-label="Audio settings">
+                    {([
+                      {
+                        id: 'master',
+                        label: 'Master Volume',
+                        enabled: !audioSettings.masterMuted,
+                        volume: audioSettings.masterVolume,
+                        onToggle: () => {
+                          const nextMuted = !audioSettings.masterMuted;
+                          updateAudioSettings({ masterMuted: nextMuted });
+                          if (!nextMuted) void audio.current?.activate();
+                        },
+                        onVolume: (v: number) => updateAudioSettings({ masterVolume: v }),
+                        icon: (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+                            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                            <path d="M18.8 5.8a9 9 0 0 1 0 12.4" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        id: 'music',
+                        label: 'Music',
+                        enabled: audioSettings.musicEnabled,
+                        volume: audioSettings.musicVolume,
+                        onToggle: () => updateAudioSettings({ musicEnabled: !audioSettings.musicEnabled }),
+                        onVolume: (v: number) => updateAudioSettings({ musicVolume: v }),
+                        icon: (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M9 18V5l11-2v13" />
+                            <circle cx="6.5" cy="18" r="2.5" fill="currentColor" />
+                            <circle cx="17.5" cy="16" r="2.5" fill="currentColor" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        id: 'ambience',
+                        label: 'Background Ambience',
+                        enabled: audioSettings.ambienceEnabled,
+                        volume: audioSettings.ambienceVolume,
+                        onToggle: () => updateAudioSettings({ ambienceEnabled: !audioSettings.ambienceEnabled }),
+                        onVolume: (v: number) => updateAudioSettings({ ambienceVolume: v }),
+                        icon: (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                            <line x1="3" y1="12" x2="5" y2="12" />
+                            <line x1="8" y1="8" x2="8" y2="16" />
+                            <line x1="12" y1="4" x2="12" y2="20" />
+                            <line x1="16" y1="9" x2="16" y2="15" />
+                            <line x1="19" y1="12" x2="21" y2="12" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        id: 'sfx',
+                        label: 'Sound Effects',
+                        enabled: audioSettings.sfxEnabled,
+                        volume: audioSettings.sfxVolume,
+                        onToggle: () => updateAudioSettings({ sfxEnabled: !audioSettings.sfxEnabled }),
+                        onVolume: (v: number) => updateAudioSettings({ sfxVolume: v }),
+                        icon: (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3" fill="currentColor" />
+                            <line x1="12" y1="2.5" x2="12" y2="5.5" />
+                            <line x1="12" y1="18.5" x2="12" y2="21.5" />
+                            <line x1="2.5" y1="12" x2="5.5" y2="12" />
+                            <line x1="18.5" y1="12" x2="21.5" y2="12" />
+                            <line x1="5.2" y1="5.2" x2="7.3" y2="7.3" />
+                            <line x1="16.7" y1="16.7" x2="18.8" y2="18.8" />
+                            <line x1="18.8" y1="5.2" x2="16.7" y2="7.3" />
+                            <line x1="7.3" y1="16.7" x2="5.2" y2="18.8" />
+                          </svg>
+                        ),
+                      },
+                    ] as const).map(row => {
+                      const pct = Math.round(row.volume * 100);
+                      const effectivelyMuted = row.id !== 'master' && audioSettings.masterMuted;
+                      const active = row.enabled && !effectivelyMuted;
+                      return (
+                        <div className="hra-setting-row" key={row.id} data-enabled={active}>
+                          <button
+                            type="button"
+                            className="hra-setting-toggle-label"
+                            role="switch"
+                            aria-checked={row.enabled}
+                            aria-label={`Toggle ${row.label}: ${row.enabled ? 'On' : 'Off'}`}
+                            title={row.enabled ? `Mute ${row.label}` : `Unmute ${row.label}`}
+                            onClick={row.onToggle}
+                          >
+                            <span className="hra-setting-icon">{row.icon}</span>
+                            <span className="hra-setting-name">{row.label}</span>
+                          </button>
+                          <input
+                            id={`hra-slider-${row.id}`}
+                            className="hra-slider"
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.01"
+                            value={row.volume}
+                            aria-label={`${row.label} volume`}
+                            style={{ '--fill': `${pct}%` } as React.CSSProperties}
+                            onChange={event => row.onVolume(Number(event.target.value))}
+                          />
+                          <output className="hra-slider-value" htmlFor={`hra-slider-${row.id}`}>
+                            {active ? `${pct}%` : 'MUTE'}
+                          </output>
+                        </div>
+                      );
+                    })}
+                  </section>
+
+                  <hr className="hra-settings-rule" />
+
+                  <section className="hra-settings-section" aria-label="Display settings">
+                    <div className="hra-setting-row hra-setting-row-display" data-enabled={motion}>
+                      <span className="hra-setting-toggle-label hra-setting-static-label">
+                        <span className="hra-setting-icon">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8z" fill="currentColor" />
+                            <circle cx="12" cy="13.2" r="3" fill="#d9c7a1" stroke="#2b251c" strokeWidth="1.2" />
+                          </svg>
+                        </span>
+                        <span className="hra-setting-name">
+                          Camera Movement
+                          {systemReduced && <small>Reduced motion active</small>}
+                        </span>
+                      </span>
+                      <div className="hra-onoff-group" role="group" aria-label="Camera Movement">
+                        <button
+                          type="button"
+                          className="hra-onoff-btn"
+                          aria-pressed={motion}
+                          disabled={systemReduced}
+                          onClick={() => updateDisplaySettings({ cameraMovement: true })}
+                        >
+                          {motion ? '[ ON ]' : 'ON'}
+                        </button>
+                        <button
+                          type="button"
+                          className="hra-onoff-btn"
+                          aria-pressed={!motion}
+                          disabled={systemReduced}
+                          onClick={() => updateDisplaySettings({ cameraMovement: false })}
+                        >
+                          {!motion ? '[ OFF ]' : 'OFF'}
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+
+                  <hr className="hra-settings-rule" />
+
+                  <footer className="hra-settings-footer">
+                    <button type="button" className="hra-back-button" ref={back} onClick={() => dialog.current?.close()}>
+                      <span aria-hidden="true">◄</span> Back
+                    </button>
+                  </footer>
+                </div>
+              </div>
+            ) : (
+              <div className="main-menu-panel">
+                <h2 id="main-menu-dialog-title">Credits</h2>
+                <p>I am real.</p>
+                <p>Creative Director — Armaghan</p>
+                <p>Final game credits pending approval.</p>
+                <button type="button" ref={back} onClick={() => dialog.current?.close()}>Back</button>
+              </div>
+            )
           )}
         </dialog>
       </div>

@@ -11,15 +11,12 @@ import type {
   Verdict,
 } from '../contracts';
 import {
-  isAudioMuted,
   playAudioCue,
   playNotebookSound,
   playPageTurnSound,
   playPaperRustleSound,
   playPaperSound,
   playStampPickupSound,
-  subscribeAudioMute,
-  toggleAudioMuted,
   unlockAudio,
 } from '../scene/audio';
 import { DialoguePanel, QuestionPanel, type QuestionMenu } from './DialoguePanel';
@@ -30,9 +27,10 @@ import { InterrogationScene, type StampPickupOrigin } from './InterrogationScene
 import { Notebook, type NotebookTab } from './Notebook';
 import '../styles/investigation.css';
 
+const shownShiftNotices = new Set<string>();
+
 export function ScreeningRoom({ store, audioReady = true }: { store: GameStoreAdapter; audioReady?: boolean }) {
   const view = useSyncExternalStore(store.subscribe, store.getView);
-  const muted = useSyncExternalStore(subscribeAudioMute, isAudioMuted);
   const playedAudioIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -58,31 +56,7 @@ export function ScreeningRoom({ store, audioReady = true }: { store: GameStoreAd
     }
   }, [view.presentation.audioEvents]);
 
-  return (
-    <>
-      <ScreeningSession key={`${view.sessionId}/${view.caseIndex}`} store={store} view={view} />
-      <button
-        type="button"
-        className="audio-toggle"
-        aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-        aria-pressed={muted}
-        title={muted ? 'Unmute audio' : 'Mute audio'}
-        onClick={() => toggleAudioMuted()}
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-          {muted ? (
-            <>
-              <line x1="22" y1="9" x2="16" y2="15" />
-              <line x1="16" y1="9" x2="22" y2="15" />
-            </>
-          ) : (
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-          )}
-        </svg>
-      </button>
-    </>
-  );
+  return <ScreeningSession key={`${view.sessionId}/${view.caseIndex}`} store={store} view={view} />;
 }
 
 function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: GameViewProjection }) {
@@ -116,6 +90,13 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
   useEffect(() => () => {
     if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (phase === 'awaiting_call' && view.caseIndex === 0 && !shownShiftNotices.has(sessionId)) {
+      shownShiftNotices.add(sessionId);
+      showNotice('Review the Officer Handbook before beginning your shift.');
+    }
+  }, [phase, sessionId, showNotice, view.caseIndex]);
 
   const arrivalId = pendingTransition?.kind === 'subject_entrance_complete' ? pendingTransition.transitionId : undefined;
   const departureId = pendingTransition?.kind === 'subject_departure_complete' ? pendingTransition.transitionId : undefined;

@@ -5,6 +5,9 @@ import deskPlacement from '../../docs/art-reference/desk-placement.json';
 import { SUBJECT_IDS } from '../contracts';
 import type { CharacterSpriteState, DeskObjectId, DeskOverlayId, DocumentSealId, DoorVisualState, SubjectId } from '../contracts';
 
+import { assetUrl } from './runtimeAssets';
+export { assetUrl } from './runtimeAssets';
+
 type AssetSources = readonly string[];
 export type MasterRect = readonly [x: number, y: number, width: number, height: number];
 type CharacterFrame = CharacterSpriteState | 'blink' | 'desk-slam';
@@ -13,19 +16,17 @@ const characters: Record<SubjectId, {
   states: Partial<Record<CharacterFrame, { path: string }>>;
 }> = characterManifest.characters;
 
-const root = `${import.meta.env.BASE_URL}assets/`;
-export const assetUrl = (path: string) => `${root}${path}`;
 const url = assetUrl;
 const environment = (name: string) => url(`environment/${name}.png`);
 
 const environmentLayers = {
-  room: environment('room'),
-  chair: environment('chair'),
-  desk: environment('desk'),
+  room: 'room',
+  chair: 'chair',
+  desk: 'desk',
 } as const;
 
 export function resolveEnvironment(layer: keyof typeof environmentLayers): AssetSources {
-  return [environmentLayers[layer]];
+  return [environment(environmentLayers[layer])];
 }
 
 export function resolveDoor(state: DoorVisualState): AssetSources {
@@ -38,11 +39,10 @@ export function resolveDeskObject(id: DeskObjectId) {
   return id === 'call-pressed' ? [url(path), url(deskPlacement.objects['call-idle'].path)] : [url(path)];
 }
 
+const overlays = { ...deskPlacement.overlays, 'notebook-open': { path: 'overlays/notebook-open-unruled.png' } };
+
 export function resolveDeskOverlay(id: DeskOverlayId) {
-  if (id === 'notebook-open') {
-    return url('overlays/notebook-open-unruled.png');
-  }
-  return url(deskPlacement.overlays[id].path);
+  return url(overlays[id].path);
 }
 
 export const documentSlot = deskPlacement.documentSlot.normalized_xywh;
@@ -52,7 +52,7 @@ export function resolveDocumentSeal(id: DocumentSealId) {
 }
 
 export function resolveDocumentPortrait(key: string | null): string | null {
-  return key && SUBJECT_IDS.some(id => id === key) ? url(`portraits/${key}-id.png`) : null;
+  return key && SUBJECT_IDS.some(id => id === key) ? url(portraitPath(key as SubjectId)) : null;
 }
 
 export function resolveVerdictSeal(verdict: import('../contracts').Verdict): string {
@@ -87,17 +87,45 @@ export function resolveExpressionSources(subjectId: SubjectId): AssetSources {
     .map(([, frame]) => url(frame.path));
 }
 
-const spriteDecodes = new Map<string, Promise<void>>();
+const sealIds = ['hra', 'national-administration', 'civil-registry', 'verification', 'continuity', 'approved', 'terminated'] as const;
+export const deskAndRoomPaths = [
+  ...[...Object.values(environmentLayers), 'door-open', 'door-closed'].map(name => `environment/${name}.png`),
+  ...Object.values(deskPlacement.objects).map(({ path }) => path),
+  ...Object.values(overlays).map(({ path }) => path),
+  ...sealIds.map(id => `documents/seals/${id}.png`),
+];
+export const subjectArtPaths = (id: SubjectId) => Object.values(characters[id].states).map(frame => frame.path);
+export const portraitPath = (id: SubjectId) => `portraits/${id}-id.png`;
+export const documentPaperPath = 'documents/aged-paper.png';
+export const endingTitlePath = 'branding/ending-title.svg';
 
-export function decodeSprite(src: string): Promise<void> {
-  const cached = spriteDecodes.get(src);
-  if (cached) return cached;
-  const image = new Image();
-  image.src = src;
-  const decoded = image.decode().catch(error => {
-    spriteDecodes.delete(src);
-    throw error;
-  });
-  spriteDecodes.set(src, decoded);
-  return decoded;
+const spriteDecodes = new Map<string, Promise<HTMLImageElement>>();
+const pinnedSprites = new Map<string, Promise<HTMLImageElement>>();
+const spriteLimit = 28;
+
+export function loadSprite(src: string, pin = false): Promise<HTMLImageElement> {
+  const pinned = pinnedSprites.get(src);
+  if (pinned) return pinned;
+  let task = spriteDecodes.get(src);
+  if (!task) {
+    const image = new Image();
+    image.src = src;
+    task = image.decode().then(() => image).catch(error => {
+      spriteDecodes.delete(src);
+      pinnedSprites.delete(src);
+      throw error;
+    });
+  }
+  spriteDecodes.delete(src);
+  if (pin) pinnedSprites.set(src, task);
+  else {
+    spriteDecodes.set(src, task);
+    const oldest = spriteDecodes.keys().next().value;
+    if (spriteDecodes.size > spriteLimit && oldest) spriteDecodes.delete(oldest);
+  }
+  return task;
+}
+
+export async function decodeSprite(src: string) {
+  await loadSprite(src);
 }

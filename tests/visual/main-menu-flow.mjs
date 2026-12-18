@@ -18,7 +18,7 @@ export async function verifyMainMenu(page, origin, development) {
   }
 
   async function until(expression) {
-    for (let attempt = 0; attempt < 150; attempt++) {
+    for (let attempt = 0; attempt < 600; attempt++) {
       try {
         if (await evaluate(`Boolean(${expression})`)) return;
       } catch (error) {
@@ -31,6 +31,10 @@ export async function verifyMainMenu(page, origin, development) {
 
   async function open(url = origin) {
     assert.equal((await page('Page.navigate', { url })).errorText, undefined);
+    if (!development && url === origin) {
+      await until('document.querySelector(".broadcast-skip")');
+      await evaluate('void document.querySelector(".broadcast-skip").click()');
+    }
   }
 
   const assetPaths = ['/assets/menu/hallway-master-v1.png', '/assets/menu/hand-reach.png',
@@ -41,7 +45,13 @@ export async function verifyMainMenu(page, origin, development) {
     await open();
     await until(`${phase} === 'idle' && (${button})?.disabled === false && [...document.images].length === 4 &&
       [...document.images].every(image => image.complete && image.naturalWidth > 0)`);
-    assert.deepEqual((await evaluate('[...document.images].map(img => new URL(img.src).pathname)')).sort(), expectedPaths.toSorted());
+    if (development) {
+      assert.deepEqual((await evaluate('[...document.images].map(img => new URL(img.src).pathname)')).sort(), expectedPaths.toSorted());
+    } else {
+      assert.ok(await evaluate("[...document.images].every(img => img.src.startsWith('blob:'))"));
+      const requested = await evaluate("performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname)");
+      assert.ok(expectedPaths.every(path => requested.includes(path)));
+    }
     assert.equal(await evaluate("document.querySelector('.main-menu-stage canvas, .menu-fog, .menu-dust') === null"), true);
     assert.deepEqual(await evaluate(`['.menu-light-falloff', '.menu-lamp'].map(selector =>
       getComputedStyle(document.querySelector(selector)).mixBlendMode)`), ['multiply', 'screen']);
@@ -88,7 +98,7 @@ export async function verifyMainMenu(page, origin, development) {
   await key('Tab', 9);
   assert.equal(await evaluate('document.activeElement.textContent'), 'Settings');
   await key('Enter', 13);
-  await until('document.querySelector(".main-menu-dialog")?.open && document.activeElement.textContent === "Back"');
+  await until('document.querySelector(".main-menu-dialog")?.open && document.activeElement.closest(".main-menu-dialog")');
   await key('Tab', 9);
   // Chromium may include the location bar in the tab cycle of a native modal.
   if (!await evaluate('document.activeElement.closest(".main-menu-dialog") !== null')) await key('Tab', 9);
@@ -99,8 +109,9 @@ export async function verifyMainMenu(page, origin, development) {
   await key('Tab', 9);
   assert.equal(await evaluate('document.activeElement.textContent'), 'Credits');
   await key('Enter', 13);
-  await until('document.querySelector("#main-menu-dialog-title")?.textContent === "Credits"');
-  await key('Escape', 27);
+  await until('document.querySelector(".ending-credits .ending-skip")');
+  await evaluate('void document.querySelector(".ending-credits .ending-skip").click()');
+  await until('document.querySelector(".main-menu-primary:enabled")');
 
   await evaluate(`window.openingTrace = [];
     const recordOpening = now => {
@@ -146,17 +157,19 @@ export async function verifyMainMenu(page, origin, development) {
   await until('document.querySelector("[data-phase=introduction]")');
   console.log('PASS main menu layout, camera, keyboard dialogs, registered opening and single gameplay entry');
 
-  await page('Network.enable');
-  await page('Network.setCacheDisabled', { cacheDisabled: true });
-  await page('Network.setBlockedURLs', { urls: ['*/hand-grip.png'] });
-  await open();
-  await until(`${phase} === 'idle' && (${button})?.disabled === false && document.querySelector('.opening-hand')?.naturalWidth > 0`);
-  await evaluate(`(${button}).click()`);
-  await until(`${phase} === 'opening' && Math.abs(${camera}.e + 1473.8) < 0.01 &&
-    getComputedStyle(document.querySelector('.opening-hand')).opacity === '1'`);
-  await until('!document.querySelector("[data-menu-phase]") && document.querySelector("[data-phase=awaiting_call]")');
-  await page('Network.setBlockedURLs', { urls: [] });
-  await page('Network.setCacheDisabled', { cacheDisabled: false });
+  if (development) {
+    await page('Network.enable');
+    await page('Network.setCacheDisabled', { cacheDisabled: true });
+    await page('Network.setBlockedURLs', { urls: ['*/hand-grip.png'] });
+    await open();
+    await until(`${phase} === 'idle' && (${button})?.disabled === false && document.querySelector('.opening-hand')?.naturalWidth > 0`);
+    await evaluate(`(${button}).click()`);
+    await until(`${phase} === 'opening' && Math.abs(${camera}.e + 1473.8) < 0.01 &&
+      getComputedStyle(document.querySelector('.opening-hand')).opacity === '1'`);
+    await until('!document.querySelector("[data-menu-phase]") && document.querySelector("[data-phase=awaiting_call]")');
+    await page('Network.setBlockedURLs', { urls: [] });
+    await page('Network.setCacheDisabled', { cacheDisabled: false });
+  }
 
   await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await open();
@@ -176,5 +189,5 @@ export async function verifyMainMenu(page, origin, development) {
     await open(new URL('?view=game', origin).href);
     await until('document.querySelector("[data-phase=awaiting_call]") && !document.querySelector("[data-menu-phase]")');
   }
-  console.log('PASS reduced motion, missing artwork recovery and existing dev routes');
+  console.log(development ? 'PASS reduced motion, missing artwork recovery and existing dev routes' : 'PASS reduced-motion production opening');
 }

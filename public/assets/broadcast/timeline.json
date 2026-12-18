@@ -1,0 +1,370 @@
+{
+  "duration": 105.12,
+  "titleAt": 98.229,
+  "titleFadeAt": 103.72,
+  "blackAt": 104.95,
+  "canvas": [
+    1672,
+    941
+  ],
+  "screenRatio": "4:3",
+  "cuts": [
+    [
+      0,
+      0,
+      "CRT power"
+    ],
+    [
+      2.8,
+      1,
+      "National seal"
+    ],
+    [
+      5.465,
+      2,
+      "Department seal"
+    ],
+    [
+      11.112,
+      3,
+      "The incident"
+    ],
+    [
+      13.97,
+      33,
+      "Androids in public"
+    ],
+    [
+      19.541,
+      4,
+      "Resemblance"
+    ],
+    [
+      21.324,
+      5,
+      "Speech"
+    ],
+    [
+      23.334,
+      6,
+      "Living among us"
+    ],
+    [
+      25.487,
+      7,
+      "Unaware"
+    ],
+    [
+      28.624,
+      8,
+      "Childhood"
+    ],
+    [
+      30.99,
+      9,
+      "Home"
+    ],
+    [
+      32.19,
+      10,
+      "Family"
+    ],
+    [
+      33.855,
+      11,
+      "Memory"
+    ],
+    [
+      37.397,
+      12,
+      "Neither is love"
+    ],
+    [
+      39.663,
+      13,
+      "Human Recognition Act"
+    ],
+    [
+      43.65,
+      34,
+      "Renewal booklet"
+    ],
+    [
+      47.1,
+      14,
+      "Expiry"
+    ],
+    [
+      50.604,
+      15,
+      "Refusal"
+    ],
+    [
+      54.877,
+      16,
+      "Cooperation"
+    ],
+    [
+      58.429,
+      17,
+      "Verification officers"
+    ],
+    [
+      66.302,
+      18,
+      "Records"
+    ],
+    [
+      69.17,
+      19,
+      "Testimony"
+    ],
+    [
+      70.34,
+      20,
+      "Assessment"
+    ],
+    [
+      76.729,
+      21,
+      "Recognition"
+    ],
+    [
+      81.792,
+      22,
+      "Those who are not"
+    ],
+    [
+      83.811,
+      23,
+      "Termination"
+    ],
+    [
+      86.74,
+      24,
+      "Protection"
+    ],
+    [
+      92.216,
+      25,
+      "Insistence"
+    ],
+    [
+      93.791,
+      26,
+      "Pleading"
+    ],
+    [
+      95.46,
+      27,
+      "They will tell you"
+    ],
+    [
+      98.229,
+      28,
+      "I am real"
+    ]
+  ],
+  "lines": [
+    {
+      "id": "01A",
+      "line": "Attention, citizens.",
+      "start": 2.8,
+      "speech_end": 4.745,
+      "next": 5.465
+    },
+    {
+      "id": "01B",
+      "line": "The following is an official message from the Department of Human Recognition.",
+      "start": 5.465,
+      "speech_end": 10.212,
+      "next": 11.112
+    },
+    {
+      "id": "02A",
+      "line": "Following the national security incident, the presence of unauthorized androids within our society was confirmed.",
+      "start": 11.112,
+      "speech_end": 18.641,
+      "next": 19.541
+    },
+    {
+      "id": "02B",
+      "line": "They resemble us.",
+      "start": 19.541,
+      "speech_end": 20.844,
+      "next": 21.324
+    },
+    {
+      "id": "02C",
+      "line": "They speak like us.",
+      "start": 21.324,
+      "speech_end": 22.854,
+      "next": 23.334
+    },
+    {
+      "id": "02D",
+      "line": "They live amongst us.",
+      "start": 23.334,
+      "speech_end": 24.727,
+      "next": 25.487
+    },
+    {
+      "id": "03A",
+      "line": "Some may not even be aware of what they are.",
+      "start": 25.487,
+      "speech_end": 27.864,
+      "next": 28.624
+    },
+    {
+      "id": "03B",
+      "line": "They may remember a childhood.",
+      "start": 28.624,
+      "speech_end": 30.51,
+      "next": 30.99
+    },
+    {
+      "id": "03C",
+      "line": "A home.",
+      "start": 30.99,
+      "speech_end": 31.71,
+      "next": 32.19
+    },
+    {
+      "id": "03D",
+      "line": "A family.",
+      "start": 32.19,
+      "speech_end": 33.075,
+      "next": 33.855
+    },
+    {
+      "id": "03E",
+      "line": "Memories are not proof of humanity.",
+      "start": 33.855,
+      "speech_end": 36.477,
+      "next": 37.397
+    },
+    {
+      "id": "03F",
+      "line": "Neither is love.",
+      "start": 37.397,
+      "speech_end": 38.363,
+      "next": 39.663
+    },
+    {
+      "id": "04A",
+      "line": "Under the Human Recognition Act, all citizens are required to undergo periodic verification.",
+      "start": 39.663,
+      "speech_end": 46.4,
+      "next": 47.1
+    },
+    {
+      "id": "04B",
+      "line": "Recognition expires after twelve months.",
+      "start": 47.1,
+      "speech_end": 49.924,
+      "next": 50.604
+    },
+    {
+      "id": "04C",
+      "line": "Refusal to comply will be treated as an admission.",
+      "start": 50.604,
+      "speech_end": 54.097,
+      "next": 54.877
+    },
+    {
+      "id": "04D",
+      "line": "Cooperation protects our nation.",
+      "start": 54.877,
+      "speech_end": 57.529,
+      "next": 58.429
+    },
+    {
+      "id": "05A",
+      "line": "Appointed verification officers have been entrusted with the responsibility of preserving human society.",
+      "start": 58.429,
+      "speech_end": 65.552,
+      "next": 66.302
+    },
+    {
+      "id": "05B",
+      "line": "Through examination of personal records, testimony, and documented history, each claim to humanity is carefully assessed.",
+      "start": 66.302,
+      "speech_end": 76.049,
+      "next": 76.729
+    },
+    {
+      "id": "05C",
+      "line": "Those recognized as human will be permitted to return to society.",
+      "start": 76.729,
+      "speech_end": 81.092,
+      "next": 81.792
+    },
+    {
+      "id": "05D",
+      "line": "Those who are not...",
+      "start": 81.792,
+      "speech_end": 82.811,
+      "next": 83.811
+    },
+    {
+      "id": "05E",
+      "line": "Will be terminated.",
+      "start": 83.811,
+      "speech_end": 85.54,
+      "next": 86.74
+    },
+    {
+      "id": "05F",
+      "line": "Citizens are reminded that these measures exist for their own protection.",
+      "start": 86.74,
+      "speech_end": 91.176,
+      "next": 92.216
+    },
+    {
+      "id": "06A",
+      "line": "They will insist.",
+      "start": 92.216,
+      "speech_end": 93.241,
+      "next": 93.791
+    },
+    {
+      "id": "06B",
+      "line": "They will plead.",
+      "start": 93.791,
+      "speech_end": 94.91,
+      "next": 95.46
+    },
+    {
+      "id": "06C",
+      "line": "They will tell you...",
+      "start": 95.46,
+      "speech_end": 96.579,
+      "next": 98.229
+    },
+    {
+      "id": "06D",
+      "line": "I am real.",
+      "start": 98.229,
+      "speech_end": 99.287,
+      "next": 100.487
+    }
+  ],
+  "captionSplits": {
+    "02A": [
+      13.97,
+      "the presence"
+    ],
+    "04A": [
+      42.1,
+      "all citizens"
+    ],
+    "05A": [
+      62.05,
+      "the responsibility"
+    ],
+    "05B": [
+      70.34,
+      "and documented"
+    ]
+  }
+}

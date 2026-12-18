@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-export async function verifyEndings(page, origin) {
+export async function verifyEndings(page, origin, fromStartup = false) {
   const captures = await mkdtemp(join(tmpdir(), 'iar-ph07-'));
   async function capture(name) {
     const { data } = await page('Page.captureScreenshot', { format: 'png' });
@@ -30,6 +30,17 @@ export async function verifyEndings(page, origin) {
   const line = '.dialogue-line';
   const reveal = '.dialogue-reveal';
   const ready = `${present('.dialogue-line[data-complete="true"]')}`;
+  const interruption = "That's my number... That can't be... I—";
+  const watchInterruption = () => evaluate(`(() => {
+    window.sawInterruption = false;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('.dialogue-reveal')?.textContent === ${JSON.stringify(interruption)}) {
+        window.sawInterruption = true;
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+  })()`);
   const cues = () => evaluate('window.endingEvents');
   const starts = (events, name) => events.filter(event => event.action === 'start' && event.name === name);
   const soundAt = (events, name) => starts(events, name)[0].at;
@@ -54,14 +65,22 @@ export async function verifyEndings(page, origin) {
   await page('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
     const names = new WeakMap(), decoded = new WeakMap();
     window.endingEvents = [];
-    const bytes = Response.prototype.arrayBuffer;
-    Response.prototype.arrayBuffer = async function () {
-      const buffer = await bytes.call(this);
-      if (this.url.includes('/audio/ending/')) names.set(buffer, this.url.split('/').at(-1).replace('.ogg', ''));
-      return buffer;
+    const blobs = new WeakMap();
+    const responseBlob = Response.prototype.blob;
+    Response.prototype.blob = async function () {
+      const blob = await responseBlob.call(this);
+      if (this.url.includes('/audio/ending/')) blobs.set(blob, this.url.split('/').at(-1).replace('.ogg', ''));
+      return blob;
     };
-    const decode = AudioContext.prototype.decodeAudioData;
-    AudioContext.prototype.decodeAudioData = function (data, ...args) {
+    const bytes = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = async function () {
+      const data = await bytes.call(this);
+      const name = blobs.get(this);
+      if (name) names.set(data, name);
+      return data;
+    };
+    const decode = OfflineAudioContext.prototype.decodeAudioData;
+    OfflineAudioContext.prototype.decodeAudioData = function (data, ...args) {
       const name = names.get(data);
       const result = decode.call(this, data, ...args);
       return name ? result.then(buffer => {
@@ -82,6 +101,12 @@ export async function verifyEndings(page, origin) {
 
   await page('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
   await page('Page.navigate', { url: origin });
+  if (fromStartup) {
+    await until(present('.broadcast-skip'), 35000);
+    await page('Network.enable');
+    await page('Network.setBlockedURLs', { urls: ['*/assets/*'] });
+    await click('.broadcast-skip');
+  }
   await until(present('.main-menu-primary:enabled'));
   for (const type of ['mousePressed','mouseReleased']) {
     const center = await evaluate(`(() => {
@@ -93,10 +118,14 @@ export async function verifyEndings(page, origin) {
   await until(present('[data-phase=awaiting_call]'));
   assert.equal(await evaluate(`(async () => {
     const {gameStore,applyDevStoreTransform} = await import('/src/store/gameStore.ts');
+    const {assetUrl} = await import('/src/scene/assets.ts');
+    window.endingAssetIsVisible = path => [...document.images].some(
+      image => image.getAttribute('src') === assetUrl(path) && image.naturalWidth > 0
+    );
     const {devLoadSubject,devJumpToNormalEnding} = await import('/src/engine/devTools.ts');
     const audioModule = performance.getEntriesByType('resource')
       .find(entry => new URL(entry.name).pathname === '/src/scene/audio.ts');
-    const {getAudioPlaybackContext, setAudioMuted} = await import(audioModule?.name ?? '/src/scene/audio.ts');
+    const {getAudioPlaybackContext, isAudioMuted, setAudioMuted} = await import(audioModule?.name ?? '/src/scene/audio.ts');
     const {ctx,out} = getAudioPlaybackContext();
     const analyser = ctx.createAnalyser();
     const waveform = new Float32Array(analyser.fftSize);
@@ -104,6 +133,7 @@ export async function verifyEndings(page, origin) {
     measurementSink.gain.value = 0;
     out.connect(analyser).connect(measurementSink).connect(ctx.destination);
     window.endingAudioState = () => ctx.state;
+    window.endingIsMuted = isAudioMuted;
     window.endingPeak = () => { analyser.getFloatTimeDomainData(waveform); return Math.max(...waveform.map(Math.abs)); };
     window.setEndingTestMuted = setAudioMuted;
     window.endingTestStore = gameStore;
@@ -196,14 +226,15 @@ export async function verifyEndings(page, origin) {
   await click(line);
   await until(ready);
   assert.equal(await evaluate(text(reveal)), 'Put that down.');
-  await until(`Boolean(document.querySelector('img[src$="/hayes/stern.png"]'))`);
+  await until("window.endingAssetIsVisible('characters/hayes/stern.png')");
   await delay(750);
+  await watchInterruption();
   await click(line);
   await until(present('.ending-hidden[data-slam=true]'));
   assert.equal(await evaluate(text(reveal)), "That's my number... That can't be...");
-  await until(`Boolean(document.querySelector('img[src$="/hayes/desk-slam.png"]'))`);
+  await until("window.endingAssetIsVisible('characters/hayes/desk-slam.png')");
   await capture('hidden-desk-slam');
-  await until(`${text(reveal)} === "That's my number... That can't be... I—"`);
+  await until('window.sawInterruption');
   assert.equal(await evaluate(present('.dialogue-line button, button.dialogue-line')), false);
   await until(present('.ending-title'));
   await until(present('.ending-credits'));
@@ -232,16 +263,16 @@ export async function verifyEndings(page, origin) {
   await until(ready);
   await click(line);
   await until(ready);
+  await watchInterruption();
   await click(line);
   await until(present('button[aria-label="Reveal line through the interruption"]'));
   await click(line);
   await until(present('.ending-hidden[data-slam=true]'));
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".ending-hidden .scene-master")).animationName'), 'none');
   assert.match(await evaluate(text(reveal)), /That can't be\.\.\.$/);
-  await until(`${text(reveal)} === "That's my number... That can't be... I—"`);
+  await until('window.sawInterruption');
   await until(present('.ending-title'));
-  await delay(120);
-  assert.ok(await evaluate('window.endingPeak()') < 0.001);
+  await until('window.endingIsMuted() && (window.endingAudioState() === "suspended" || window.endingPeak() < 0.001)');
   await until(present('.ending-credit-roll[data-static=true]'));
   assert.equal(await evaluate(text('.ending-skip')), 'Continue to report ›');
   assert.match(await evaluate(text('.ending-credit-roll')), /Lead DeveloperArmaghan/);

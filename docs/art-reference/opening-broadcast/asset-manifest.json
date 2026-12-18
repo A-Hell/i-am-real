@@ -1,0 +1,50 @@
+{
+  "approval": "V5 final creative pass approved by Creative Director",
+  "assets": {
+    "sheet": {
+      "path": "art/archival-plates.webp",
+      "bytes": 90852,
+      "sha256": "6f71b077132c10dba082f9ca8bff59d5b15a67192297c261482519eb64f1d597"
+    },
+    "new": {
+      "path": "art/approved-picture-plates.webp",
+      "bytes": 144206,
+      "sha256": "220cecd7734938dd2063e4701aa8427fa6fc2e8a3882c420794eb57f7c4a15e4"
+    },
+    "abstract": {
+      "path": "art/identity-plates.webp",
+      "bytes": 212222,
+      "sha256": "263ea3991d0edfc464ecf1c0d5a2a98fd8a7227348fcb3aa6b1ac98e49dd3bb6"
+    },
+    "room": {
+      "path": "art/interrogation-room.webp",
+      "bytes": 36672,
+      "sha256": "e0c0ef46496c9698c04143c38275427330834210b35138e9abc389a4fbda285c"
+    },
+    "mouth": {
+      "path": "art/mouth-articulation.webp",
+      "bytes": 240666,
+      "sha256": "7132a365c4b828af9d8a2df1fe5ebef9a68657ccfe65799f48405026d78c3944"
+    },
+    "national": {
+      "path": "art/national-seal.png",
+      "bytes": 34698,
+      "sha256": "e6f826b1121a13855f3d815e2e4bbfbc31b191746ccf9b9894a8d4d1d08b0e47"
+    },
+    "hra": {
+      "path": "art/hra-seal.png",
+      "bytes": 42476,
+      "sha256": "8e4f8ac5252425d3bb706314e1ca98f063170c3d12d1246cdea724daa0985683"
+    },
+    "title": {
+      "path": "art/title-lockup.png",
+      "bytes": 28103,
+      "sha256": "3bad70fe5b7fceadf97d43f8766b5f5faaec369c2b63fb0cf87bf66c5271cb8c"
+    },
+    "narration": {
+      "path": "audio/broadcast-a2-final-mix.mp3",
+      "bytes": 855020,
+      "sha256": "d465b9d686e5d5bbda44a84cd28d8b0933eb8d0e13510cccb5c3ccca2edde74d"
+    }
+  }
+}

@@ -1,17 +1,10 @@
-@font-face {
-  font-family: IAR-Display;
-  src: url('/assets/fonts/oswald-bold.ttf') format('truetype');
-  font-display: swap;
-  font-weight: 700;
-}
-
 .interrogation-stage {
   --screening-ink: #f1e3c9;
   --screening-muted: #c3ae8c;
   --screening-accent: #e6bc7e;
   --screening-rule: #796347;
   --screening-surface: #232119;
-  --screening-paper: url('/assets/documents/aged-paper.png');
+  --screening-paper: var(--prepared-paper, url('/assets/documents/aged-paper.png'));
   --screening-size: clamp(.72rem, min(1.0cqw, 1.78cqh), 1.24rem);
 }
 
@@ -672,7 +665,7 @@
   gap: .18em;
   padding: .42em .75em;
   border: 1px solid #6b5438;
-  background: #e1cfa7 url('/assets/documents/aged-paper.png') center / cover;
+  background: #e1cfa7 var(--prepared-paper, url('/assets/documents/aged-paper.png')) center / cover;
   color: #2b2117;
   text-align: left;
   box-shadow: 0 .3cqh .75cqh #0c07049e;
@@ -1208,23 +1201,4 @@
   .handbook-page-left { border-right: 0; border-bottom: 1px solid #967b54; }
 }
 
-.audio-toggle {
-  position: fixed;
-  top: 12px;
-  right: 14px;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #c3ae8c;
-  opacity: .76;
-  cursor: pointer;
-  transition: color 140ms ease, opacity 140ms ease;
-}
-.audio-toggle:hover { color: #f1e3c9; opacity: 1; }
-.audio-toggle:focus-visible { outline: none; }
-.audio-toggle svg { width: 22px; height: 22px; }
+

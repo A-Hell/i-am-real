@@ -2,41 +2,154 @@ import type { AudioCueId, ChatterAudioProfile, SubjectId } from '../contracts';
 import { playRecording, preloadRecordedAudio, recordingReady, type RecordedCue } from './recordedAudio';
 
 const MUTE_STORAGE_KEY = 'iar_audio_muted';
+const SETTINGS_STORAGE_KEY = 'iar_audio_settings';
+
+export type AudioChannel = 'music' | 'ambience' | 'sfx';
+
+export interface AudioSettings {
+  masterMuted: boolean;
+  masterVolume: number;
+  musicEnabled: boolean;
+  musicVolume: number;
+  ambienceEnabled: boolean;
+  ambienceVolume: number;
+  sfxEnabled: boolean;
+  sfxVolume: number;
+}
+
+const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+  masterMuted: false,
+  masterVolume: 0.5,
+  musicEnabled: true,
+  musicVolume: 0.8,
+  ambienceEnabled: true,
+  ambienceVolume: 0.8,
+  sfxEnabled: true,
+  sfxVolume: 0.8,
+};
 
 let ctx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
+let musicBus: GainNode | null = null;
+let ambienceBus: GainNode | null = null;
+let sfxBus: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
 let ambienceStarted = false;
 let roomAudioRequested = false;
-let volume = 0.5;
 const roomRecordings = new Set<AudioBufferSourceNode>();
 let roomAmbienceSources: AudioScheduledSourceNode[] = [];
 let roomAmbienceBus: GainNode | null = null;
 let buzzTimer: number | null = null;
 let ambientTimers: number[] = [];
 let suspendTimer: number | null = null;
-let muted = readStoredMute();
+let settings: AudioSettings = readStoredSettings();
 const muteListeners = new Set<(muted: boolean) => void>();
+const settingsListeners = new Set<(next: AudioSettings) => void>();
 
-function readStoredMute(): boolean {
+function clamp01(value: number, fallback: number): number {
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+}
+
+function readStoredSettings(): AudioSettings {
+  let storedMuted = false;
   try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+    storedMuted = typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SETTINGS_STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<AudioSettings>;
+      return {
+        masterMuted: typeof parsed.masterMuted === 'boolean' ? parsed.masterMuted : storedMuted,
+        masterVolume: clamp01(Number(parsed.masterVolume), DEFAULT_AUDIO_SETTINGS.masterVolume),
+        musicEnabled: typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : true,
+        musicVolume: clamp01(Number(parsed.musicVolume), DEFAULT_AUDIO_SETTINGS.musicVolume),
+        ambienceEnabled: typeof parsed.ambienceEnabled === 'boolean' ? parsed.ambienceEnabled : true,
+        ambienceVolume: clamp01(Number(parsed.ambienceVolume), DEFAULT_AUDIO_SETTINGS.ambienceVolume),
+        sfxEnabled: typeof parsed.sfxEnabled === 'boolean' ? parsed.sfxEnabled : true,
+        sfxVolume: clamp01(Number(parsed.sfxVolume), DEFAULT_AUDIO_SETTINGS.sfxVolume),
+      };
+    }
   } catch {
-    return false;
+    // Ignore storage errors in restricted environments.
+  }
+  return { ...DEFAULT_AUDIO_SETTINGS, masterMuted: storedMuted };
+}
+
+function persistSettings(next: AudioSettings): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(MUTE_STORAGE_KEY, next.masterMuted ? '1' : '0');
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage errors in restricted environments.
   }
 }
 
+function applyGainValues(): void {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  masterGain?.gain.setTargetAtTime(settings.masterMuted ? 0 : 2 * settings.masterVolume, now, 0.04);
+  musicBus?.gain.setTargetAtTime(settings.musicEnabled ? settings.musicVolume : 0, now, 0.04);
+  ambienceBus?.gain.setTargetAtTime(settings.ambienceEnabled ? settings.ambienceVolume : 0, now, 0.04);
+  sfxBus?.gain.setTargetAtTime(settings.sfxEnabled ? settings.sfxVolume : 0, now, 0.04);
+}
+
+export function getAudioSettings(): AudioSettings {
+  return settings;
+}
+
+export function subscribeAudioSettings(listener: (next: AudioSettings) => void): () => void {
+  settingsListeners.add(listener);
+  return () => settingsListeners.delete(listener);
+}
+
+export function updateAudioSettings(patch: Partial<AudioSettings>): void {
+  const prevMuted = settings.masterMuted;
+  settings = {
+    ...settings,
+    ...patch,
+    masterVolume: patch.masterVolume !== undefined ? clamp01(patch.masterVolume, settings.masterVolume) : settings.masterVolume,
+    musicVolume: patch.musicVolume !== undefined ? clamp01(patch.musicVolume, settings.musicVolume) : settings.musicVolume,
+    ambienceVolume: patch.ambienceVolume !== undefined ? clamp01(patch.ambienceVolume, settings.ambienceVolume) : settings.ambienceVolume,
+    sfxVolume: patch.sfxVolume !== undefined ? clamp01(patch.sfxVolume, settings.sfxVolume) : settings.sfxVolume,
+  };
+  persistSettings(settings);
+
+  if (suspendTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(suspendTimer);
+    suspendTimer = null;
+  }
+
+  applyGainValues();
+
+  if (settings.masterMuted && ctx && typeof window !== 'undefined') {
+    const targetCtx = ctx;
+    suspendTimer = window.setTimeout(() => {
+      suspendTimer = null;
+      if (settings.masterMuted && targetCtx.state === 'running') {
+        void targetCtx.suspend().catch(() => {});
+      }
+    }, 180);
+  } else if (!settings.masterMuted && roomAudioRequested) {
+    unlockAudio();
+  }
+
+  if (prevMuted !== settings.masterMuted) {
+    muteListeners.forEach((fn) => fn(settings.masterMuted));
+  }
+  settingsListeners.forEach((fn) => fn(settings));
+}
+
 export function isAudioMuted(): boolean {
-  return muted;
+  return settings.masterMuted;
 }
 
 export function getAudioVolume(): number {
-  return volume;
+  return settings.masterVolume;
 }
 
 export function setAudioVolume(level: number): void {
-  volume = level;
-  if (masterGain && ctx) masterGain.gain.setTargetAtTime(muted ? 0 : 2 * level, ctx.currentTime, 0.04);
+  updateAudioSettings({ masterVolume: level });
 }
 
 export function subscribeAudioMute(listener: (isMuted: boolean) => void): () => void {
@@ -45,39 +158,20 @@ export function subscribeAudioMute(listener: (isMuted: boolean) => void): () => 
 }
 
 export function setAudioMuted(nextMuted: boolean): void {
-  muted = nextMuted;
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(MUTE_STORAGE_KEY, nextMuted ? '1' : '0');
-    }
-  } catch {
-    // Ignore storage errors in restricted environments.
-  }
-  if (suspendTimer !== null && typeof window !== 'undefined') {
-    window.clearTimeout(suspendTimer);
-    suspendTimer = null;
-  }
-  if (masterGain && ctx) {
-    masterGain.gain.setTargetAtTime(nextMuted ? 0 : 2 * volume, ctx.currentTime, 0.04);
-    if (nextMuted && typeof window !== 'undefined') {
-      const targetCtx = ctx;
-      suspendTimer = window.setTimeout(() => {
-        suspendTimer = null;
-        if (muted && targetCtx.state === 'running') {
-          void targetCtx.suspend().catch(() => {});
-        }
-      }, 180);
-    }
-  }
-  if (!nextMuted && roomAudioRequested) unlockAudio();
-  muteListeners.forEach((fn) => fn(nextMuted));
+  updateAudioSettings({ masterMuted: nextMuted });
 }
 
 export function toggleAudioMuted(): void {
-  setAudioMuted(!muted);
+  setAudioMuted(!settings.masterMuted);
 }
 
-function getContext(): { ctx: AudioContext; out: GainNode } | null {
+function getContext(): {
+  ctx: AudioContext;
+  out: GainNode;
+  music: GainNode;
+  ambience: GainNode;
+  sfx: GainNode;
+} | null {
   if (typeof window === 'undefined') return null;
   const AudioCtx =
     window.AudioContext ??
@@ -94,14 +188,26 @@ function getContext(): { ctx: AudioContext; out: GainNode } | null {
       comp.attack.value = 0.003;
       comp.release.value = 0.15;
       masterGain = ctx.createGain();
-      masterGain.gain.value = muted ? 0 : 2 * volume;
+      masterGain.gain.value = settings.masterMuted ? 0 : 2 * settings.masterVolume;
       masterGain.connect(comp).connect(ctx.destination);
+
+      musicBus = ctx.createGain();
+      musicBus.gain.value = settings.musicEnabled ? settings.musicVolume : 0;
+      musicBus.connect(masterGain);
+
+      ambienceBus = ctx.createGain();
+      ambienceBus.gain.value = settings.ambienceEnabled ? settings.ambienceVolume : 0;
+      ambienceBus.connect(masterGain);
+
+      sfxBus = ctx.createGain();
+      sfxBus.gain.value = settings.sfxEnabled ? settings.sfxVolume : 0;
+      sfxBus.connect(masterGain);
     }
     if (ctx.state === 'suspended') {
       void ctx.resume().catch(() => {});
     }
-    if (!masterGain) return null;
-    return { ctx, out: masterGain };
+    if (!masterGain || !musicBus || !ambienceBus || !sfxBus) return null;
+    return { ctx, out: sfxBus, music: musicBus, ambience: ambienceBus, sfx: sfxBus };
   } catch {
     return null;
   }
@@ -127,14 +233,14 @@ function getNoiseBuffer(audioCtx: AudioContext): AudioBuffer {
 }
 
 function startAmbience(): void {
-  if (ambienceStarted || muted) return;
+  if (ambienceStarted || settings.masterMuted) return;
   const audio = getContext();
   if (!audio) return;
   ambienceStarted = true;
 
-  const { ctx: c, out } = audio;
+  const { ctx: c, ambience } = audio;
   const room = c.createGain();
-  room.connect(out);
+  room.connect(ambience);
   roomAmbienceBus = room;
   const now = c.currentTime;
 
@@ -175,7 +281,7 @@ function startAmbience(): void {
     if (typeof window === 'undefined') return;
     const delayMs = 8500 + Math.random() * 10000;
     buzzTimer = window.setTimeout(() => {
-      if (!muted && ctx && masterGain && ctx.state === 'running') {
+      if (!settings.masterMuted && ctx && masterGain && ctx.state === 'running') {
         const t = ctx.currentTime;
         const dur = 0.55 + Math.random() * 0.85;
         const osc = ctx.createOscillator();
@@ -204,7 +310,7 @@ function startAmbience(): void {
       timer = window.setTimeout(() => {
         ambientTimers = ambientTimers.filter(id => id !== timer);
         if (roomAmbienceBus !== room) return;
-        if (!muted && c.state === 'running') playRecording(c, room, cue, { level });
+        if (!settings.masterMuted && c.state === 'running') playRecording(c, room, cue, { level });
         schedule();
       }, min + Math.random() * spread);
       ambientTimers.push(timer);
@@ -233,16 +339,16 @@ export function stopRoomAmbience(): void {
 export function unlockAudio(): void {
   roomAudioRequested = true;
   preloadRecordedAudio();
-  if (muted) return;
+  if (settings.masterMuted) return;
   const audio = getContext();
   if (audio && !ambienceStarted) startAmbience();
 }
 
 export function playRoomRecording(cue: RecordedCue, level: number, delay = 0, offset = 0) {
-  if (muted) return;
+  if (settings.masterMuted) return;
   const audio = getContext();
   if (!audio) return;
-  const playback = playRecording(audio.ctx, audio.out, cue, {
+  const playback = playRecording(audio.ctx, audio.sfx, cue, {
     level, when: audio.ctx.currentTime + delay, offset,
   });
   if (!playback) return;
@@ -263,7 +369,7 @@ function playNoiseBurst(
   filterType: BiquadFilterType = 'bandpass',
   destination?: AudioNode,
 ): void {
-  if (muted) return;
+  if (settings.masterMuted) return;
   const audio = getContext();
   if (!audio) return;
   const { ctx: c, out } = audio;
@@ -283,7 +389,8 @@ function playNoiseBurst(
 }
 
 export function playStampImpactSound(): void {
-  playRoomRecording('stamp-impact', 0.86);
+  // The approved file's main transient is at 129 ms. Start just before it on ink contact.
+  playRoomRecording('stamp-impact', 0.86, 0, 0.125);
 }
 
 export function playStampPickupSound(): void {
@@ -291,7 +398,7 @@ export function playStampPickupSound(): void {
 }
 
 export function playPinClickSound(): void {
-  if (muted) return;
+  if (settings.masterMuted) return;
   const audio = getContext();
   if (!audio) return;
   const { ctx: c, out } = audio;
@@ -319,7 +426,7 @@ export function playPaperRustleSound(): void {
 
 /** Lifting the spiral notebook or handbook (soft cover thump + muted page rustle). */
 export function playNotebookSound(): void {
-  if (muted) return;
+  if (settings.masterMuted) return;
   const audio = getContext();
   if (!audio) return;
   const { ctx: c, out } = audio;
@@ -484,7 +591,7 @@ export function playChatterBlip(
   profile: ChatterAudioProfile,
   subjectId?: SubjectId | null,
 ): void {
-  if (muted) return;
+  if (settings.masterMuted) return;
   const audio = getContext();
   if (!audio) return;
   const { ctx: c, out } = audio;

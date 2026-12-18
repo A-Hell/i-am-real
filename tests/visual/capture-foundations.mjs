@@ -13,15 +13,20 @@ import { verifyMainMenu } from './main-menu-flow.mjs';
 import { gameUrl } from './game-url.mjs';
 import { verifyEndings } from './ending-flow.mjs';
 import { verifyPh08Audio } from './ph08-audio.mjs';
+import { verifyStartup } from './startup-flow.mjs';
+import { verifyBroadcast } from './broadcast-flow.mjs';
 
 const executable = process.env.IAR_VISUAL_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const origin = process.argv[2] ?? 'http://127.0.0.1:5192/';
 const gameOrigin = gameUrl(origin);
+const menuOrigin = process.argv.includes('--production') ? origin : new URL('?view=menu', origin).href;
 const output = fileURLToPath(new URL('./ph02-c01/', import.meta.url));
 const tempRoot = await realpath(tmpdir());
 const profile = await mkdtemp(join(tempRoot, 'iar-visual-'));
 const browser = spawn(executable, [
   '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+  ...(process.argv.some(arg => arg === '--broadcast' || arg === '--broadcast-full')
+    ? ['--autoplay-policy=no-user-gesture-required'] : []),
   '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
 ], { stdio: 'ignore', windowsHide: true });
 const browserExit = new Promise(resolve => browser.once('exit', resolve));
@@ -75,12 +80,21 @@ try {
   const page = (method, params) => send(method, params, sessionId);
   await page('Page.enable');
   const deskPass = process.argv.find(arg => arg === '--desk-before' || arg === '--desk-after');
-  if (process.argv.includes('--ph08-audio')) {
-    await verifyPh08Audio(page, origin);
+  if (process.argv.includes('--startup')) {
+    await verifyStartup(page, origin);
+  } else if (process.argv.includes('--broadcast') || process.argv.includes('--broadcast-full')) {
+    await verifyBroadcast(page, origin, {
+      production: process.argv.includes('--production'),
+      full: process.argv.includes('--broadcast-full'),
+    });
+  } else if (process.argv.includes('--ph08-audio')) {
+    await verifyPh08Audio(page, menuOrigin);
+  } else if (process.argv.includes('--startup-endings')) {
+    await verifyEndings(page, origin, true);
   } else if (process.argv.includes('--endings')) {
-    await verifyEndings(page, origin);
+    await verifyEndings(page, menuOrigin);
   } else if (process.argv.includes('--main-menu')) {
-    await verifyMainMenu(page, origin, !process.argv.includes('--production'));
+    await verifyMainMenu(page, menuOrigin, !process.argv.includes('--production'));
   } else if (process.argv.includes('--character-motion') || process.argv.includes('--campaign')) {
     await verifyCharacterMotion(page, gameOrigin, process.argv.includes('--campaign'));
   } else if (process.argv.includes('--record-presentation')) {

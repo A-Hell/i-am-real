@@ -1,4 +1,4 @@
-﻿import { getAudioPlaybackContext, isAudioMuted } from './audio';
+import { getAudioPlaybackContext, isAudioMuted } from './audio';
 import { playRecording, preloadRecordedAudio, recordingReady, type RecordedCue } from './recordedAudio';
 
 const menuMix = {
@@ -21,9 +21,16 @@ export function createMenuAudio() {
   let atmosphereStarted = false;
   let music: ReturnType<typeof playRecording>;
 
-  function play(cue: RecordedCue, level: number, offset = 0, loop = false) {
+  function play(
+    cue: RecordedCue,
+    level: number,
+    offset = 0,
+    loop = false,
+    channel: 'music' | 'ambience' | 'sfx' = 'sfx',
+  ) {
     if (!context) return;
-    const playback = playRecording(context.ctx, context.out, cue, { level, offset, loop });
+    const target = context[channel];
+    const playback = playRecording(context.ctx, target, cue, { level, offset, loop });
     if (!playback) return;
     active.add(playback.source);
     playback.source.addEventListener('ended', () => active.delete(playback.source), { once: true });
@@ -57,16 +64,17 @@ export function createMenuAudio() {
     waiting = false;
     if (phase !== 'idle' || isAudioMuted()) return;
     atmosphereStarted = true;
-    const vent = play('ventilation', 0, 0, true);
+    const vent = play('ventilation', 0, 0, true, 'ambience');
     vent?.gain.gain.linearRampToValueAtTime(0.17, context.ctx.currentTime + 1.2);
-    music = play('theme', 0, 0, true);
+    music = play('theme', 0, 0, true, 'music');
     music?.gain.gain.linearRampToValueAtTime(0.24, context.ctx.currentTime + 1.2);
     schedule('distant-footsteps', 6000, 2000);
     schedule('mechanical-detail', 19000, 8000);
   }
 
   function effect(cue: MenuEffect, offset = 0) {
-    if (phase !== 'disposed' && !isAudioMuted()) play(cue, menuMix[cue], offset);
+    const channel = cue === 'distant-footsteps' || cue === 'mechanical-detail' ? 'ambience' : 'sfx';
+    if (phase !== 'disposed' && !isAudioMuted()) play(cue, menuMix[cue], offset, false, channel);
   }
 
   function begin(reduced: boolean) {
@@ -91,7 +99,8 @@ export function createMenuAudio() {
     phase = 'cut';
     clearTimers();
     stopSources();
-    effect('menu-latch', 0.07);
+    // Leave the four milliseconds of attack before the measured 42 ms contact.
+    effect('menu-latch', 0.038);
   }
 
   function dispose() {
