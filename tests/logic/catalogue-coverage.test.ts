@@ -40,6 +40,8 @@ function makeSingleCaseStore(record: CaseAuthoringRecord): GameStoreAdapter {
     }).accepted,
     true,
   );
+  assert.equal(store.getView().phase, 'awaiting_introduction');
+  assert.equal(store.dispatch({ type: 'begin_introduction' }).accepted, true);
   while (store.getView().phase === 'introduction') {
     const v = store.getView();
     const d = v.dialogue!;

@@ -28,6 +28,13 @@ export type GameCommand =
       readonly type: 'call_subject';
     }
   | {
+      readonly type: 'begin_introduction';
+    }
+  | {
+      readonly type: 'close_verdict_document';
+      readonly sessionId: SessionId;
+    }
+  | {
       readonly type: 'advance_dialogue';
       readonly sessionId: SessionId;
       readonly playbackInstanceId: PlaybackInstanceId;

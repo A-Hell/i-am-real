@@ -37,12 +37,17 @@ function buildAvailableInteractions(
   return {
     canCallSubject:
       isWaiting && pendingTransition === null && catalog.cases[caseIndex] !== undefined,
+    canBeginIntroduction: phase === 'awaiting_introduction' && pendingTransition === null,
     canAdvanceDialogue: isDialogue && state.activeDialogue !== null,
     canAskQuestions: isInvestigation,
     canPinAdd: isInvestigation && activePinIds.length < MAX_ACTIVE_PINS,
     canPinReplace: isInvestigation && activePinIds.length >= MAX_ACTIVE_PINS,
     canPinRemove: isInvestigation && activePinIds.length > 0,
     canApplyVerdict: isInvestigation && state.snapshot.committedVerdict === null,
+    canCloseVerdictDocument:
+      phase === 'awaiting_verdict_close' &&
+      pendingTransition === null &&
+      state.snapshot.committedVerdict !== null,
     canOpenHandbook: !isTerminal,
     canOpenNotebook: !isTerminal,
     canInspectDocuments: hasSubject && !isTerminal && phase !== 'subject_arriving',

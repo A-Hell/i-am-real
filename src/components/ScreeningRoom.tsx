@@ -13,7 +13,7 @@ import type {
 import { DialoguePanel, QuestionPanel, type QuestionMenu } from './DialoguePanel';
 import { DocumentInspection } from './DocumentInspection';
 import { EvidenceComparison } from './EvidenceComparison';
-import { InterrogationScene } from './InterrogationScene';
+import { InterrogationScene, type StampPickupOrigin } from './InterrogationScene';
 import { Notebook, type NotebookTab } from './Notebook';
 import '../styles/investigation.css';
 
@@ -36,6 +36,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
   const [notebookTab, setNotebookTab] = useState<NotebookTab>('testimony');
   const [notebookLeaf, setNotebookLeaf] = useState(0);
   const [heldStamp, setHeldStamp] = useState<Verdict | null>(null);
+  const [stampPickup, setStampPickup] = useState<StampPickupOrigin | null>(null);
 
   const arrivalId = pendingTransition?.kind === 'subject_entrance_complete' ? pendingTransition.transitionId : undefined;
   const departureId = pendingTransition?.kind === 'subject_departure_complete' ? pendingTransition.transitionId : undefined;
@@ -65,6 +66,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
 
   const cancelHeldStamp = useCallback(() => {
     setHeldStamp(null);
+    setStampPickup(null);
   }, []);
 
   useEffect(() => {
@@ -81,6 +83,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
 
   const canInspect = availableInteractions.canInspectDocuments && view.documents.length > 0;
   const canAsk = availableInteractions.canAskQuestions;
+  const canBeginIntro = availableInteractions.canBeginIntroduction;
   const subjectName = subjectDisplayName ?? 'Subject';
   const subject = subjectId && characterState
     ? { id: subjectId, pose: characterState, label: subjectName, blink: true }
@@ -123,9 +126,10 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
     }
   }
 
-  function handlePickUpStamp(picked: Verdict) {
+  function handlePickUpStamp(picked: Verdict, origin: StampPickupOrigin) {
     if (!availableInteractions.canApplyVerdict) return;
     setHeldStamp(picked);
+    setStampPickup(origin);
     setMenu(null);
     setComparisonReturnTo(null);
     setDocPageIndex(0);
@@ -141,6 +145,7 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
     });
     if (res.accepted) {
       setHeldStamp(null);
+      setStampPickup(null);
     }
   }
 
@@ -157,8 +162,16 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
   );
 
   const handleStampLiftComplete = useCallback(() => {
-    setOverlay(current => (current === 'documents' ? null : current));
+    // PH04-A05: Keep the stamped HRA document open until the player manually closes it.
   }, []);
+
+  const handleCloseDocuments = useCallback(() => {
+    cancelHeldStamp();
+    if (availableInteractions.canCloseVerdictDocument) {
+      store.dispatch({ type: 'close_verdict_document', sessionId });
+    }
+    setOverlay(null);
+  }, [availableInteractions.canCloseVerdictDocument, cancelHeldStamp, sessionId, store]);
 
   return (
     <main className="scene-viewport" data-phase={phase}>
@@ -170,7 +183,13 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
         canCall={availableInteractions.canCallSubject}
         onArrivalComplete={arrivalId ? finishArrival : undefined}
         onDepartureComplete={departureId ? finishDeparture : undefined}
-        onSubject={canAsk && !menu && !heldStamp ? () => setMenu('categories') : undefined}
+        onSubject={
+          canBeginIntro
+            ? () => store.dispatch({ type: 'begin_introduction' })
+            : canAsk && !menu && !heldStamp
+              ? () => setMenu('categories')
+              : undefined
+        }
         onDocuments={canInspect && !heldStamp ? () => setOverlay('documents') : undefined}
         onNotebook={availableInteractions.canOpenNotebook && !heldStamp ? () => setOverlay('notebook') : undefined}
         evidencePins={pins.activePins}
@@ -224,11 +243,9 @@ function ScreeningSession({ store, view }: { store: GameStoreAdapter; view: Game
                 onUnpin={handleUnpin}
                 onOpenComparison={() => openComparison('documents')}
                 onAsk={ask}
-                onClose={() => {
-                  cancelHeldStamp();
-                  setOverlay(null);
-                }}
+                onClose={handleCloseDocuments}
                 heldStamp={heldStamp}
+                stampPickup={stampPickup}
                 committedVerdict={verdict.committedVerdict}
                 showVerdictStampImpression={showVerdictStampImpression}
                 pendingStampTransition={stampCue}

@@ -8,7 +8,7 @@ function ChevronSvg({ direction }: { direction: 'up' | 'down' | 'left' | 'right'
           ? '15 6 9 12 15 18'
           : '9 6 15 12 9 18';
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <polyline points={points} />
     </svg>
   );
@@ -17,7 +17,7 @@ function ChevronSvg({ direction }: { direction: 'up' | 'down' | 'left' | 'right'
 export function InspectionClose({ onClose, label = 'Close inspection' }: { onClose: () => void; label?: string }) {
   return (
     <button className="inspection-close" type="button" autoFocus aria-label={label} onClick={onClose}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <line x1="6" y1="6" x2="18" y2="18" />
         <line x1="18" y1="6" x2="6" y2="18" />
       </svg>

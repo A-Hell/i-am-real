@@ -17,6 +17,8 @@ function callAndFinishIntro(store: GameStoreAdapter) {
     }).accepted,
     true,
   );
+  assert.equal(store.getView().phase, 'awaiting_introduction');
+  assert.equal(store.dispatch({ type: 'begin_introduction' }).accepted, true);
   while (store.getView().phase === 'introduction') {
     const view = store.getView();
     const dlg = view.dialogue;
@@ -102,7 +104,7 @@ function completeVerdictAndDeparture(
   );
   assert.equal(store.getView().presentation.showVerdictStampImpression, false);
 
-  // Valid stamp impact ack -> persists impression and starts subject_reaction
+  // Valid stamp impact ack -> persists impression and waits in awaiting_verdict_close
   assert.equal(
     store.dispatch({
       type: 'acknowledge_transition',
@@ -110,6 +112,26 @@ function completeVerdictAndDeparture(
       transitionId: stampCue.transitionId,
       kind: 'stamp_impact_complete',
     }).accepted,
+    true,
+  );
+  const awaitingCloseView = store.getView();
+  assert.equal(awaitingCloseView.phase, 'awaiting_verdict_close');
+  assert.equal(awaitingCloseView.presentation.showVerdictStampImpression, true);
+  assert.equal(awaitingCloseView.dialogue, null);
+  assert.equal(awaitingCloseView.availableInteractions.canCloseVerdictDocument, true);
+  assert.equal(awaitingCloseView.availableInteractions.canApplyVerdict, false);
+  assert.equal(awaitingCloseView.availableInteractions.canAskQuestions, false);
+  assert.equal(awaitingCloseView.availableInteractions.canPinAdd, false);
+  assert.equal(
+    store.dispatch({ type: 'ask_question', questionId: 'generic.identity.residence' }).rejectionReason,
+    'invalid_phase',
+  );
+  assert.equal(
+    store.dispatch({ type: 'close_verdict_document', sessionId: 'sess_stale' }).rejectionReason,
+    'stale_session',
+  );
+  assert.equal(
+    store.dispatch({ type: 'close_verdict_document', sessionId: awaitingCloseView.sessionId }).accepted,
     true,
   );
   const reactionView = store.getView();

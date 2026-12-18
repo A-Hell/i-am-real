@@ -258,41 +258,18 @@ function reduceCommand(
         if (!currentCase) {
           return reject('acknowledge_transition', 'not_available', 'Current subject not found.');
         }
-        const pbCounter = nextId(state.nextCounter);
-        const audCounter = nextId(pbCounter);
-        const firstLine = currentCase.introduction.lines[0];
-        const subjectLines = currentCase.introduction.lines
-          .filter((l) => l.speaker === currentCase.subjectId);
-        const introTestimonyId: TestimonyId = `${currentCase.subjectId}.testimony.intro`;
-        const introTestimony: TestimonyEntry | null =
-          subjectLines.length > 0
-            ? {
-                testimonyId: introTestimonyId,
-                evidenceId: makeEvidenceId(currentCase.subjectId, 'testimony', introTestimonyId),
-                subjectId: currentCase.subjectId,
-                summaryText: subjectLines.map((l) => l.text).join(' '),
-                isPinnable: true,
-              }
-            : null;
-
+        const audCounter = nextId(state.nextCounter);
         return accept(
           {
             ...state,
             snapshot: {
               ...state.snapshot,
-              phase: 'introduction',
+              phase: 'awaiting_introduction',
               doorState: 'closed',
-              activeCharacterState: firstLine?.expression ?? 'neutral',
+              activeCharacterState: 'neutral',
               pendingTransition: null,
             },
-            activeDialogue: {
-              playbackInstanceId: makePlaybackId(pbCounter),
-              sequence: currentCase.introduction,
-              lineIndex: 0,
-              isReplay: false,
-              pendingTestimony: introTestimony,
-              clearPinsOnComplete: false,
-            },
+            activeDialogue: null,
             audioEvents: [{ eventId: makeAudioEventId(audCounter), cueId: 'sfx.door_close' }],
             nextCounter: audCounter,
           },
@@ -304,35 +281,16 @@ function reduceCommand(
         if (state.snapshot.phase !== 'verdict_committed' || state.snapshot.committedVerdict === null) {
           return reject('acknowledge_transition', 'invalid_phase', 'No committed verdict awaiting stamp impact.');
         }
-        const currentCase = catalog.cases.find(
-          (c) => c.subjectId === state.snapshot.currentSubjectId,
-        );
-        if (!currentCase) {
-          return reject('acknowledge_transition', 'not_available', 'Current subject not found.');
-        }
-        const reaction = currentCase.verdictReactions[state.snapshot.committedVerdict];
-        const pbCounter = nextId(state.nextCounter);
-        const firstLine = reaction.sequence.lines[0];
         return accept(
           {
             ...state,
             snapshot: {
               ...state.snapshot,
-              phase: 'subject_reaction',
+              phase: 'awaiting_verdict_close',
               stampImpressionVisible: true,
               pendingTransition: null,
-              activeCharacterState: firstLine?.expression ?? 'neutral',
-            },
-            activeDialogue: {
-              playbackInstanceId: makePlaybackId(pbCounter),
-              sequence: reaction.sequence,
-              lineIndex: 0,
-              isReplay: false,
-              pendingTestimony: null,
-              clearPinsOnComplete: false,
             },
             audioEvents: [],
-            nextCounter: pbCounter,
           },
           'acknowledge_transition',
         );
@@ -682,6 +640,106 @@ function reduceCommand(
           nextCounter: trCounter,
         },
         'apply_verdict',
+      );
+    }
+
+    case 'begin_introduction': {
+      if (state.snapshot.phase !== 'awaiting_introduction') {
+        return reject(
+          'begin_introduction',
+          'invalid_phase',
+          `Cannot begin introduction in ${state.snapshot.phase}.`,
+        );
+      }
+      const currentCase = catalog.cases.find(
+        (c) => c.subjectId === state.snapshot.currentSubjectId,
+      );
+      if (!currentCase) {
+        return reject('begin_introduction', 'not_available', 'Current subject not found.');
+      }
+      const pbCounter = nextId(state.nextCounter);
+      const firstLine = currentCase.introduction.lines[0];
+      const subjectLines = currentCase.introduction.lines.filter(
+        (l) => l.speaker === currentCase.subjectId,
+      );
+      const introTestimonyId: TestimonyId = `${currentCase.subjectId}.testimony.intro`;
+      const introTestimony: TestimonyEntry | null =
+        subjectLines.length > 0
+          ? {
+              testimonyId: introTestimonyId,
+              evidenceId: makeEvidenceId(currentCase.subjectId, 'testimony', introTestimonyId),
+              subjectId: currentCase.subjectId,
+              summaryText: subjectLines.map((l) => l.text).join(' '),
+              isPinnable: true,
+            }
+          : null;
+
+      return accept(
+        {
+          ...state,
+          snapshot: {
+            ...state.snapshot,
+            phase: 'introduction',
+            activeCharacterState: firstLine?.expression ?? 'neutral',
+          },
+          activeDialogue: {
+            playbackInstanceId: makePlaybackId(pbCounter),
+            sequence: currentCase.introduction,
+            lineIndex: 0,
+            isReplay: false,
+            pendingTestimony: introTestimony,
+            clearPinsOnComplete: false,
+          },
+          audioEvents: [],
+          nextCounter: pbCounter,
+        },
+        'begin_introduction',
+      );
+    }
+
+    case 'close_verdict_document': {
+      if (command.sessionId !== state.snapshot.sessionId) {
+        return reject('close_verdict_document', 'stale_session', 'Session ID mismatch.');
+      }
+      if (
+        state.snapshot.phase !== 'awaiting_verdict_close' ||
+        state.snapshot.committedVerdict === null
+      ) {
+        return reject(
+          'close_verdict_document',
+          'invalid_phase',
+          `Cannot close verdict document in ${state.snapshot.phase}.`,
+        );
+      }
+      const currentCase = catalog.cases.find(
+        (c) => c.subjectId === state.snapshot.currentSubjectId,
+      );
+      if (!currentCase) {
+        return reject('close_verdict_document', 'not_available', 'Current subject not found.');
+      }
+      const reaction = currentCase.verdictReactions[state.snapshot.committedVerdict];
+      const pbCounter = nextId(state.nextCounter);
+      const firstLine = reaction.sequence.lines[0];
+      return accept(
+        {
+          ...state,
+          snapshot: {
+            ...state.snapshot,
+            phase: 'subject_reaction',
+            activeCharacterState: firstLine?.expression ?? 'neutral',
+          },
+          activeDialogue: {
+            playbackInstanceId: makePlaybackId(pbCounter),
+            sequence: reaction.sequence,
+            lineIndex: 0,
+            isReplay: false,
+            pendingTestimony: null,
+            clearPinsOnComplete: false,
+          },
+          audioEvents: [],
+          nextCounter: pbCounter,
+        },
+        'close_verdict_document',
       );
     }
 

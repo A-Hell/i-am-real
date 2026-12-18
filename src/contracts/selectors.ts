@@ -34,12 +34,14 @@ import type { GamePhase, VerdictHistoryEntry } from './lifecycle';
 
 export interface AvailableInteractionsProjection {
   readonly canCallSubject: boolean;
+  readonly canBeginIntroduction: boolean;
   readonly canAdvanceDialogue: boolean;
   readonly canAskQuestions: boolean;
   readonly canPinAdd: boolean;
   readonly canPinReplace: boolean;
   readonly canPinRemove: boolean;
   readonly canApplyVerdict: boolean;
+  readonly canCloseVerdictDocument: boolean;
   readonly canOpenHandbook: boolean;
   readonly canOpenNotebook: boolean;
   readonly canInspectDocuments: boolean;

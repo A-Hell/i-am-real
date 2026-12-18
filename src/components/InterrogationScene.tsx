@@ -18,6 +18,11 @@ import { playArrival } from '../scene/arrivalMotion';
 import { getSeatedContact } from '../scene/seatedContact';
 import '../styles/interrogation-scene.css';
 
+export type StampPickupOrigin = {
+  rect: { left: number; top: number; width: number; height: number };
+  pointerClient: { x: number; y: number };
+};
+
 export interface InterrogationSceneProps {
   door?: DoorVisualState;
   subject?: { id: SubjectId; pose: CharacterSpriteState; label: string; eyesClosed?: boolean; blink?: boolean };
@@ -33,7 +38,7 @@ export interface InterrogationSceneProps {
   onOpenEvidenceComparison?: () => void;
   canPickUpStamp?: boolean;
   heldStamp?: Verdict | null;
-  onPickUpStamp?: (verdict: Verdict) => void;
+  onPickUpStamp?: (verdict: Verdict, origin: StampPickupOrigin) => void;
   onCancelHeldStamp?: () => void;
   overlays?: ReactNode;
 }
@@ -122,10 +127,12 @@ function DeskProp({ id, label, actionLabel, onActivate, enabled = true, hidden =
   id: DeskObjectId;
   label: string;
   actionLabel?: string;
-  onActivate?: () => void;
+  onActivate?: (origin: StampPickupOrigin) => void;
   enabled?: boolean;
   hidden?: boolean;
 }) {
+  const propRef = useRef<HTMLDivElement>(null);
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
   const placement = getDeskPlacement(id);
   const shear = Math.atan(-(placement.topOffset ?? 0) / placement.rect[3]);
   return (
@@ -136,10 +143,40 @@ function DeskProp({ id, label, actionLabel, onActivate, enabled = true, hidden =
           transform: placement.shadowAngle ? `rotate(${placement.shadowAngle}deg)` : undefined,
         }} />
       )}
-      <div className="desk-prop" data-hidden={hidden} style={{ ...placeInMaster(placement.rect), transform: `skewX(${shear}rad)` }}>
+      <div
+        ref={propRef}
+        className="desk-prop"
+        data-hidden={hidden}
+        style={{ ...placeInMaster(placement.rect), transform: `skewX(${shear}rad)` }}
+      >
         {!hidden && <LayerImage key={id} sources={resolveDeskObject(id)} label={onActivate ? '' : label} />}
         {onActivate && !hidden && (
-          <button className="scene-call" aria-label={actionLabel} type="button" disabled={!enabled} onClick={onActivate} />
+          <button
+            className="scene-call"
+            aria-label={actionLabel}
+            type="button"
+            disabled={!enabled}
+            onPointerDown={event => {
+              if (event.clientX !== 0 || event.clientY !== 0) {
+                lastPointerRef.current = { x: event.clientX, y: event.clientY };
+              }
+            }}
+            onClick={event => {
+              const target = propRef.current ?? event.currentTarget;
+              const r = target.getBoundingClientRect();
+              const hasPointer = event.clientX !== 0 || event.clientY !== 0;
+              const pointerClient = hasPointer
+                ? { x: event.clientX, y: event.clientY }
+                : event.detail > 0 && lastPointerRef.current
+                  ? lastPointerRef.current
+                  : { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+              lastPointerRef.current = null;
+              onActivate({
+                rect: { left: r.left, top: r.top, width: r.width, height: r.height },
+                pointerClient,
+              });
+            }}
+          />
         )}
       </div>
     </>
@@ -256,7 +293,7 @@ export function InterrogationScene({
                   actionLabel="Pick up Approve stamp"
                   hidden={heldStamp === 'approved'}
                   enabled={canPickUpStamp && heldStamp === null}
-                  onActivate={onPickUpStamp ? () => onPickUpStamp('approved') : undefined}
+                  onActivate={onPickUpStamp ? origin => onPickUpStamp('approved', origin) : undefined}
                 />
               );
             }
@@ -269,7 +306,7 @@ export function InterrogationScene({
                   actionLabel="Pick up Terminate stamp"
                   hidden={heldStamp === 'terminated'}
                   enabled={canPickUpStamp && heldStamp === null}
-                  onActivate={onPickUpStamp ? () => onPickUpStamp('terminated') : undefined}
+                  onActivate={onPickUpStamp ? origin => onPickUpStamp('terminated', origin) : undefined}
                 />
               );
             }

@@ -1,9 +1,12 @@
-# Interface lock — LOCKED — v1.0
+# Interface lock — LOCKED — v1.1
 
-**Status:** `LOCKED — v1.0`  
-**Contract revision:** v1.0 (PH01-A03 accepted by Head Agent)
+**Status:** `LOCKED — v1.1`  
+**Contract revision:** v1.1 (PH04-A05 minimal player-controlled pacing revision on top of v1.0)
 
-PH01-A03 resolves all remaining PH01-C02 blockers (stamp impact ownership, cross-session dialogue safety, single Enquire authority, clean export boundaries, and fixture consistency). Runtime verification remains scheduled for implementation phases (PH02+).
+PH01-A03 resolved all remaining PH01-C02 blockers. PH04-A05 adds a minimal lifecycle revision for player-initiated introductions and manual post-verdict document closure:
+- `GamePhase`: added `'awaiting_introduction'` and `'awaiting_verdict_close'`.
+- `GameCommand`: added `begin_introduction` and `close_verdict_document`.
+- `AvailableInteractionsProjection`: added `canBeginIntroduction` and `canCloseVerdictDocument`.
 
 From this point onward, any modification to `src/contracts/` or `docs/integration/CONTRACTS.md` requires explicit Head Agent approval.
 

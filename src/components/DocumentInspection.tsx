@@ -17,6 +17,7 @@ import { paginate, splitText } from '../scene/pagination';
 import { DeskOverlay } from './DeskOverlay';
 import { InquiryCount, QuestionOptions } from './DialoguePanel';
 import { EvidenceShortcut, InspectionArrow, InspectionClose } from './InspectionControls';
+import type { StampPickupOrigin } from './InterrogationScene';
 
 function PinnableValue({
   value,
@@ -364,6 +365,7 @@ export function DocumentInspection({
   onAsk,
   onClose,
   heldStamp,
+  stampPickup,
   committedVerdict,
   showVerdictStampImpression,
   pendingStampTransition,
@@ -390,6 +392,7 @@ export function DocumentInspection({
   onAsk: (option: QuestionOptionView) => void;
   onClose: () => void;
   heldStamp: Verdict | null;
+  stampPickup: StampPickupOrigin | null;
   committedVerdict: Verdict | null;
   showVerdictStampImpression: boolean;
   pendingStampTransition: PendingTransitionCue | null;
@@ -416,12 +419,13 @@ export function DocumentInspection({
       setCursorClientPos(null);
       return;
     }
+    setCursorClientPos(stampPickup?.pointerClient ?? null);
     const handleMove = (event: PointerEvent) => {
       setCursorClientPos({ x: event.clientX, y: event.clientY });
     };
     window.addEventListener('pointermove', handleMove);
     return () => window.removeEventListener('pointermove', handleMove);
-  }, [heldStamp]);
+  }, [heldStamp, stampPickup]);
 
   useEffect(() => {
     const {
@@ -552,11 +556,24 @@ export function DocumentInspection({
         <div
           className="held-stamp-cursor"
           data-verdict={heldStamp}
+          data-continuous={Boolean(stampPickup)}
           aria-hidden="true"
           style={
-            cursorClientPos
-              ? { left: `${cursorClientPos.x}px`, top: `${cursorClientPos.y}px` }
-              : { left: '65vw', top: '65vh' }
+            stampPickup
+              ? (() => {
+                  const pointer = cursorClientPos ?? stampPickup.pointerClient;
+                  const grabOffsetX = stampPickup.pointerClient.x - stampPickup.rect.left;
+                  const grabOffsetY = stampPickup.pointerClient.y - stampPickup.rect.top;
+                  return {
+                    left: `${pointer.x - grabOffsetX}px`,
+                    top: `${pointer.y - grabOffsetY}px`,
+                    width: `${stampPickup.rect.width}px`,
+                    height: `${stampPickup.rect.height}px`,
+                  };
+                })()
+              : cursorClientPos
+                ? { left: `${cursorClientPos.x}px`, top: `${cursorClientPos.y}px` }
+                : { left: '65vw', top: '65vh' }
           }
         >
           <img

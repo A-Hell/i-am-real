@@ -23,6 +23,8 @@ function advanceToMaraInvestigation(store: GameStoreAdapter): void {
     }).accepted,
     true,
   );
+  assert.equal(store.getView().phase, 'awaiting_introduction');
+  assert.equal(store.dispatch({ type: 'begin_introduction' }).accepted, true);
   while (store.getView().phase === 'introduction') {
     const view = store.getView();
     const dlg = view.dialogue;

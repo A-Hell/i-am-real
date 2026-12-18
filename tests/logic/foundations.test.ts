@@ -151,8 +151,22 @@ test('initial lifecycle, duplicate CALL rejection, stale guards, and atomic stor
     kind: 'subject_entrance_complete',
   });
   assert.equal(ackRes.accepted, true);
+  const awaitingIntro = store.getView();
+  assert.equal(awaitingIntro.phase, 'awaiting_introduction');
+  assert.equal(awaitingIntro.presentation.characterState, 'neutral');
+  assert.equal(awaitingIntro.availableInteractions.canBeginIntroduction, true);
+  assert.equal(awaitingIntro.availableInteractions.canAskQuestions, false);
+  assert.equal(awaitingIntro.dialogue, null);
+  assert.equal(
+    store.dispatch({ type: 'ask_question', questionId: 'generic.identity.residence' }).rejectionReason,
+    'invalid_phase',
+  );
+
+  assert.equal(store.dispatch({ type: 'begin_introduction' }).accepted, true);
   const introView1 = store.getView();
   assert.equal(introView1.phase, 'introduction');
+  assert.equal(introView1.availableInteractions.canBeginIntroduction, false);
+  assert.equal(store.dispatch({ type: 'begin_introduction' }).rejectionReason, 'invalid_phase');
   const introDialogue1 = introView1.dialogue;
   if (!introDialogue1) throw new Error('Missing introDialogue1');
   assert.equal(introDialogue1.currentLine.speaker, 'officer');
