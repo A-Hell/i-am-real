@@ -38,9 +38,13 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
     startInRoom ? 'game' : skipBroadcast ? 'menu' : 'loading',
   );
   const [introHandoff, setIntroHandoff] = useState<{ allowAudio: boolean } | null>(null);
+  const [userUnlockedAudio, setUserUnlockedAudio] = useState(false);
   const game = useRef<HTMLDivElement | null>(null);
   useEffect(() => { if (skipBroadcast) void preloadMenuArtwork(); }, [skipBroadcast]);
-  const finishLoading = useCallback(() => setEntry('broadcast'), []);
+  const finishLoading = useCallback(() => {
+    setUserUnlockedAudio(true);
+    setEntry('broadcast');
+  }, []);
   const warmRoom = useCallback(() => {
     setIntroHandoff(null);
     preloadEndingAudio();
@@ -63,7 +67,7 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
   }, []);
 
   useEffect(() => {
-    if (entry === 'menu' || entry === 'game') preloadRecordedAudio();
+    if (entry === 'broadcast' || entry === 'menu' || entry === 'game') preloadRecordedAudio();
     if (entry === 'game') game.current?.querySelector<HTMLButtonElement>('[aria-label="Call subject"]')?.focus({ preventScroll: true });
   }, [entry]);
 
@@ -85,7 +89,7 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
           onBegin={warmRoom}
           onCut={revealRoom}
           onComplete={finishOpening}
-          startAudioOnMount={introHandoff?.allowAudio}
+          startAudioOnMount={Boolean(introHandoff?.allowAudio || userUnlockedAudio)}
           onCredits={() => {
             setIntroHandoff(null);
             setEntry('credits');

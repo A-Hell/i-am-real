@@ -108,7 +108,7 @@ export function OpeningBroadcast({ onDone }: { onDone: (allowMenuAudio: boolean)
         return;
       }
       attemptInProgress = true;
-      audioDeadline = window.setTimeout(() => { if (generation === token) silent(0); }, 1400);
+      audioDeadline = window.setTimeout(() => { if (generation === token) silent(0); }, 6000);
       void media.play().then(() => {
         if (finished.current || abort.signal.aborted || generation !== token) return;
         window.clearTimeout(audioDeadline);

@@ -87,13 +87,14 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
   useEffect(() => {
     const playback = createMenuAudio();
     audio.current = playback;
-    const activate = () => { void playback.activate(); };
-    if (introAudio.current) activate();
-    window.addEventListener('pointerdown', activate, { passive: true });
-    window.addEventListener('keydown', activate, { passive: true });
+    const activate = (fadeSeconds?: number) => { void playback.activate(fadeSeconds); };
+    if (introAudio.current) activate(1.62);
+    const onGesture = () => activate();
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('keydown', onGesture, { passive: true });
     return () => {
-      window.removeEventListener('pointerdown', activate);
-      window.removeEventListener('keydown', activate);
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('keydown', onGesture);
       playback.dispose();
     };
   }, []);

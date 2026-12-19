@@ -55,7 +55,7 @@ export function createMenuAudio() {
     next(first);
   }
 
-  async function activate() {
+  async function activate(fadeSeconds = 1.2) {
     if (phase !== 'idle' || isAudioMuted()) return;
     context = getAudioPlaybackContext();
     if (!context || waiting || atmosphereStarted) return;
@@ -64,10 +64,13 @@ export function createMenuAudio() {
     waiting = false;
     if (phase !== 'idle' || isAudioMuted()) return;
     atmosphereStarted = true;
+    const now = context.ctx.currentTime;
     const vent = play('ventilation', 0, 0, true, 'ambience');
-    vent?.gain.gain.linearRampToValueAtTime(0.17, context.ctx.currentTime + 1.2);
+    vent?.gain.gain.setValueAtTime(0, now);
+    vent?.gain.gain.linearRampToValueAtTime(0.17, now + fadeSeconds);
     music = play('theme', 0, 0, true, 'music');
-    music?.gain.gain.linearRampToValueAtTime(0.24, context.ctx.currentTime + 1.2);
+    music?.gain.gain.setValueAtTime(0, now);
+    music?.gain.gain.linearRampToValueAtTime(0.24, now + fadeSeconds);
     schedule('distant-footsteps', 6000, 2000);
     schedule('mechanical-detail', 19000, 8000);
   }
