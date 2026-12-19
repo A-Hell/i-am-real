@@ -54,7 +54,7 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
 
   const [hallwayReady, setHallwayReady] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [panel, setPanel] = useState<'settings' | 'credits' | null>(null);
+  const [panel, setPanel] = useState<'settings' | null>(null);
   const [audioSettings, setAudioSettings] = useState(getAudioSettings);
   const [displaySettings, setDisplaySettings] = useState(getDisplaySettings);
   const [systemReduced, setSystemReduced] = useState(() => matchMedia(reducedMotionQuery).matches);
@@ -224,13 +224,13 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
     onBegin();
   }
 
-  function openPanel(next: 'settings' | 'credits') {
+  function openSettings() {
     if (run.current) return;
-    if (panel === next) {
+    if (panel === 'settings') {
       dialog.current?.showModal();
       back.current?.focus();
     } else {
-      setPanel(next);
+      setPanel('settings');
     }
   }
 
@@ -247,15 +247,11 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
             data-loading={!hallwayReady}>
             <img className="main-menu-logo" src={menuArtwork('logo')} alt="I AM REAL!" draggable={false} />
             <button type="button" className="main-menu-choice main-menu-primary" disabled={!hallwayReady || opening} onClick={begin}>Begin Shift</button>
-            <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={() => openPanel('settings')}>Settings</button>
+            <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={openSettings}>Settings</button>
             <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={() => {
-              if (onCredits) {
-                if (run.current) return;
-                audio.current?.dispose();
-                onCredits();
-              } else {
-                openPanel('credits');
-              }
+              if (!onCredits || run.current) return;
+              audio.current?.dispose();
+              onCredits();
             }}>Credits</button>
           </nav>
           <img ref={reach} className="opening-hand" style={handStyle} src={menuArtwork('reach')} alt="" draggable={false} />
@@ -263,14 +259,13 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
         </div>
         <div className="main-menu-vignette" aria-hidden="true" />
         <dialog ref={dialog} className="main-menu-dialog" aria-labelledby="main-menu-dialog-title">
-          {panel && (
-            panel === 'settings' ? (
+          {panel === 'settings' && (
               <div
                 className="hra-settings-folder"
                 style={{ '--hra-paper': `url('${assetUrl(documentPaperPath)}')` } as React.CSSProperties}
               >
                 <div className="hra-settings-clip" aria-hidden="true" />
-                <div className="main-menu-panel hra-settings-panel">
+                <div className="hra-settings-panel">
                   <header className="hra-settings-header">
                     <div className="hra-settings-brand">
                       <img src={resolveDocumentSeal('hra')} alt="" draggable={false} />
@@ -447,15 +442,6 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
                   </footer>
                 </div>
               </div>
-            ) : (
-              <div className="main-menu-panel">
-                <h2 id="main-menu-dialog-title">Credits</h2>
-                <p>I am real.</p>
-                <p>Creative Director — Armaghan</p>
-                <p>Final game credits pending approval.</p>
-                <button type="button" ref={back} onClick={() => dialog.current?.close()}>Back</button>
-              </div>
-            )
           )}
         </dialog>
       </div>

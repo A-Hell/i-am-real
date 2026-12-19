@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GameStoreAdapter, GameViewProjection } from '../contracts';
-import { assetUrl, endingTitlePath } from '../scene/assets';
-import { getAudioPlaybackContext, isAudioMuted, stopRoomAmbience } from '../scene/audio';
+import { assetUrl, documentPaperPath, endingTitlePath, resolveDocumentSeal } from '../scene/assets';
+import { getAudioPlaybackContext, isAudioMuted, playTypewriterKeySound, stopRoomAmbience } from '../scene/audio';
 import { playRecording, preloadRecordedAudio, recordingReady } from '../scene/recordedAudio';
 import { createEndingAudio } from '../scene/endingAudio';
 import { masterStyle, placeInMaster, stageStyle } from '../scene/geometry';
@@ -153,30 +153,98 @@ function HiddenEnding({ view, audio, advance, onCut }: {
   );
 }
 
-function Credits({ reduced, onDone, skipLabel }: { reduced: boolean; onDone: () => void; skipLabel?: string }) {
+function Credits({
+  reduced,
+  onDone,
+  skipLabel,
+  withIntroTitle = false,
+}: {
+  reduced: boolean;
+  onDone: () => void;
+  skipLabel?: string;
+  withIntroTitle?: boolean;
+}) {
   const roll = useRef<HTMLDivElement>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+  const [revealed, setRevealed] = useState(withIntroTitle && !reduced ? 0 : subtitle.length);
+  const [rolling, setRolling] = useState(!withIntroTitle || reduced);
+
+  useEffect(() => {
+    if (!withIntroTitle || reduced) return;
+    const typingDoneAt = 500 + subtitle.length * 45;
+    const timers = [
+      ...Array.from({ length: subtitle.length }, (_, i) =>
+        window.setTimeout(() => {
+          setRevealed(i + 1);
+          playTypewriterKeySound(subtitle[i] === ' ');
+        }, 500 + i * 45)),
+      // Gently start moving upward into the delayed credits after the moment settles.
+      window.setTimeout(() => setRolling(true), typingDoneAt + 1900),
+    ];
+    return () => timers.forEach(id => window.clearTimeout(id));
+  }, [reduced, withIntroTitle]);
+
   useLayoutEffect(() => {
-    if (reduced) return;
+    if (reduced || !rolling) return;
     const element = roll.current!;
-    const animation = element.animate?.([
-      { transform: 'translateY(100cqh)' }, { transform: `translateY(-${element.scrollHeight + 20}px)` },
-    ], { duration: 35000, easing: 'linear', fill: 'both' });
+    const totalDist = element.scrollHeight + 20;
+    let animation: Animation | undefined;
+    let totalDuration = 35000;
+
+    if (withIntroTitle) {
+      // Exact C1-continuous quadratic ease-in (y = x^2, ending slope = 2) into linear cruise.
+      const rampMs = 3400;
+      const cruiseMs = 38000;
+      totalDuration = rampMs + cruiseMs;
+      const velocity = totalDist / (0.5 * rampMs + cruiseMs);
+      const rampDist = 0.5 * velocity * rampMs;
+      animation = element.animate?.(
+        [
+          { transform: 'translateY(0px)', offset: 0, easing: 'cubic-bezier(0.333, 0, 0.667, 0.333)' },
+          { transform: `translateY(-${rampDist}px)`, offset: rampMs / totalDuration, easing: 'linear' },
+          { transform: `translateY(-${totalDist}px)`, offset: 1 },
+        ],
+        { duration: totalDuration, fill: 'both' },
+      );
+    } else {
+      animation = element.animate?.(
+        [{ transform: 'translateY(100cqh)' }, { transform: `translateY(-${totalDist}px)` }],
+        { duration: totalDuration, easing: 'linear', fill: 'both' },
+      );
+    }
+
     if (!animation) element.dataset.static = 'true';
-    const timer = animation ? window.setTimeout(() => doneRef.current(), 35000) : undefined;
+    const timer = animation ? window.setTimeout(() => doneRef.current(), totalDuration) : undefined;
     return () => { window.clearTimeout(timer); animation?.cancel(); };
-  }, [reduced]);
-  return <section className="ending-credits ending-card" aria-label="Credits">
+  }, [reduced, rolling, withIntroTitle]);
+
+  return <section className="ending-credits ending-card" data-rolling={rolling} aria-label="Credits">
     <div ref={roll} className="ending-credit-roll" data-static={reduced}
       role="region" aria-label="Credit roll" tabIndex={reduced ? 0 : undefined}>
+      {withIntroTitle && (
+        <>
+          <div className="ending-roll-title" aria-label="I am real">
+            <div className="ending-roll-title-inner">
+              <img src={assetUrl(endingTitlePath)} alt="I AM REAL!" />
+              <p aria-label={subtitle}>
+                {reduced ? subtitle : subtitle.slice(0, revealed)}
+                {!reduced && revealed > 0 && revealed < subtitle.length ? '_' : ''}
+              </p>
+            </div>
+          </div>
+          <div className="ending-roll-gap" aria-hidden="true" />
+        </>
+      )}
       {creditGroups.map(([role, name, note]) => <div className="ending-credit" key={role}>
         <h2>{role}</h2><p>{name}</p>{note && <small>{note}</small>}
       </div>)}
     </div>
-    <button className="ending-skip" type="button" autoFocus onClick={onDone}>
-      {skipLabel ?? (reduced ? 'Continue to report ›' : 'Skip Credits ›')}
-    </button>
+    {rolling && (
+      <button className="ending-skip" type="button" autoFocus onClick={onDone}>
+        {skipLabel ?? (reduced ? 'Continue to report ›' : 'Skip Credits ›')}
+      </button>
+    )}
   </section>;
 }
 
@@ -227,10 +295,8 @@ export function StandaloneCredits({ onDone }: { onDone: () => void }) {
 export function EndingSequence({ store, view, onReturn }: {
   store: GameStoreAdapter; view: GameViewProjection; onReturn: () => void;
 }) {
-  const [screen, setScreen] = useState<'room' | 'title' | 'credits' | 'report'>(() =>
+  const [screen, setScreen] = useState<'room' | 'credits' | 'report'>(() =>
     view.phase === 'shift_complete' ? 'report' : 'room');
-  const [revealed, setRevealed] = useState(0);
-  const [fading, setFading] = useState(false);
   const [reduced] = useState(() => matchMedia(motionQuery).matches);
   const [audio] = useState(createEndingAudio);
   const music = useRef<ReturnType<EndingAudio['play']>>();
@@ -258,7 +324,7 @@ export function EndingSequence({ store, view, onReturn }: {
     stopRoomAmbience();
     audio.stop();
     audio.play('title-impact');
-    setScreen('title');
+    setScreen('credits');
   }
   const cutRef = useRef(cut);
   cutRef.current = cut;
@@ -269,18 +335,12 @@ export function EndingSequence({ store, view, onReturn }: {
   }, [presentation.endingRoute, screen, view.phase]);
 
   useEffect(() => {
-    if (screen !== 'title') return;
-    const timers = [
-      window.setTimeout(() => {
-        music.current = audio.play('ending-theme', 0, true);
-        music.current?.(0.65, 5.2);
-      }, 850),
-      window.setTimeout(() => setFading(true), 3000),
-      window.setTimeout(() => setScreen('credits'), 3600),
-      ...Array.from({ length: subtitle.length }, (_, i) =>
-        window.setTimeout(() => setRevealed(i + 1), 500 + i * 45)),
-    ];
-    return () => timers.forEach(id => window.clearTimeout(id));
+    if (screen !== 'credits') return;
+    const timer = window.setTimeout(() => {
+      music.current = audio.play('ending-theme', 0, true);
+      music.current?.(0.65, 5.2);
+    }, 850);
+    return () => window.clearTimeout(timer);
   }, [audio, screen]);
 
   function finishCredits() {
@@ -303,31 +363,77 @@ export function EndingSequence({ store, view, onReturn }: {
   const report = view.verdict.postShiftReport;
   return <main className="ending-viewport">
     <div className="ending-stage" style={stageStyle}>
-      {screen === 'title' && <section className="ending-card ending-title" data-fading={fading} aria-label="I am real">
-        <div className="ending-title-lockup">
-          <img src={assetUrl(endingTitlePath)} alt="I AM REAL!" />
-          <p aria-label={subtitle}>{reduced ? subtitle : subtitle.slice(0, revealed)}{!reduced && revealed > 0 && revealed < subtitle.length ? '_' : ''}</p>
-        </div>
-      </section>}
-      {screen === 'credits' && <Credits reduced={reduced} onDone={finishCredits} />}
-      {screen === 'report' && report && <section className="ending-card ending-report" aria-label="Aggregate performance report">
-        <div className="ending-report-panel">
-          <h1>Performance Report</h1>
-          <strong>{report.totalCompletedVerdicts ? Number((100 * report.totalCorrectVerdicts / report.totalCompletedVerdicts).toFixed(1)) : 0}%</strong>
-          <p>Classification Accuracy</p>
-          <dl>
-            <div><dt>Total subjects processed</dt><dd>{report.totalCompletedVerdicts}</dd></div>
-            <div><dt>Correct classifications</dt><dd>{report.totalCorrectVerdicts}</dd></div>
-            <div><dt>Incorrect classifications</dt><dd>{report.totalCompletedVerdicts - report.totalCorrectVerdicts}</dd></div>
-          </dl>
-          <button type="button" autoFocus onClick={() => {
-            if (returned.current) return;
-            returned.current = true;
-            audio.stop();
-            onReturn();
-          }}>Return to Main Menu</button>
-        </div>
-      </section>}
+      {screen === 'credits' && <Credits reduced={reduced} withIntroTitle onDone={finishCredits} />}
+      {screen === 'report' && report && (
+        <section className="ending-card ending-report" aria-label="Aggregate performance report">
+          <div
+            className="ending-report-sheet"
+            style={{ '--report-paper': `url('${assetUrl(documentPaperPath)}')` } as React.CSSProperties}
+          >
+            <div className="ending-report-panel">
+              <img
+                className="ending-report-watermark"
+                src={resolveDocumentSeal('hra')}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+              />
+              <p className="ending-report-classification">Official Evaluation — Human Recognition Authority</p>
+              <header className="ending-report-header">
+                <div className="ending-report-brand">
+                  <img src={resolveDocumentSeal('hra')} alt="" draggable={false} />
+                  <div>
+                    <p className="ending-report-kicker">Human Recognition Authority</p>
+                    <p className="ending-report-sub">Preserving Humanity</p>
+                  </div>
+                </div>
+                <div className="ending-report-stamp" aria-hidden="true">
+                  <strong>Shift Record</strong>
+                  <span>Filed — Officer HR-012</span>
+                </div>
+              </header>
+              <h1>Shift Performance Report</h1>
+              <div className="ending-report-meta">
+                <div><span>Officer Designation</span><strong>HR-012</strong></div>
+                <div><span>Division</span><strong>Screening Bureau</strong></div>
+                <div><span>Shift Status</span><strong>Completed</strong></div>
+              </div>
+              <div className="ending-report-accuracy">
+                <strong>
+                  {report.totalCompletedVerdicts
+                    ? Number((100 * report.totalCorrectVerdicts / report.totalCompletedVerdicts).toFixed(1))
+                    : 0}%
+                </strong>
+                <p>Classification Accuracy</p>
+              </div>
+              <dl className="ending-report-metrics">
+                <div><dt>Total subjects processed</dt><dd>{report.totalCompletedVerdicts}</dd></div>
+                <div><dt>Correct classifications</dt><dd>{report.totalCorrectVerdicts}</dd></div>
+                <div><dt>Incorrect classifications</dt><dd>{report.totalCompletedVerdicts - report.totalCorrectVerdicts}</dd></div>
+              </dl>
+              <footer className="ending-report-footer">
+                <div className="ending-report-insignia">
+                  <img src={resolveDocumentSeal('hra')} alt="" aria-hidden="true" draggable={false} />
+                  <span>Certified by Central Screening Registry · Form HRA-EV04</span>
+                </div>
+                <button
+                  type="button"
+                  className="ending-report-return"
+                  autoFocus
+                  onClick={() => {
+                    if (returned.current) return;
+                    returned.current = true;
+                    audio.stop();
+                    onReturn();
+                  }}
+                >
+                  Return to Main Menu
+                </button>
+              </footer>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   </main>;
 }

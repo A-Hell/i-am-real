@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   DocumentFieldView,
   DocumentRecordId,
@@ -435,6 +435,7 @@ export function DocumentInspection({
   onCancelHeldStamp,
   notice,
   onNotice,
+  tutorialPrompt,
 }: {
   documents: readonly DocumentView[];
   questions: readonly QuestionOptionView[];
@@ -464,6 +465,7 @@ export function DocumentInspection({
   onCancelHeldStamp: () => void;
   notice?: { id: number; text: string } | null;
   onNotice?: (text: string) => void;
+  tutorialPrompt?: ReactNode;
 }) {
   const ordered = [...documents].sort((a, b) => a.orderIndex - b.orderIndex);
   const pages = ordered.flatMap(document => documentParts(document).map((_, part) => ({ document, part })));
@@ -598,6 +600,7 @@ export function DocumentInspection({
         onClose();
       }}
     >
+      {tutorialPrompt}
       {notice && (
         <div key={notice.id} className="stage-notice stage-notice-modal" role="status" aria-live="polite">
           {notice.text}

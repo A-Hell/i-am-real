@@ -681,6 +681,37 @@ export function playTutorialChatterBlip(): void {
   playNoiseBurst(pitch * 3.4, 2.5, 0.014, 0.035);
 }
 
+/**
+ * Dry mechanical typewriter keystrike for ending title subtitle reveal.
+ */
+export function playTypewriterKeySound(isSpace = false): void {
+  if (settings.masterMuted) return;
+  const audio = getContext();
+  if (!audio) return;
+  const { ctx: c, out } = audio;
+  const t = c.currentTime;
+
+  const jitter = 0.92 + Math.random() * 0.16;
+
+  // Sharp metallic hammer clack on platen
+  playNoiseBurst((isSpace ? 1350 : 2850) * jitter, isSpace ? 1.8 : 2.6, isSpace ? 0.022 : 0.016, isSpace ? 0.14 : 0.24);
+
+  // Mechanical carriage body thud
+  const body = c.createOscillator();
+  body.type = 'triangle';
+  body.frequency.setValueAtTime((isSpace ? 165 : 230) * jitter, t);
+  body.frequency.exponentialRampToValueAtTime(75, t + 0.028);
+
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(isSpace ? 0.09 : 0.15, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+
+  body.connect(g).connect(out);
+  body.start(t);
+  body.stop(t + 0.035);
+}
+
 export function playAudioCue(cueId: AudioCueId): void {
   switch (cueId) {
     case 'sfx.pin_click':

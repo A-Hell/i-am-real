@@ -1,3 +1,19 @@
+:root {
+  --hra-bg: #100f0d;
+  --hra-surface: rgba(20, 17, 13, 0.92);
+  --hra-surface-hover: rgba(42, 34, 24, 0.96);
+  --hra-ink: #eee1c9;
+  --hra-muted: #b9aa8c;
+  --hra-accent: #e6bc7e;
+  --hra-brass: #8b714a;
+  --hra-brass-bright: #c9ab78;
+  --hra-paper-base: #dbc89f;
+  --hra-paper-ink: #241c13;
+  --hra-crimson: #8f2f25;
+  --hra-font-display: IAR-Display, sans-serif;
+  --hra-font-mono: IAR-Mono, monospace;
+}
+
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
-body { background: #100f0d; color: #e1d8c2; font-family: IAR-Mono, monospace; }
+body { background: var(--hra-bg); color: var(--hra-ink); font-family: var(--hra-font-mono); }

@@ -88,25 +88,25 @@
 .tutorial-skip {
   position: absolute;
   top: 2.6%;
-  right: 2.4%;
+  right: 2.6%;
   z-index: 2;
-  padding: .38em .82em;
-  border: 1px solid #8b714a;
-  border-radius: 1px;
-  background: rgba(20, 17, 14, 0.9);
-  color: #e9d9b5;
-  font: 550 max(11px, .84cqw) / 1.2 IAR-Mono, monospace;
-  letter-spacing: .08em;
+  padding: .24em .1em .28em;
+  border: 0;
+  border-bottom: 1px solid rgba(196, 161, 108, 0.52);
+  background: transparent;
+  color: var(--hra-ink);
+  font: 700 clamp(12px, .92cqw, 16px) / 1.2 var(--hra-font-display);
+  letter-spacing: .16em;
   text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
   cursor: pointer;
   pointer-events: auto;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition: color 150ms ease, border-color 150ms ease;
 }
 
 .tutorial-skip:hover {
-  background: rgba(42, 34, 24, 0.96);
-  border-color: #e6bc7e;
   color: #fff3da;
+  border-bottom-color: var(--hra-accent);
 }
 
 .tutorial-skip:focus-visible {
@@ -147,28 +147,29 @@
   letter-spacing: .06em;
 }
 
-/* Non-blocking archival guide strip shown inside Documents / Comparison during interactive pin steps */
+/* Non-blocking archival guide strip rendered inside <DeskOverlay> top layer */
 .tutorial-inline-bar {
-  position: absolute;
-  top: 2.2%;
-  left: 2.4%;
+  position: fixed;
+  top: 2.4dvh;
+  left: 2.2vw;
   z-index: 70;
-  max-width: 34cqw;
+  max-width: min(28vw, 460px);
   display: flex;
   align-items: center;
-  gap: .75em;
-  padding: .48em .85em;
-  border: 1px solid #8b714a;
+  gap: .8em;
+  padding: .55em .95em;
+  border: 1px solid var(--hra-brass);
   border-radius: 1px;
-  background: rgba(20, 17, 14, 0.93);
-  color: var(--screening-ink);
-  font: 550 max(11px, .84cqw) / 1.35 IAR-Mono, monospace;
+  background: rgba(20, 17, 13, 0.96);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+  color: var(--hra-ink);
+  font: 550 max(12px, .86cqw) / 1.38 var(--hra-font-mono);
   pointer-events: auto;
 }
 
 .tutorial-inline-kicker {
-  color: var(--screening-accent);
-  font: 700 .88em / 1 IAR-Display, sans-serif;
+  color: var(--hra-accent);
+  font: 700 .9em / 1 var(--hra-font-display);
   letter-spacing: .12em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -179,20 +180,21 @@
 }
 
 .tutorial-inline-skip {
-  padding: .22em .55em;
-  border: 1px solid rgba(139, 113, 74, 0.72);
-  border-radius: 1px;
+  padding: .16em .05em .2em;
+  border: 0;
+  border-bottom: 1px solid rgba(196, 161, 108, 0.52);
   background: transparent;
-  color: var(--screening-muted);
-  font: 550 .82em / 1.1 IAR-Mono, monospace;
+  color: var(--hra-muted);
+  font: 700 .86em / 1.1 var(--hra-font-display);
   text-transform: uppercase;
-  letter-spacing: .08em;
+  letter-spacing: .12em;
   cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
 }
 
 .tutorial-inline-skip:hover {
-  color: var(--screening-ink);
-  border-color: var(--screening-accent);
+  color: #fff3da;
+  border-bottom-color: var(--hra-accent);
 }
 
 .tutorial-inline-skip:focus-visible {

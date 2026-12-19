@@ -4,8 +4,8 @@
   inset: 0;
   overflow: hidden;
   background: #060705;
-  color: #e4dbc5;
-  font-family: Georgia, serif;
+  color: var(--hra-ink);
+  font-family: var(--hra-font-mono);
 }
 
 .main-menu-viewport:is([data-menu-phase='blackout'], [data-menu-phase='room-fade']) {
@@ -86,11 +86,11 @@
 
 .main-menu-choice {
   position: relative;
-  font: 20px/1.2 Georgia, serif;
+  font: 700 22px/1.2 var(--hra-font-display);
   white-space: nowrap;
   text-transform: uppercase;
-  letter-spacing: 1.5px;
-  padding: 10px 5px;
+  letter-spacing: 2.2px;
+  padding: 10px 6px;
   border: 0;
   background: none;
   text-shadow: 0 2px 3px #080805;
@@ -99,7 +99,7 @@
   transition: color 150ms ease, text-shadow 150ms ease;
 }
 
-.main-menu-primary { font-size: 23px; font-weight: bold; color: #eee1c9; }
+.main-menu-primary { font-size: 26px; font-weight: 700; color: var(--hra-ink); }
 
 .main-menu-choice:is(:hover, :focus-visible) {
   color: #fff1cb;
@@ -141,43 +141,14 @@
 .main-menu-dialog[open] { display: grid; place-items: center; }
 .main-menu-dialog::backdrop { background: #080906a6; }
 
-.main-menu-panel {
-  width: min(460px, 92vw);
-  background: #25251b;
-  border: 1px solid #817454;
-  box-shadow: 0 12px 60px #0008;
-  padding: 32px 36px 28px;
-  transform: scale(clamp(0.78, var(--menu-fit, 1), 1.25));
-}
-
-.main-menu-panel h2 { font: 32px Georgia, serif; margin: 0 0 25px; }
-.main-menu-panel p, .main-menu-panel label { font: 19px/1.55 Georgia, serif; color: #cec4ad; }
-.main-menu-panel label { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin: 17px 0; }
-.main-menu-panel input { accent-color: #b53b32; min-width: 0; }
-.menu-audio-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 16px; margin: 13px 0; }
-.menu-audio-row label { justify-content: flex-start; gap: 10px; margin: 0; }
-.menu-audio-row input[type='range'] { width: 100%; cursor: pointer; }
-
-.main-menu-panel button {
-  font: 18px Georgia, serif;
-  background: #36362a;
-  border: 1px solid #8d7a57;
-  color: inherit;
-  padding: 10px 20px;
-  margin-top: 19px;
-  cursor: pointer;
-}
-
-.main-menu-panel :focus-visible { outline: 2px solid #e1bd7d; outline-offset: 3px; }
-
-/* PH08 — HRA Dossier Settings Interface (uses existing aged-paper.png + hra.png) */
+/* PH08 — HRA Dossier Settings Interface (uses existing aged-paper.webp + hra.webp) */
 .hra-settings-folder {
   position: relative;
   width: min(760px, 94vw);
   padding: 14px 16px 18px;
   background: linear-gradient(160deg, #746244 0%, #584831 55%, #463825 100%);
   border: 1px solid #302619;
-  border-radius: 5px;
+  border-radius: 2px;
   box-shadow:
     inset 0 1px 0 rgba(235, 215, 175, 0.22),
     inset 0 -3px 10px rgba(0, 0, 0, 0.35),
@@ -227,20 +198,19 @@
   z-index: 1;
   width: 100%;
   padding: 28px 38px 26px;
-  color: #1f1912;
+  color: var(--hra-paper-ink);
   background:
-    radial-gradient(ellipse 38% 28% at 88% 88%, rgba(66, 46, 24, 0.34) 0%, transparent 72%),
-    radial-gradient(ellipse 26% 20% at 14% 12%, rgba(74, 54, 30, 0.24) 0%, transparent 70%),
-    radial-gradient(ellipse 46% 30% at 48% 6%, rgba(58, 42, 24, 0.18) 0%, transparent 75%),
-    linear-gradient(rgba(68, 52, 30, 0.26), rgba(48, 36, 20, 0.34)),
-    #b8a37c var(--hra-paper) center / cover;
+    radial-gradient(ellipse 38% 28% at 88% 88%, rgba(66, 46, 24, 0.26) 0%, transparent 72%),
+    radial-gradient(ellipse 26% 20% at 14% 12%, rgba(74, 54, 30, 0.18) 0%, transparent 70%),
+    linear-gradient(rgba(68, 52, 30, 0.16), rgba(48, 36, 20, 0.22)),
+    #ccb88f var(--hra-paper) center / cover;
   border: 1px solid #5f4e34;
   box-shadow:
-    inset 0 0 68px rgba(48, 34, 18, 0.62),
-    inset 0 0 18px rgba(28, 19, 10, 0.34),
+    inset 0 0 52px rgba(56, 40, 20, 0.48),
+    inset 0 0 16px rgba(28, 19, 10, 0.24),
     0 5px 16px rgba(0, 0, 0, 0.48);
   transform: none;
-  font-family: IAR-Mono, monospace;
+  font-family: var(--hra-font-mono);
 }
 
 .hra-settings-header {
@@ -510,8 +480,11 @@
 }
 
 .hra-settings-panel :focus-visible {
-  outline: 2px solid #7e2820;
-  outline-offset: 2px;
+  outline: none;
+}
+
+.hra-settings-panel button:focus-visible {
+  filter: brightness(1.08);
 }
 
 @media (max-width: 640px) {

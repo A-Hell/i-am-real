@@ -404,28 +404,6 @@ function ScreeningSession({ store, view, audioReady }: { store: GameStoreAdapter
                 onSkip={handleSkipTutorial}
               />
             )}
-            {!tutorialDismissed && view.caseIndex === 0 && overlay === 'documents' && TUTORIAL_SEQUENCE[tourIndex] === 'documents_pin' && (
-              <TutorialInlinePrompt
-                text={
-                  pins.activePins.length === 0
-                    ? 'Click 2 details to pin them as clues — try Full Name on page 1 and Name on page 3 (0/2).'
-                    : pins.activePins.length === 1
-                      ? '1/2 pinned — click a second detail (such as Name on page 3) to pin it.'
-                      : '2/2 pinned! Close the files to see your pinned stack on the desk, or click the 2/2 pinned button.'
-                }
-                onSkip={handleSkipTutorial}
-              />
-            )}
-            {!tutorialDismissed && view.caseIndex === 0 && overlay === 'comparison' && (TUTORIAL_SEQUENCE[tourIndex] === 'documents_pin' || TUTORIAL_SEQUENCE[tourIndex] === 'pin_compare') && (
-              <TutorialInlinePrompt
-                text={
-                  pins.activePins.length >= 2
-                    ? 'Press Enquire to ask the subject about these two clues.'
-                    : 'Pin 2 clues first so you can compare them and press Enquire.'
-                }
-                onSkip={handleSkipTutorial}
-              />
-            )}
             {overlay === 'documents' && canInspect && (
               <DocumentInspection
                 documents={view.documents}
@@ -456,6 +434,20 @@ function ScreeningSession({ store, view, audioReady }: { store: GameStoreAdapter
                 onTargetHover={() => {}}
                 notice={notice}
                 onNotice={showNotice}
+                tutorialPrompt={
+                  !tutorialDismissed && view.caseIndex === 0 && TUTORIAL_SEQUENCE[tourIndex] === 'documents_pin' ? (
+                    <TutorialInlinePrompt
+                      text={
+                        pins.activePins.length === 0
+                          ? 'Click 2 details to pin them as clues — try Full Name on page 1 and Name on page 3 (0/2).'
+                          : pins.activePins.length === 1
+                            ? '1/2 pinned — click a second detail (such as Name on page 3) to pin it.'
+                            : '2/2 pinned! Close the files to see your pinned stack on the desk, or click the 2/2 pinned button.'
+                      }
+                      onSkip={handleSkipTutorial}
+                    />
+                  ) : undefined
+                }
                 onApplyVerdict={handleApplyVerdict}
                 onStampImpactAck={handleStampImpactAck}
                 onStampLiftComplete={handleStampLiftComplete}
@@ -487,6 +479,18 @@ function ScreeningSession({ store, view, audioReady }: { store: GameStoreAdapter
                 onRemove={handleUnpin}
                 onEnquire={handleEnquire}
                 onClose={closeComparison}
+                tutorialPrompt={
+                  !tutorialDismissed && view.caseIndex === 0 && (TUTORIAL_SEQUENCE[tourIndex] === 'documents_pin' || TUTORIAL_SEQUENCE[tourIndex] === 'pin_compare') ? (
+                    <TutorialInlinePrompt
+                      text={
+                        pins.activePins.length >= 2
+                          ? 'Press Enquire to ask the subject about these two clues.'
+                          : 'Pin 2 clues first so you can compare them and press Enquire.'
+                      }
+                      onSkip={handleSkipTutorial}
+                    />
+                  ) : undefined
+                }
               />
             )}
             {overlay === 'handbook' && availableInteractions.canOpenHandbook && (

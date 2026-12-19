@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { EvidenceId, PinnedEvidenceView, PinTrayProjection, UnorderedPairKey } from '../contracts';
 import { splitText } from '../scene/pagination';
 import { DeskOverlay } from './DeskOverlay';
@@ -67,18 +67,21 @@ export function EvidenceComparison({
   onRemove,
   onEnquire,
   onClose,
+  tutorialPrompt,
 }: {
   pins: PinTrayProjection;
   canRemove: boolean;
   onRemove: (evidenceId: EvidenceId) => void;
   onEnquire: (pairKey: UnorderedPairKey) => void;
   onClose: () => void;
+  tutorialPrompt?: ReactNode;
 }) {
   const first = pins.activePins[0] ?? null;
   const second = pins.activePins[1] ?? null;
 
   return (
     <DeskOverlay label="Evidence comparison" kind="comparison" onClose={onClose}>
+      {tutorialPrompt}
       <div className="comparison-shell">
         <InspectionClose onClose={onClose} label="Close evidence comparison" />
         <div className="comparison-grid">
