@@ -629,6 +629,58 @@ export function playChatterBlip(
   }
 }
 
+const TUTORIAL_PITCHES = [248, 286, 322, 268] as const;
+let tutorialPitchIdx = 0;
+
+/**
+ * Mechanical, quantized terminal voice blip for onboarding tutorial text.
+ */
+export function playTutorialChatterBlip(): void {
+  if (settings.masterMuted) return;
+  const audio = getContext();
+  if (!audio) return;
+  const { ctx: c, out } = audio;
+  const t = c.currentTime;
+
+  const pitch = TUTORIAL_PITCHES[tutorialPitchIdx % TUTORIAL_PITCHES.length];
+  tutorialPitchIdx = (tutorialPitchIdx + 1) % TUTORIAL_PITCHES.length;
+  const duration = 0.042;
+
+  // Flat stepped square wave for crisp robotic/terminal character
+  const carrier = c.createOscillator();
+  carrier.type = 'square';
+  carrier.frequency.setValueAtTime(pitch, t);
+
+  // Metallic harmonic overtone
+  const harmonic = c.createOscillator();
+  harmonic.type = 'triangle';
+  harmonic.frequency.setValueAtTime(pitch * 2.5, t);
+
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(pitch * 2.1, t);
+  bp.Q.value = 2.2;
+
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.28, t + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+  const hg = c.createGain();
+  hg.gain.setValueAtTime(0.35, t);
+
+  carrier.connect(bp);
+  harmonic.connect(hg).connect(bp);
+  bp.connect(g).connect(out);
+
+  carrier.start(t);
+  harmonic.start(t);
+  carrier.stop(t + duration + 0.01);
+  harmonic.stop(t + duration + 0.01);
+
+  playNoiseBurst(pitch * 3.4, 2.5, 0.014, 0.035);
+}
+
 export function playAudioCue(cueId: AudioCueId): void {
   switch (cueId) {
     case 'sfx.pin_click':

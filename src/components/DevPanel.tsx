@@ -146,6 +146,16 @@ export default function DevPanel({ store }: { store: GameStoreAdapter }) {
         >
           Toggle: Hayes desk-slam pose
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            applyDevStoreTransform(store, (eng, cat) => devLoadSubject(eng, 'mara', cat));
+            window.dispatchEvent(new CustomEvent('iar:dev-reset-tutorial'));
+          }}
+          style={{ background: '#2d251b', color: '#e9d9b5', border: '1px solid #8b714a', padding: '5px', cursor: 'pointer' }}
+        >
+          Replay onboarding tutorial
+        </button>
       </div>
     </aside>
   );
