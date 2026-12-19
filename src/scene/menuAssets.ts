@@ -1,9 +1,9 @@
 import { assetUrl, decodeSprite } from './assets';
 
 export const menuArtworkPaths = {
-  hallway: 'menu/hallway-master-v1.png',
-  reach: 'menu/hand-reach.png',
-  grip: 'menu/hand-grip.png',
+  hallway: 'menu/hallway-master-v1.webp',
+  reach: 'menu/hand-reach.webp',
+  grip: 'menu/hand-grip.webp',
   logo: 'branding/logo.svg',
 } as const;
 

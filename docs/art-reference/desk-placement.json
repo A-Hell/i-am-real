@@ -7,7 +7,7 @@
   "subjectCenterX": 836,
   "objects": {
     "handbook-closed": {
-      "path": "objects/handbook-closed.png",
+      "path": "objects/handbook-closed.webp",
       "sourceSize": [
         370,
         307
@@ -26,7 +26,7 @@
       ]
     },
     "notebook-closed": {
-      "path": "objects/notebook-closed.png",
+      "path": "objects/notebook-closed.webp",
       "sourceSize": [
         304,
         297
@@ -45,7 +45,7 @@
       ]
     },
     "pencil": {
-      "path": "objects/pencil.png",
+      "path": "objects/pencil.webp",
       "sourceSize": [
         240,
         289
@@ -64,7 +64,7 @@
       ]
     },
     "officer-id": {
-      "path": "objects/officer-id.png",
+      "path": "objects/officer-id.webp",
       "sourceSize": [
         700,
         204
@@ -85,7 +85,7 @@
       "orientation": "subject-facing; upside-down from player camera"
     },
     "stamp-green": {
-      "path": "objects/stamp-green.png",
+      "path": "objects/stamp-green.webp",
       "sourceSize": [
         289,
         366
@@ -104,7 +104,7 @@
       ]
     },
     "stamp-red": {
-      "path": "objects/stamp-red.png",
+      "path": "objects/stamp-red.webp",
       "sourceSize": [
         304,
         367
@@ -123,7 +123,7 @@
       ]
     },
     "call-idle": {
-      "path": "objects/call-idle.png",
+      "path": "objects/call-idle.webp",
       "sourceSize": [
         281,
         283
@@ -142,7 +142,7 @@
       ]
     },
     "call-pressed": {
-      "path": "objects/call-pressed.png",
+      "path": "objects/call-pressed.webp",
       "sourceSize": [
         282,
         283
@@ -163,7 +163,7 @@
   },
   "overlays": {
     "handbook-open": {
-      "path": "overlays/handbook-open.png",
+      "path": "overlays/handbook-open.webp",
       "pageContentAreasNormalized": [
         [
           0.11,
@@ -180,7 +180,7 @@
       ]
     },
     "notebook-open": {
-      "path": "overlays/notebook-open.png",
+      "path": "overlays/notebook-open.webp",
       "pageContentAreaNormalized": [
         0.13,
         0.15,
@@ -190,8 +190,8 @@
     }
   },
   "ink": {
-    "approved": "ink/approved.png",
-    "terminated": "ink/terminated.png"
+    "approved": "ink/approved.webp",
+    "terminated": "ink/terminated.webp"
   },
   "documentSlot": {
     "pixel_bounds": [

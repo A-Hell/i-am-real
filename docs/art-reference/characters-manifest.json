@@ -13,7 +13,7 @@
       "name": "Mara Ellis",
       "states": {
         "neutral": {
-          "path": "characters/mara/neutral.png",
+          "path": "characters/mara/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -21,7 +21,7 @@
           "sha256": "e3e279f975b77ea4ef2bd1d7af0b3a0da66946eb30d0f5983cc05714204dc2a4"
         },
         "blink": {
-          "path": "characters/mara/blink.png",
+          "path": "characters/mara/blink.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -33,7 +33,7 @@
           "sha256": "0a4050d25136575e7a210bb7c4c8bdb92b2cd3d4b4c534514dd7b36ac6e6ca71"
         },
         "irritated": {
-          "path": "characters/mara/irritated.png",
+          "path": "characters/mara/irritated.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -45,7 +45,7 @@
           "sha256": "a89da8e3924bffdd2de046cf2a3a8c8004dfaaa23cbcf9fe062ffa1d52e60f16"
         },
         "relieved": {
-          "path": "characters/mara/relieved.png",
+          "path": "characters/mara/relieved.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -57,7 +57,7 @@
           "sha256": "8fc53dba03b7dbc91eb7568d2ff9a0fe7a94912ed75bf71d7b21aa6800d12c91"
         },
         "shocked": {
-          "path": "characters/mara/shocked.png",
+          "path": "characters/mara/shocked.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -69,7 +69,7 @@
           "sha256": "d6788ee0299a91ed545a5c8c3b4b5d9129fb2835744400073821ad39e4710c27"
         },
         "entrance": {
-          "path": "characters/mara/entrance.png",
+          "path": "characters/mara/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -81,7 +81,7 @@
           "sha256": "8dc8c654e0e93d68a69373f1ef97fbdb17db27be7904443dcb5dcc209a6d39b7"
         },
         "departure": {
-          "path": "characters/mara/departure.png",
+          "path": "characters/mara/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -98,7 +98,7 @@
       "name": "Elias Ward",
       "states": {
         "neutral": {
-          "path": "characters/elias/neutral.png",
+          "path": "characters/elias/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -106,7 +106,7 @@
           "sha256": "e2ac8da92d8d6cb80aa3c69021ee0cfd2303028125932411e4d548a984d21514"
         },
         "blink": {
-          "path": "characters/elias/blink.png",
+          "path": "characters/elias/blink.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -118,7 +118,7 @@
           "sha256": "99febcb9eaff3d7765376f37bb8b3f2936c3840f301c49169c97e1d205e2ea8b"
         },
         "uneasy": {
-          "path": "characters/elias/uneasy.png",
+          "path": "characters/elias/uneasy.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -130,7 +130,7 @@
           "sha256": "687e79759ad049eae6f0cde5ce4f991f85bbd0ac1fe78bf3fe3b3ba32a4697a0"
         },
         "relieved": {
-          "path": "characters/elias/relieved.png",
+          "path": "characters/elias/relieved.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -142,7 +142,7 @@
           "sha256": "7e3746a49b5b939f5d74a11b5b9bd189de22a9a197272c912fcdd9234e29cced"
         },
         "afraid": {
-          "path": "characters/elias/afraid.png",
+          "path": "characters/elias/afraid.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -154,7 +154,7 @@
           "sha256": "49f004660b0123803e2843d01efc07e9184f5802e5a13f9c2d53dd6a2edc7ed2"
         },
         "entrance": {
-          "path": "characters/elias/entrance.png",
+          "path": "characters/elias/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -166,7 +166,7 @@
           "sha256": "408248542019d5cbca15e1786f9f7a2f5d63e26f5cf302b707111ff0b2a23586"
         },
         "departure": {
-          "path": "characters/elias/departure.png",
+          "path": "characters/elias/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -183,7 +183,7 @@
       "name": "Walter Finch",
       "states": {
         "neutral": {
-          "path": "characters/walter/neutral.png",
+          "path": "characters/walter/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -191,7 +191,7 @@
           "sha256": "97c43693acb7a1b61c50dfda6ba23d5efd5e9132f428c8a0a09cae65b1d6b766"
         },
         "blink": {
-          "path": "characters/walter/blink.png",
+          "path": "characters/walter/blink.webp",
           "canvas_pixels": [
             627,
             627
@@ -199,7 +199,7 @@
           "sha256": "aa97193169847aa1432e0c7aee213a4f584b1b68f61b6f98d45f796ec06df29b"
         },
         "amused": {
-          "path": "characters/walter/amused.png",
+          "path": "characters/walter/amused.webp",
           "canvas_pixels": [
             627,
             627
@@ -207,7 +207,7 @@
           "sha256": "f7f4b123c4fb66ac0eac6e13c6227b9ffec068d26247c5d5ecee535c112331fe"
         },
         "annoyed": {
-          "path": "characters/walter/annoyed.png",
+          "path": "characters/walter/annoyed.webp",
           "canvas_pixels": [
             627,
             627
@@ -215,7 +215,7 @@
           "sha256": "510a8611d0d9e27e0728721144dbc5799508a834113df2d738a2d255f88534ee"
         },
         "furious": {
-          "path": "characters/walter/furious.png",
+          "path": "characters/walter/furious.webp",
           "canvas_pixels": [
             627,
             627
@@ -223,7 +223,7 @@
           "sha256": "4e5d9da0fc60ba8819324e2851da8fa3c7c0dd7320d28d825e490a478270c159"
         },
         "entrance": {
-          "path": "characters/walter/entrance.png",
+          "path": "characters/walter/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -235,7 +235,7 @@
           "sha256": "b167a199bfb664510f7e49ca16cd4f1ad10d48e98ff025457e55ce47a36a672a"
         },
         "departure": {
-          "path": "characters/walter/departure.png",
+          "path": "characters/walter/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -252,7 +252,7 @@
       "name": "Nora Vale",
       "states": {
         "neutral": {
-          "path": "characters/nora/neutral.png",
+          "path": "characters/nora/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -260,7 +260,7 @@
           "sha256": "63dccd3e6e0005c9f58cb800f7557b57dcca7677a482e2d853ff7839305dd366"
         },
         "blink": {
-          "path": "characters/nora/blink.png",
+          "path": "characters/nora/blink.webp",
           "canvas_pixels": [
             627,
             627
@@ -268,7 +268,7 @@
           "sha256": "12e0f07f927911a9ad5ab75b94bf95fc41c8e9d3736c3f53d938849c7122279b"
         },
         "confused": {
-          "path": "characters/nora/confused.png",
+          "path": "characters/nora/confused.webp",
           "canvas_pixels": [
             627,
             627
@@ -276,7 +276,7 @@
           "sha256": "4e3314faeb0e3636b84a68fb02e6a395afea53f4b0817528098d05474ccd3817"
         },
         "relieved": {
-          "path": "characters/nora/relieved.png",
+          "path": "characters/nora/relieved.webp",
           "canvas_pixels": [
             627,
             627
@@ -284,7 +284,7 @@
           "sha256": "1e107b9c389156854ae1c82480224f2f8971d7042d203a8a8ea7c9ca741e8b84"
         },
         "terrified": {
-          "path": "characters/nora/terrified.png",
+          "path": "characters/nora/terrified.webp",
           "canvas_pixels": [
             627,
             627
@@ -292,7 +292,7 @@
           "sha256": "8f4d1584f5778561061a5cf366b9defcf4021c0a87368debb3267fa5519ca5e6"
         },
         "entrance": {
-          "path": "characters/nora/entrance.png",
+          "path": "characters/nora/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -304,7 +304,7 @@
           "sha256": "0659f7162de6b895d8e1e7b24ec98053824eb22ca9300d4e76183f1da5bb8d64"
         },
         "departure": {
-          "path": "characters/nora/departure.png",
+          "path": "characters/nora/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -321,7 +321,7 @@
       "name": "Victor Hale",
       "states": {
         "neutral": {
-          "path": "characters/victor/neutral.png",
+          "path": "characters/victor/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -329,7 +329,7 @@
           "sha256": "03e8a0d3e07e9298f1d30f61cf4199c5937b2953a76930e48439a4a169a74a57"
         },
         "blink": {
-          "path": "characters/victor/blink.png",
+          "path": "characters/victor/blink.webp",
           "canvas_pixels": [
             627,
             627
@@ -337,7 +337,7 @@
           "sha256": "d214b61a3ef87b72c8e64fa802bd9cae9a0e931180ff302d7d3ca5e1ccf8e3e4"
         },
         "stern": {
-          "path": "characters/victor/stern.png",
+          "path": "characters/victor/stern.webp",
           "canvas_pixels": [
             627,
             627
@@ -345,7 +345,7 @@
           "sha256": "9472ef31d4ba325b77859e3ed253cb21918e8f6892611f94d9e26b7c5c7bbe40"
         },
         "approving": {
-          "path": "characters/victor/approving.png",
+          "path": "characters/victor/approving.webp",
           "canvas_pixels": [
             627,
             627
@@ -353,7 +353,7 @@
           "sha256": "ccbbb01f90b8316e3faa62fd2bb73bc79ed972049e63145440b4b6896ffe93e3"
         },
         "panicked": {
-          "path": "characters/victor/panicked.png",
+          "path": "characters/victor/panicked.webp",
           "canvas_pixels": [
             627,
             627
@@ -361,7 +361,7 @@
           "sha256": "b11233f4d77a31c9781db0c8dd50764fd033975aea5daaec7244ae0c96c81bf5"
         },
         "entrance": {
-          "path": "characters/victor/entrance.png",
+          "path": "characters/victor/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -373,7 +373,7 @@
           "sha256": "01cc7714d92257e11f6c068754dc83738c2d70778769d73bb8fbd048cbbfc9c0"
         },
         "departure": {
-          "path": "characters/victor/departure.png",
+          "path": "characters/victor/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -390,7 +390,7 @@
       "name": "Daniel Park",
       "states": {
         "neutral": {
-          "path": "characters/daniel/neutral.png",
+          "path": "characters/daniel/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -398,7 +398,7 @@
           "sha256": "47a3323fb04c5ba19b99ca02168bfd8c70c0e2c2becf40bca0d77053f76cc650"
         },
         "blink": {
-          "path": "characters/daniel/blink.png",
+          "path": "characters/daniel/blink.webp",
           "canvas_pixels": [
             627,
             627
@@ -406,7 +406,7 @@
           "sha256": "2a5199f2f90f8fa9e5fdc0d1eee9aa07f9ebbdb3aec74fa768fc082a45268688"
         },
         "uncomfortable": {
-          "path": "characters/daniel/uncomfortable.png",
+          "path": "characters/daniel/uncomfortable.webp",
           "canvas_pixels": [
             627,
             627
@@ -414,7 +414,7 @@
           "sha256": "d95b5c8940f1f9e3d6205348e6545803c2d7ed1c8156afca2bd0935ac132d800"
         },
         "relieved": {
-          "path": "characters/daniel/relieved.png",
+          "path": "characters/daniel/relieved.webp",
           "canvas_pixels": [
             627,
             627
@@ -422,7 +422,7 @@
           "sha256": "debc439a654ab1cc26c6391d660ff5083aa98fdf649da0764de5eb80fa0b7101"
         },
         "afraid": {
-          "path": "characters/daniel/afraid.png",
+          "path": "characters/daniel/afraid.webp",
           "canvas_pixels": [
             627,
             627
@@ -430,7 +430,7 @@
           "sha256": "d24787ea2ffc5d95ed327df0f014f2e16e64935c1439e8d72798322a56349b24"
         },
         "entrance": {
-          "path": "characters/daniel/entrance.png",
+          "path": "characters/daniel/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -442,7 +442,7 @@
           "sha256": "64f86128a7f229902326ad373186b1957b0e71a632f888218265b679addd739e"
         },
         "departure": {
-          "path": "characters/daniel/departure.png",
+          "path": "characters/daniel/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -459,7 +459,7 @@
       "name": "Adrian Voss",
       "states": {
         "neutral": {
-          "path": "characters/adrian/neutral.png",
+          "path": "characters/adrian/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -467,7 +467,7 @@
           "sha256": "162f8a7c02ec148252af1972166fae378acfd7396823142fd1c4fb21156a4d3e"
         },
         "blink": {
-          "path": "characters/adrian/blink.png",
+          "path": "characters/adrian/blink.webp",
           "canvas_pixels": [
             627,
             627
@@ -475,7 +475,7 @@
           "sha256": "6b9bf51c4b750423c11ea2727e89b1f383863e9d794cb48c20f35a5b455f3f96"
         },
         "confused": {
-          "path": "characters/adrian/confused.png",
+          "path": "characters/adrian/confused.webp",
           "canvas_pixels": [
             627,
             627
@@ -483,7 +483,7 @@
           "sha256": "e1924a258cc1d370b75c911af89c4cf923f6ea1105b992caabb3bbf960bfda2c"
         },
         "relieved": {
-          "path": "characters/adrian/relieved.png",
+          "path": "characters/adrian/relieved.webp",
           "canvas_pixels": [
             627,
             627
@@ -491,7 +491,7 @@
           "sha256": "3f8b6faf5af73b2388efa47598af4d35fb9013110409ada9b77daf83ed7d1c37"
         },
         "fearful": {
-          "path": "characters/adrian/fearful.png",
+          "path": "characters/adrian/fearful.webp",
           "canvas_pixels": [
             627,
             627
@@ -499,7 +499,7 @@
           "sha256": "21bc2cd13bd4640c8c2d4e3032b5c0082d8e99c7faf1ca22d420557c97fdc910"
         },
         "entrance": {
-          "path": "characters/adrian/entrance.png",
+          "path": "characters/adrian/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -511,7 +511,7 @@
           "sha256": "96c2a96e3428aaf79a785903f6b9c064782f0e85a3869540cbe0c151cc8583e0"
         },
         "departure": {
-          "path": "characters/adrian/departure.png",
+          "path": "characters/adrian/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -528,7 +528,7 @@
       "name": "Clara Bennett",
       "states": {
         "neutral": {
-          "path": "characters/clara/neutral.png",
+          "path": "characters/clara/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -536,7 +536,7 @@
           "sha256": "5927a2c63f189bc88ffbb7bfa5001232514470b472934e3f61b48fb0a910945f"
         },
         "blink": {
-          "path": "characters/clara/blink.png",
+          "path": "characters/clara/blink.webp",
           "canvas_pixels": [
             627,
             627
@@ -544,7 +544,7 @@
           "sha256": "575dddf6fb576daf9a63a469334b090e941dd5c6ff7a53c12cd0a95555b61520"
         },
         "uneasy": {
-          "path": "characters/clara/uneasy.png",
+          "path": "characters/clara/uneasy.webp",
           "canvas_pixels": [
             627,
             627
@@ -552,7 +552,7 @@
           "sha256": "c411b94838a8a5a7b85b99a54b9e66b86ee7f98655428499c651e83bfda22cd8"
         },
         "relieved": {
-          "path": "characters/clara/relieved.png",
+          "path": "characters/clara/relieved.webp",
           "canvas_pixels": [
             627,
             627
@@ -560,7 +560,7 @@
           "sha256": "8cb5ea0f5c9e9f4f6599b5a3fcba2ccce17bc87f794d9e79bb1dadd3e8cda7a7"
         },
         "desperate": {
-          "path": "characters/clara/desperate.png",
+          "path": "characters/clara/desperate.webp",
           "canvas_pixels": [
             627,
             627
@@ -568,7 +568,7 @@
           "sha256": "44b13c915ad0470bd7628059438455bb90425db93764becba815d2ebb7e038b7"
         },
         "entrance": {
-          "path": "characters/clara/entrance.png",
+          "path": "characters/clara/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -580,7 +580,7 @@
           "sha256": "e5d1832ce68691999c71b46506a5cf7991c0f599aac9ea94e917392b8106263f"
         },
         "departure": {
-          "path": "characters/clara/departure.png",
+          "path": "characters/clara/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -597,7 +597,7 @@
       "name": "Simon Crowe",
       "states": {
         "neutral": {
-          "path": "characters/simon/neutral.png",
+          "path": "characters/simon/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -605,7 +605,7 @@
           "sha256": "5d714ea2cda3526af25d4f0d0a3447f7335215e42254876771a814d4251f2fc5"
         },
         "blink": {
-          "path": "characters/simon/blink.png",
+          "path": "characters/simon/blink.webp",
           "canvas_pixels": [
             627,
             627
@@ -613,7 +613,7 @@
           "sha256": "a6e4e04843baa6968fd200ea891f50c5092e2dca912c73a14901b967fc9111d8"
         },
         "amused": {
-          "path": "characters/simon/amused.png",
+          "path": "characters/simon/amused.webp",
           "canvas_pixels": [
             627,
             627
@@ -621,7 +621,7 @@
           "sha256": "4b4756652082bc2f3d697f1e57818bb68e9739a93d2373a32b433fbe74ccd6fe"
         },
         "confrontational": {
-          "path": "characters/simon/confrontational.png",
+          "path": "characters/simon/confrontational.webp",
           "canvas_pixels": [
             627,
             627
@@ -629,7 +629,7 @@
           "sha256": "45c457a2f36ee621ce0a475b9fd6b20d77e32de6d67ea236503c9f13d62323b2"
         },
         "resigned": {
-          "path": "characters/simon/resigned.png",
+          "path": "characters/simon/resigned.webp",
           "canvas_pixels": [
             627,
             627
@@ -637,7 +637,7 @@
           "sha256": "7a233938461e4f7666b66bb928119a2d4555da8953b9640183df1d5c41595103"
         },
         "entrance": {
-          "path": "characters/simon/entrance.png",
+          "path": "characters/simon/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -649,7 +649,7 @@
           "sha256": "b6c251d860ad27f907df8394485905817d6431b796296fb681bb3e16d03c4ba4"
         },
         "departure": {
-          "path": "characters/simon/departure.png",
+          "path": "characters/simon/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -666,7 +666,7 @@
       "name": "Rajiv Sharma",
       "states": {
         "neutral": {
-          "path": "characters/rajiv/neutral.png",
+          "path": "characters/rajiv/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -674,7 +674,7 @@
           "sha256": "843dc513e4df23860190ebeadfa1515bc0e8ad2ad01c041b5229346d508d2309"
         },
         "blink": {
-          "path": "characters/rajiv/blink.png",
+          "path": "characters/rajiv/blink.webp",
           "canvas_pixels": [
             627,
             627
@@ -682,7 +682,7 @@
           "sha256": "dec88db439274c01c16f05029a5f85570513ef0e460afe67f0134673bbb52810"
         },
         "bored": {
-          "path": "characters/rajiv/bored.png",
+          "path": "characters/rajiv/bored.webp",
           "canvas_pixels": [
             627,
             627
@@ -690,7 +690,7 @@
           "sha256": "325a5b8047b47ee4ddf57a0e3eb7a5a606b293c3717bb965fa2f141eb4d1c026"
         },
         "relieved": {
-          "path": "characters/rajiv/relieved.png",
+          "path": "characters/rajiv/relieved.webp",
           "canvas_pixels": [
             627,
             627
@@ -698,7 +698,7 @@
           "sha256": "7f07406a2c9b7a3e8208a4ca4675f45de3ded6d6ccd0ad088942d84689627230"
         },
         "indignant": {
-          "path": "characters/rajiv/indignant.png",
+          "path": "characters/rajiv/indignant.webp",
           "canvas_pixels": [
             627,
             627
@@ -706,7 +706,7 @@
           "sha256": "9bb03cf26d59a23d8cd047911412bade6f5417cfe2fd54e86d8a81d4bffbf1a0"
         },
         "entrance": {
-          "path": "characters/rajiv/entrance.png",
+          "path": "characters/rajiv/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -718,7 +718,7 @@
           "sha256": "cf644776efc207e90b11eb0de2253c1431c956fb1f828212a2fd2099f4cebd4c"
         },
         "departure": {
-          "path": "characters/rajiv/departure.png",
+          "path": "characters/rajiv/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -735,7 +735,7 @@
       "name": "Arthur Hayes",
       "states": {
         "neutral": {
-          "path": "characters/hayes/neutral.png",
+          "path": "characters/hayes/neutral.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -743,7 +743,7 @@
           "sha256": "e8d4af409feb6a426e4e5464d2e90569eba8e26efa1d8d8192de75d5485c34bc"
         },
         "blink": {
-          "path": "characters/hayes/blink.png",
+          "path": "characters/hayes/blink.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -751,7 +751,7 @@
           "sha256": "920b7a3ddd5a5eae422776f3c9576dbdee8fd327713ef73d1d652672ab030747"
         },
         "impatient": {
-          "path": "characters/hayes/impatient.png",
+          "path": "characters/hayes/impatient.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -759,7 +759,7 @@
           "sha256": "a8981a1080464894928336326be25d15d788a5284975ce50d7a61e720a1297be"
         },
         "alarmed": {
-          "path": "characters/hayes/alarmed.png",
+          "path": "characters/hayes/alarmed.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -767,7 +767,7 @@
           "sha256": "7a9d712d2e47f26f9bf9c7fbac1e2a06a436ae20cf28c238bd1cf91a6ea50a8a"
         },
         "stern": {
-          "path": "characters/hayes/stern.png",
+          "path": "characters/hayes/stern.webp",
           "canvas_pixels": [
             1254,
             1254
@@ -775,7 +775,7 @@
           "sha256": "037d4ab30c82666b643e6eb8be511d69fd58a943c40ba3c7a75d179409304e95"
         },
         "entrance": {
-          "path": "characters/hayes/entrance.png",
+          "path": "characters/hayes/entrance.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -787,7 +787,7 @@
           "sha256": "626d83cac3c38bbc355260d5cf5c7aabf9e64c60664c548708525d9100a34223"
         },
         "departure": {
-          "path": "characters/hayes/departure.png",
+          "path": "characters/hayes/departure.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -799,7 +799,7 @@
           "sha256": "7085938c2951683ea7e8909f051027a832b4b035a48b54dcbb0d1fceddff5f5a"
         },
         "standing": {
-          "path": "characters/hayes/standing.png",
+          "path": "characters/hayes/standing.webp",
           "canvas_pixels": [
             1024,
             1536
@@ -811,7 +811,7 @@
           "sha256": "68ff0767042317433b2e7c0de15f4c712d66edf64a1d0e1896e5a74a8bb888e0"
         },
         "desk-slam": {
-          "path": "characters/hayes/desk-slam.png",
+          "path": "characters/hayes/desk-slam.webp",
           "canvas_pixels": [
             1086,
             1448

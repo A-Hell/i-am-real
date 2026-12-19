@@ -17,7 +17,7 @@ const characters: Record<SubjectId, {
 }> = characterManifest.characters;
 
 const url = assetUrl;
-const environment = (name: string) => url(`environment/${name}.png`);
+const environment = (name: string) => url(`environment/${name}.webp`);
 
 const environmentLayers = {
   room: 'room',
@@ -39,7 +39,7 @@ export function resolveDeskObject(id: DeskObjectId) {
   return id === 'call-pressed' ? [url(path), url(deskPlacement.objects['call-idle'].path)] : [url(path)];
 }
 
-const overlays = { ...deskPlacement.overlays, 'notebook-open': { path: 'overlays/notebook-open-unruled.png' } };
+const overlays = { ...deskPlacement.overlays, 'notebook-open': { path: 'overlays/notebook-open-unruled.webp' } };
 
 export function resolveDeskOverlay(id: DeskOverlayId) {
   return url(overlays[id].path);
@@ -48,7 +48,7 @@ export function resolveDeskOverlay(id: DeskOverlayId) {
 export const documentSlot = deskPlacement.documentSlot.normalized_xywh;
 
 export function resolveDocumentSeal(id: DocumentSealId) {
-  return url(`documents/seals/${id}.png`);
+  return url(`documents/seals/${id}.webp`);
 }
 
 export function resolveDocumentPortrait(key: string | null): string | null {
@@ -56,7 +56,7 @@ export function resolveDocumentPortrait(key: string | null): string | null {
 }
 
 export function resolveVerdictSeal(verdict: import('../contracts').Verdict): string {
-  return url(`documents/seals/${verdict}.png`);
+  return url(`documents/seals/${verdict}.webp`);
 }
 
 export function resolveCharacter(subjectId: SubjectId, requestedPose: CharacterSpriteState) {
@@ -89,14 +89,14 @@ export function resolveExpressionSources(subjectId: SubjectId): AssetSources {
 
 const sealIds = ['hra', 'national-administration', 'civil-registry', 'verification', 'continuity', 'approved', 'terminated'] as const;
 export const deskAndRoomPaths = [
-  ...[...Object.values(environmentLayers), 'door-open', 'door-closed'].map(name => `environment/${name}.png`),
+  ...[...Object.values(environmentLayers), 'door-open', 'door-closed'].map(name => `environment/${name}.webp`),
   ...Object.values(deskPlacement.objects).map(({ path }) => path),
   ...Object.values(overlays).map(({ path }) => path),
-  ...sealIds.map(id => `documents/seals/${id}.png`),
+  ...sealIds.map(id => `documents/seals/${id}.webp`),
 ];
 export const subjectArtPaths = (id: SubjectId) => Object.values(characters[id].states).map(frame => frame.path);
-export const portraitPath = (id: SubjectId) => `portraits/${id}-id.png`;
-export const documentPaperPath = 'documents/aged-paper.png';
+export const portraitPath = (id: SubjectId) => `portraits/${id}-id.webp`;
+export const documentPaperPath = 'documents/aged-paper.webp';
 export const endingTitlePath = 'branding/ending-title.svg';
 
 const spriteDecodes = new Map<string, Promise<HTMLImageElement>>();

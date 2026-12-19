@@ -4,7 +4,7 @@
   --screening-accent: #e6bc7e;
   --screening-rule: #796347;
   --screening-surface: #232119;
-  --screening-paper: var(--prepared-paper, url('/assets/documents/aged-paper.png'));
+  --screening-paper: var(--prepared-paper, url('/assets/documents/aged-paper.webp'));
   --screening-size: clamp(.72rem, min(1.0cqw, 1.78cqh), 1.24rem);
 }
 
@@ -665,7 +665,7 @@
   gap: .18em;
   padding: .42em .75em;
   border: 1px solid #6b5438;
-  background: #e1cfa7 var(--prepared-paper, url('/assets/documents/aged-paper.png')) center / cover;
+  background: #e1cfa7 var(--prepared-paper, url('/assets/documents/aged-paper.webp')) center / cover;
   color: #2b2117;
   text-align: left;
   box-shadow: 0 .3cqh .75cqh #0c07049e;

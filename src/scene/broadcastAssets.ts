@@ -8,9 +8,9 @@ const art = {
   abstract: 'identity-plates.webp',
   room: 'interrogation-room.webp',
   mouth: 'mouth-articulation.webp',
-  national: 'national-seal.png',
-  hra: 'hra-seal.png',
-  title: 'title-lockup.png',
+  national: 'national-seal.webp',
+  hra: 'hra-seal.webp',
+  title: 'title-lockup.webp',
 } satisfies Record<BroadcastPlate, string>;
 
 export interface BroadcastTimeline {
