@@ -8,6 +8,7 @@ import { LoadingScreen } from './components/LoadingScreen';
 import { loadUiFonts, warmUpcomingSubject } from './scene/startupAssets';
 import { OpeningBroadcast } from './components/OpeningBroadcast';
 import { EndingSequence } from './components/EndingSequence';
+import type { FeedbackContextMeta } from './components/FeedbackForm';
 import { ScreeningRoom } from './components/ScreeningRoom';
 import { assetUrl, decodeSprite, endingTitlePath, resolveDoor, resolveEnvironment, resolveHayesDeskSlam } from './scene/assets';
 import { preloadEndingAudio } from './scene/endingAudio';
@@ -20,11 +21,21 @@ import { syncShiftTimer } from './scene/shiftTimer';
 import { gameStore, resetStoreForNewShift } from './store/gameStore';
 
 const DevPanel = import.meta.env.DEV ? lazy(() => import('./components/DevPanel')) : null;
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 export default function App() {
-  const search = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null;
+  const isAdminRoute = typeof window !== 'undefined' &&
+    (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/'));
+  const search = !isAdminRoute && import.meta.env.DEV ? new URLSearchParams(window.location.search) : null;
   const view = search?.get('view');
   useEffect(() => { if (view) void loadUiFonts(); }, [view]);
+  if (isAdminRoute) {
+    return (
+      <Suspense fallback={null}>
+        <AdminApp />
+      </Suspense>
+    );
+  }
   if (search?.get('view') === 'departure') return <DepartureFixture />;
   if (search?.get('view') === 'expressions') return <ExpressionFixture />;
   if (search?.get('view') === 'game') return <GameEntry startInRoom />;
@@ -42,6 +53,7 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
   const [introHandoff, setIntroHandoff] = useState<{ allowAudio: boolean } | null>(null);
   const [userUnlockedAudio, setUserUnlockedAudio] = useState(false);
   const [savedShiftAvailable, setSavedShiftAvailable] = useState(() => hasSavedShift());
+  const [pendingFeedbackMeta, setPendingFeedbackMeta] = useState<FeedbackContextMeta | null>(null);
   const game = useRef<HTMLDivElement | null>(null);
   useEffect(() => { if (skipBroadcast) void preloadMenuArtwork(); }, [skipBroadcast]);
   useEffect(() => {
@@ -81,9 +93,12 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
     unlockAudio();
     setEntry('game');
   }, []);
-  const returnToMenu = useCallback(() => {
+  const returnToMenu = useCallback((feedbackMeta?: FeedbackContextMeta) => {
     if (gameStore.getView().phase !== 'shift_complete') return;
-    if (gameStore.dispatch({ type: 'restart_session' }).accepted) setEntry('menu');
+    if (gameStore.dispatch({ type: 'restart_session' }).accepted) {
+      setPendingFeedbackMeta(feedbackMeta ?? null);
+      setEntry('menu');
+    }
   }, []);
 
   useEffect(() => {
@@ -107,6 +122,8 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
       {(entry === 'menu' || entry === 'blackout') && (
         <MainMenu
           hasSavedShift={savedShiftAvailable}
+          feedbackPromptMeta={pendingFeedbackMeta}
+          onDismissFeedback={() => setPendingFeedbackMeta(null)}
           onContinue={handleContinueShift}
           onBegin={handleBeginNewShift}
           onCut={revealRoom}
@@ -125,7 +142,7 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
   );
 }
 
-function GameScreen({ developerControls, onReturn }: { developerControls: boolean; onReturn: () => void }) {
+function GameScreen({ developerControls, onReturn }: { developerControls: boolean; onReturn: (feedbackMeta?: FeedbackContextMeta) => void }) {
   const view = useSyncExternalStore(gameStore.subscribe, gameStore.getView);
   useEffect(() => { warmUpcomingSubject(view.caseIndex); }, [view.caseIndex]);
   useEffect(() => {

@@ -8,6 +8,7 @@ import { getDisplaySettings } from '../scene/displaySettings';
 import { masterStyle, placeInMaster, stageStyle } from '../scene/geometry';
 import { formatShiftDuration, getShiftTimingSummary } from '../scene/shiftTimer';
 import { DialoguePanel } from './DialoguePanel';
+import type { FeedbackContextMeta } from './FeedbackForm';
 import { InterrogationScene } from './InterrogationScene';
 import '../styles/endings.css';
 
@@ -293,10 +294,35 @@ export function StandaloneCredits({ onDone }: { onDone: () => void }) {
 }
 
 export function EndingSequence({ store, view, onReturn }: {
-  store: GameStoreAdapter; view: GameViewProjection; onReturn: () => void;
+  store: GameStoreAdapter; view: GameViewProjection; onReturn: (feedbackMeta?: FeedbackContextMeta) => void;
 }) {
   const [screen, setScreen] = useState<'room' | 'credits' | 'report'>(() =>
     view.phase === 'shift_complete' ? 'report' : 'room');
+  const [shareCopied, setShareCopied] = useState(false);
+
+  async function handleShareGame() {
+    const shareUrl = window.location.origin;
+    const shareData = {
+      title: 'I AM REAL!',
+      text: 'I just finished my screening shift at the Human Recognition Authority. Try I AM REAL!',
+      url: shareUrl,
+    };
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share(shareData);
+        return;
+      }
+    } catch {
+      // User cancelled or share unsupported — fall through to clipboard.
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2400);
+    } catch {
+      // Clipboard unavailable.
+    }
+  }
   const [audio] = useState(createEndingAudio);
   const music = useRef<ReturnType<EndingAudio['play']>>();
   const cutting = useRef(false);
@@ -361,6 +387,24 @@ export function EndingSequence({ store, view, onReturn }: {
 
   const report = view.verdict.postShiftReport;
   const timing = screen === 'report' ? getShiftTimingSummary(sessionId) : null;
+  const completedVerdicts = report?.totalCompletedVerdicts ?? 0;
+  const accuracyPercent = completedVerdicts > 0 && report
+    ? Number((100 * report.totalCorrectVerdicts / completedVerdicts).toFixed(2))
+    : null;
+  const shiftDurationSeconds = timing?.totalShiftMs != null && Number.isFinite(timing.totalShiftMs)
+    ? Math.max(0, Math.round(timing.totalShiftMs / 1000))
+    : null;
+  function exitToMainMenu() {
+    if (returned.current) return;
+    returned.current = true;
+    audio.stop();
+    onReturn({
+      endingRoute: presentation.endingRoute,
+      verdictsCompleted: completedVerdicts,
+      accuracyPercent,
+      shiftDurationSeconds,
+    });
+  }
   return <main className="ending-viewport">
     <div className="ending-stage" style={stageStyle}>
       {screen === 'credits' && <Credits reduced={false} withIntroTitle onDone={finishCredits} />}
@@ -439,6 +483,15 @@ export function EndingSequence({ store, view, onReturn }: {
                   </dl>
                 </div>
               </div>
+              <button
+                type="button"
+                className="ending-report-share-note"
+                onClick={() => void handleShareGame()}
+                aria-label="Share I AM REAL with a friend"
+              >
+                <span>Enjoyed the game?</span>
+                <span>{shareCopied ? 'Link copied! :)' : 'Share it with a friend :)'}</span>
+              </button>
               <footer className="ending-report-footer">
                 <div className="ending-report-insignia">
                   <img src={resolveDocumentSeal('hra')} alt="" aria-hidden="true" draggable={false} />
@@ -449,19 +502,10 @@ export function EndingSequence({ store, view, onReturn }: {
                     type="button"
                     className="ending-report-return"
                     autoFocus
-                    onClick={() => {
-                      if (returned.current) return;
-                      returned.current = true;
-                      audio.stop();
-                      onReturn();
-                    }}
+                    onClick={exitToMainMenu}
                   >
                     Return to Main Menu
                   </button>
-                  <p className="ending-report-share-note">
-                    <span>Enjoyed the game?</span>
-                    <span>Share it with a friend :)</span>
-                  </p>
                 </div>
               </footer>
             </div>

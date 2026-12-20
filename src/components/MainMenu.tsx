@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { assetUrl, documentPaperPath, resolveDocumentSeal } from '../scene/assets';
-import { getAudioSettings, subscribeAudioSettings, updateAudioSettings } from '../scene/audio';
+import { getAudioSettings, playPaperRustleSound, subscribeAudioSettings, updateAudioSettings } from '../scene/audio';
 import { getDisplaySettings, subscribeDisplaySettings, updateDisplaySettings } from '../scene/displaySettings';
 import { menuArtwork } from '../scene/menuAssets';
 import { createMenuAudio } from '../scene/menuAudio';
@@ -8,6 +8,7 @@ import {
   applyMenuCamera, approachCamera, CENTER_CAMERA, clampUnit, ease, HAND_PIVOT, HAND_SCALE,
   HAND_SIZE, MENU_HEIGHT, MENU_KNOB, MENU_WIDTH, OPENING,
 } from '../scene/menuMotion';
+import { FeedbackForm, type FeedbackContextMeta } from './FeedbackForm';
 import '../styles/main-menu.css';
 
 const handStyle = {
@@ -30,6 +31,8 @@ interface OpeningRun {
 
 export function MainMenu({
   hasSavedShift = false,
+  feedbackPromptMeta = null,
+  onDismissFeedback,
   onContinue,
   onBegin,
   onCut,
@@ -38,6 +41,8 @@ export function MainMenu({
   startAudioOnMount = false,
 }: {
   hasSavedShift?: boolean;
+  feedbackPromptMeta?: FeedbackContextMeta | null;
+  onDismissFeedback?: () => void;
   onContinue?: () => void;
   onBegin: () => void;
   onCut: () => void;
@@ -63,7 +68,7 @@ export function MainMenu({
 
   const [hallwayReady, setHallwayReady] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [panel, setPanel] = useState<'settings' | 'confirm-new-shift' | null>(null);
+  const [panel, setPanel] = useState<'settings' | 'confirm-new-shift' | 'feedback-invite' | 'feedback-form' | null>(null);
   const [audioSettings, setAudioSettings] = useState(getAudioSettings);
   const [displaySettings, setDisplaySettings] = useState(getDisplaySettings);
   const motion = displaySettings.cameraMovement;
@@ -101,9 +106,18 @@ export function MainMenu({
 
   useLayoutEffect(() => {
     if (!panel) return;
-    dialog.current?.showModal();
+    if (!dialog.current?.open) dialog.current?.showModal();
     back.current?.focus();
   }, [panel]);
+
+  useEffect(() => {
+    if (!feedbackPromptMeta || opening || panel !== null) return;
+    const timer = window.setTimeout(() => {
+      playPaperRustleSound();
+      setPanel('feedback-invite');
+    }, 1850);
+    return () => window.clearTimeout(timer);
+  }, [feedbackPromptMeta, opening, panel]);
 
   useLayoutEffect(() => {
     const hallway = world.current!;
@@ -243,18 +257,30 @@ export function MainMenu({
     startOpening(onBegin);
   }
 
-  function openDialog(next: 'settings' | 'confirm-new-shift') {
+  function openDialog(next: 'settings' | 'confirm-new-shift' | 'feedback-invite' | 'feedback-form') {
     if (run.current) return;
     if (panel === next) {
-      dialog.current?.showModal();
+      if (!dialog.current?.open) dialog.current?.showModal();
       back.current?.focus();
     } else {
       setPanel(next);
     }
   }
 
+  function closeFeedback() {
+    dialog.current?.close();
+    setPanel(null);
+    onDismissFeedback?.();
+  }
+
   return (
-    <main ref={viewport} className="main-menu-viewport" data-menu-phase="idle" aria-label="I am real main menu">
+    <main
+      ref={viewport}
+      className="main-menu-viewport"
+      data-menu-phase="idle"
+      data-returning={feedbackPromptMeta ? 'true' : undefined}
+      aria-label="I am real main menu"
+    >
       <div ref={stage} className="main-menu-stage" style={{ width: MENU_WIDTH, height: MENU_HEIGHT }}
         onPointerMove={trackCamera} onPointerLeave={() => { pointer.current = { x: 0, y: 0 }; }}>
         <div ref={world} className="main-menu-world">
@@ -288,8 +314,56 @@ export function MainMenu({
           ref={dialog}
           className="main-menu-dialog"
           aria-labelledby="main-menu-dialog-title"
-          onClose={() => setPanel(null)}
+          onClose={() => {
+            if (panel === 'feedback-invite' || panel === 'feedback-form') {
+              onDismissFeedback?.();
+            }
+            setPanel(null);
+          }}
         >
+          {panel === 'feedback-invite' && feedbackPromptMeta && (
+            <div
+              className="hra-settings-folder hra-confirm-folder"
+              style={{ '--hra-paper': `url('${assetUrl(documentPaperPath)}')` } as React.CSSProperties}
+            >
+              <div className="hra-settings-clip" aria-hidden="true" />
+              <div className="hra-settings-panel hra-confirm-panel">
+                <header className="hra-settings-header">
+                  <div className="hra-settings-brand">
+                    <img src={resolveDocumentSeal('hra')} alt="" draggable={false} />
+                    <div>
+                      <p className="hra-settings-kicker">Human Recognition Authority</p>
+                      <p className="hra-settings-sub">Post-Shift Debrief</p>
+                    </div>
+                  </div>
+                </header>
+                <h2 id="main-menu-dialog-title" className="hra-settings-title">Share Feedback?</h2>
+                <p className="hra-confirm-copy">
+                  Thank you for playing! Please consider giving us a short feedback — it helps us improve the game a lot.
+                </p>
+                <footer className="hra-confirm-footer">
+                  <button
+                    type="button"
+                    className="hra-back-button"
+                    ref={back}
+                    onClick={closeFeedback}
+                  >
+                    No Thanks
+                  </button>
+                  <button
+                    type="button"
+                    className="hra-confirm-primary"
+                    onClick={() => setPanel('feedback-form')}
+                  >
+                    Give Feedback
+                  </button>
+                </footer>
+              </div>
+            </div>
+          )}
+          {panel === 'feedback-form' && feedbackPromptMeta && (
+            <FeedbackForm meta={feedbackPromptMeta} onDone={closeFeedback} />
+          )}
           {panel === 'confirm-new-shift' && (
             <div
               className="hra-settings-folder hra-confirm-folder"

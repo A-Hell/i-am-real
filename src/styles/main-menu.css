@@ -8,6 +8,15 @@
   font-family: var(--hra-font-mono);
 }
 
+.main-menu-viewport[data-returning='true'] .main-menu-stage {
+  animation: main-menu-return-fade 750ms ease-out both;
+}
+
+@keyframes main-menu-return-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .main-menu-viewport:is([data-menu-phase='blackout'], [data-menu-phase='room-fade']) {
   background: transparent;
 }
@@ -489,6 +498,18 @@
 
 .hra-confirm-folder {
   width: min(560px, 92vw);
+  animation: hra-confirm-in 420ms ease-out both;
+}
+
+@keyframes hra-confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .hra-confirm-panel {

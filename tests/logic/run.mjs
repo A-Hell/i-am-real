@@ -30,6 +30,8 @@ try {
       'tests/logic/inquiry.test.ts',
       'tests/logic/confrontation-verdict.test.ts',
       'tests/logic/catalogue-coverage.test.ts',
+      'tests/logic/feedback.test.ts',
+      'tests/logic/admin-analytics.test.ts',
     ],
     { stdio: 'inherit' },
   );
@@ -39,6 +41,8 @@ try {
     path.join(outDir, 'tests/logic/inquiry.test.js'),
     path.join(outDir, 'tests/logic/confrontation-verdict.test.js'),
     path.join(outDir, 'tests/logic/catalogue-coverage.test.js'),
+    path.join(outDir, 'tests/logic/feedback.test.js'),
+    path.join(outDir, 'tests/logic/admin-analytics.test.js'),
   ];
   execFileSync(process.execPath, ['--test', ...testFiles], {
     stdio: 'inherit',
