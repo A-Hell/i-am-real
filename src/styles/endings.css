@@ -148,9 +148,9 @@
 
 .ending-report-sheet {
   position: relative;
-  height: min(82cqh, 86dvh);
-  aspect-ratio: 4 / 3;
-  max-width: 88cqw;
+  height: min(92cqh, 94dvh);
+  aspect-ratio: 3 / 4;
+  max-width: 92cqw;
   display: grid;
 }
 
@@ -170,7 +170,7 @@
   z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: 2.6cqh 3.2cqw 2.4cqh;
+  padding: 1.9cqh 2.2cqw 1.9cqh;
   color: var(--hra-paper-ink);
   background:
     linear-gradient(rgba(68, 52, 30, 0.12), rgba(48, 36, 20, 0.18)),
@@ -188,7 +188,7 @@
   position: absolute;
   left: 50%;
   top: 52%;
-  width: 40%;
+  width: 56%;
   transform: translate(-50%, -50%);
   opacity: .075;
   filter: grayscale(1) contrast(1.4) brightness(0.25);
@@ -199,11 +199,11 @@
 
 .ending-report-classification {
   align-self: flex-start;
-  margin: 0 0 1.3cqh;
-  padding: .22cqh .55cqw;
+  margin: 0 0 .9cqh;
+  padding: .24cqh .6cqw;
   border: 1px solid var(--hra-crimson);
   color: var(--hra-crimson);
-  font: 700 .66cqw / 1.2 var(--hra-font-display);
+  font: 700 .76cqw / 1.2 var(--hra-font-display);
   letter-spacing: .11em;
   text-transform: uppercase;
 }
@@ -213,7 +213,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 1cqw;
-  margin-bottom: 1.4cqh;
+  margin-bottom: 1cqh;
 }
 
 .ending-report-brand {
@@ -223,8 +223,8 @@
 }
 
 .ending-report-brand img {
-  width: 3.3cqw;
-  height: 3.3cqw;
+  width: 3.4cqw;
+  height: 3.4cqw;
   flex: none;
   object-fit: contain;
   filter: grayscale(1) contrast(1.3) brightness(0.28);
@@ -235,21 +235,21 @@
 .ending-report-kicker {
   margin: 0;
   color: #1c1610;
-  font: 700 .86cqw / 1.2 var(--hra-font-display);
+  font: 700 .96cqw / 1.2 var(--hra-font-display);
   letter-spacing: .07em;
   text-transform: uppercase;
 }
 
 .ending-report-sub {
-  margin: .2cqh 0 0;
+  margin: .18cqh 0 0;
   color: #4b3c29;
-  font: 600 .66cqw / 1.2 var(--hra-font-mono);
+  font: 600 .74cqw / 1.2 var(--hra-font-mono);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
 
 .ending-report-stamp {
-  padding: .4cqh .72cqw;
+  padding: .38cqh .72cqw;
   border: 2px solid var(--hra-crimson);
   color: var(--hra-crimson);
   text-align: center;
@@ -260,25 +260,25 @@
 
 .ending-report-stamp strong {
   display: block;
-  font: 700 .94cqw / 1.05 var(--hra-font-display);
+  font: 700 1.04cqw / 1.05 var(--hra-font-display);
   letter-spacing: .1em;
   text-transform: uppercase;
 }
 
 .ending-report-stamp span {
   display: block;
-  margin-top: .18cqh;
-  font: 600 .52cqw / 1.15 var(--hra-font-mono);
+  margin-top: .16cqh;
+  font: 600 .6cqw / 1.15 var(--hra-font-mono);
   letter-spacing: .05em;
   text-transform: uppercase;
 }
 
 .ending-report-panel h1 {
-  margin: 0 0 1.8cqh;
-  padding-block: .5cqh .55cqh;
+  margin: 0 0 1.2cqh;
+  padding-block: .42cqh .48cqh;
   border-block: 3px double #5f4e37;
   color: #1f170f;
-  font: 700 1.72cqw / 1.1 var(--hra-font-display);
+  font: 700 1.95cqw / 1.1 var(--hra-font-display);
   letter-spacing: .08em;
   text-transform: uppercase;
   text-align: center;
@@ -288,32 +288,32 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .8cqw;
-  margin-bottom: 2.2cqh;
-  padding-bottom: 1.4cqh;
+  margin-bottom: 1.4cqh;
+  padding-bottom: 1cqh;
   border-bottom: 1px solid rgba(94, 74, 48, 0.45);
 }
 
 .ending-report-meta span {
   display: block;
   color: #554430;
-  font: 600 .62cqw / 1.2 var(--hra-font-mono);
-  letter-spacing: .05em;
+  font: 600 .72cqw / 1.2 var(--hra-font-mono);
+  letter-spacing: .04em;
   text-transform: uppercase;
 }
 
 .ending-report-meta strong {
   display: block;
-  margin-top: .25cqh;
+  margin-top: .22cqh;
   color: #1e160e;
-  font: 700 .86cqw / 1.2 var(--hra-font-mono);
+  font: 700 .96cqw / 1.2 var(--hra-font-mono);
   text-transform: uppercase;
 }
 
 .ending-report-accuracy {
   position: relative;
   text-align: center;
-  padding: 2.4cqh 1.2cqw;
-  margin-bottom: 2.4cqh;
+  padding: 1.25cqh 1cqw;
+  margin-bottom: 1.5cqh;
   border: 3px double #68543c;
   background: rgba(94, 74, 48, 0.06);
 }
@@ -326,39 +326,62 @@
 }
 
 .ending-report-accuracy p {
-  margin: .7cqh 0 0;
+  margin: .45cqh 0 0;
   color: #4b3c29;
-  font: 700 .86cqw / 1.2 var(--hra-font-display);
+  font: 700 .96cqw / 1.2 var(--hra-font-display);
   letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.ending-report-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.35cqh;
+  align-items: start;
+}
+
+.ending-report-section h2 {
+  margin: 0 0 .45cqh;
+  padding-bottom: .28cqh;
+  border-bottom: 2px solid #5f4e37;
+  color: #2b2116;
+  font: 700 1.02cqw / 1.15 var(--hra-font-display);
+  letter-spacing: .12em;
   text-transform: uppercase;
 }
 
 .ending-report-metrics {
   margin: 0;
   display: grid;
-  gap: .4cqh;
+  gap: .16cqh;
 }
 
 .ending-report-metrics div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: .85cqh .25cqw;
-  border-bottom: 1px solid rgba(94, 74, 48, 0.48);
+  gap: .9cqw;
+  padding: .52cqh .15cqw;
+  border-bottom: 1px solid rgba(94, 74, 48, 0.45);
   color: #362a1d;
-  font: 600 .92cqw / 1.3 var(--hra-font-mono);
+  font: 600 .98cqw / 1.25 var(--hra-font-mono);
 }
 
-.ending-report-metrics dt { text-transform: uppercase; letter-spacing: .03em; }
-.ending-report-metrics dd { margin: 0; font: 700 1.22cqw / 1 var(--hra-font-display); color: #1b140d; }
+.ending-report-metrics dt { text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.ending-report-metrics dd {
+  margin: 0;
+  font: 700 1.14cqw / 1.15 var(--hra-font-display);
+  color: #1b140d;
+  text-align: right;
+}
 
 .ending-report-footer {
   margin-top: auto;
-  padding-top: 2.2cqh;
+  padding-top: 1.2cqh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.6cqh;
+  gap: 1.15cqh;
 }
 
 .ending-report-insignia {
@@ -367,17 +390,17 @@
   align-items: center;
   justify-content: center;
   gap: .55cqw;
-  padding-top: 1.1cqh;
+  padding-top: .85cqh;
   border-top: 1px solid rgba(94, 74, 48, 0.45);
   color: #554430;
-  font: 600 .66cqw / 1.25 var(--hra-font-mono);
-  letter-spacing: .05em;
+  font: 600 .76cqw / 1.25 var(--hra-font-mono);
+  letter-spacing: .04em;
   text-transform: uppercase;
 }
 
 .ending-report-insignia img {
-  width: 1.5cqw;
-  height: 1.5cqw;
+  width: 1.65cqw;
+  height: 1.65cqw;
   object-fit: contain;
   filter: grayscale(1) contrast(1.3) brightness(0.3);
   mix-blend-mode: multiply;
@@ -390,7 +413,7 @@
   border-bottom: 1.5px solid rgba(94, 74, 48, 0.72);
   background: transparent;
   color: #241c13;
-  font: 700 1.04cqw / 1.15 var(--hra-font-display);
+  font: 700 1.22cqw / 1.15 var(--hra-font-display);
   letter-spacing: .16em;
   text-transform: uppercase;
   cursor: pointer;

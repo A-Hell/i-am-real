@@ -15,6 +15,7 @@ import { stopRoomAmbience, unlockAudio } from './scene/audio';
 import { preloadRecordedAudio } from './scene/recordedAudio';
 import { getVisualFixture } from './scene/visualFixtures';
 import { preloadMenuArtwork } from './scene/menuAssets';
+import { syncShiftTimer } from './scene/shiftTimer';
 import { gameStore } from './store';
 
 const DevPanel = import.meta.env.DEV ? lazy(() => import('./components/DevPanel')) : null;
@@ -106,6 +107,7 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
 function GameScreen({ developerControls, onReturn }: { developerControls: boolean; onReturn: () => void }) {
   const view = useSyncExternalStore(gameStore.subscribe, gameStore.getView);
   useEffect(() => { warmUpcomingSubject(view.caseIndex); }, [view.caseIndex]);
+  useEffect(() => { syncShiftTimer(view, developerControls); }, [developerControls, view]);
   const isEnding = view.phase === 'hidden_ending_dialogue' || view.phase === 'hidden_ending_finale'
     || view.phase === 'ending_credits' || view.phase === 'shift_complete';
   useEffect(() => {

@@ -5,6 +5,7 @@ import { getAudioPlaybackContext, isAudioMuted, playTypewriterKeySound, stopRoom
 import { playRecording, preloadRecordedAudio, recordingReady } from '../scene/recordedAudio';
 import { createEndingAudio } from '../scene/endingAudio';
 import { masterStyle, placeInMaster, stageStyle } from '../scene/geometry';
+import { formatShiftDuration, getShiftTimingSummary } from '../scene/shiftTimer';
 import { DialoguePanel } from './DialoguePanel';
 import { InterrogationScene } from './InterrogationScene';
 import '../styles/endings.css';
@@ -361,6 +362,7 @@ export function EndingSequence({ store, view, onReturn }: {
   }
 
   const report = view.verdict.postShiftReport;
+  const timing = screen === 'report' ? getShiftTimingSummary(sessionId) : null;
   return <main className="ending-viewport">
     <div className="ending-stage" style={stageStyle}>
       {screen === 'credits' && <Credits reduced={reduced} withIntroTitle onDone={finishCredits} />}
@@ -406,11 +408,39 @@ export function EndingSequence({ store, view, onReturn }: {
                 </strong>
                 <p>Classification Accuracy</p>
               </div>
-              <dl className="ending-report-metrics">
-                <div><dt>Total subjects processed</dt><dd>{report.totalCompletedVerdicts}</dd></div>
-                <div><dt>Correct classifications</dt><dd>{report.totalCorrectVerdicts}</dd></div>
-                <div><dt>Incorrect classifications</dt><dd>{report.totalCompletedVerdicts - report.totalCorrectVerdicts}</dd></div>
-              </dl>
+              <div className="ending-report-columns">
+                <div className="ending-report-section">
+                  <h2>Classification Summary</h2>
+                  <dl className="ending-report-metrics">
+                    <div><dt>Subjects processed</dt><dd>{report.totalCompletedVerdicts}</dd></div>
+                    <div><dt>Correct</dt><dd>{report.totalCorrectVerdicts}</dd></div>
+                    <div><dt>Incorrect</dt><dd>{report.totalCompletedVerdicts - report.totalCorrectVerdicts}</dd></div>
+                  </dl>
+                </div>
+                <div className="ending-report-section">
+                  <h2>Shift Timing</h2>
+                  <dl className="ending-report-metrics">
+                    <div><dt>Total time</dt><dd>{formatShiftDuration(timing?.totalShiftMs ?? null)}</dd></div>
+                    <div><dt>Average / subject</dt><dd>{formatShiftDuration(timing?.averageSubjectMs ?? null)}</dd></div>
+                    <div>
+                      <dt>Longest</dt>
+                      <dd>
+                        {timing?.longestSubject
+                          ? `${timing.longestSubject.subjectName} · ${formatShiftDuration(timing.longestSubject.durationMs)}`
+                          : '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Shortest</dt>
+                      <dd>
+                        {timing?.shortestSubject
+                          ? `${timing.shortestSubject.subjectName} · ${formatShiftDuration(timing.shortestSubject.durationMs)}`
+                          : '—'}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
               <footer className="ending-report-footer">
                 <div className="ending-report-insignia">
                   <img src={resolveDocumentSeal('hra')} alt="" aria-hidden="true" draggable={false} />
