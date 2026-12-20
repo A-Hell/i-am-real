@@ -223,9 +223,6 @@
   100% { opacity: 0; transform: translate(-50%, -6px); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .stage-notice { animation: none; transform: translate(-50%, 0); }
-}
 .desk-overlay-documents[open] {
   --sheet-width: min(40cqw, 64cqh);
   --arrow-reserve: calc(max(44px, 2.292cqw) + 16px);
@@ -586,14 +583,6 @@
   .comparison-grid { grid-template-columns: 1fr; }
   .screening-panel { inset-inline: 5%; }
   .screening-panel .dialogue-line { min-height: 5.7em; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .document-inquiries { animation: none; }
-  .evidence-highlight { transition: none; }
-  .document-stamp-impact-prop { animation: none; opacity: 0; }
-  .document-pile, .desk-evidence-stack { transition: none; }
-  .document-pile:hover, .desk-evidence-stack:hover { transform: none; }
 }
 
 /* Evidence selection & simulated hand-drawn ochre highlighter */

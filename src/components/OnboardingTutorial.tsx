@@ -171,10 +171,6 @@ export function OnboardingTutorial({
 
   useEffect(() => {
     if (complete) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setSkipped(true);
-      return;
-    }
     const startedAt = performance.now();
     const cadence = 52;
     let frame = 0;

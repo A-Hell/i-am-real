@@ -182,10 +182,6 @@ function LayerImageWithEyes({ src, style, eyeMask, active, fixed }: {
       setBlinking(false);
       return;
     }
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setBlinking(false);
-      return;
-    }
     let cancelled = false;
     let holdTimer: number | undefined;
     let waitTimer: number | undefined;

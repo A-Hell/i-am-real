@@ -426,7 +426,6 @@
   border-bottom-color: var(--hra-crimson);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ending-hidden[data-slam='true'] .scene-master, .ending-crt, .ending-title[data-fading='true'], .ending-report { animation: none; }
-  .ending-tension, .ending-skip, .ending-report-return { transition: none; }
+:root[data-camera-motion='off'] .ending-hidden[data-slam='true'] .scene-master {
+  animation: none;
 }

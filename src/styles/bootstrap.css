@@ -1,4 +1,6 @@
 :root {
+  color-scheme: dark;
+  forced-color-adjust: none;
   --hra-bg: #100f0d;
   --hra-surface: rgba(20, 17, 13, 0.92);
   --hra-surface-hover: rgba(42, 34, 24, 0.96);

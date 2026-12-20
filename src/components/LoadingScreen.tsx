@@ -22,7 +22,7 @@ export function LoadingScreen({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     if (!leaving) return;
-    const timer = window.setTimeout(onDone, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 550);
+    const timer = window.setTimeout(onDone, 550);
     return () => window.clearTimeout(timer);
   }, [leaving, onDone]);
 

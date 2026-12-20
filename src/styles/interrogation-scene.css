@@ -76,11 +76,6 @@
   74% { transform: translateY(0) scaleY(1); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .seated-blink-art[data-blink-fixed='false'] { opacity: 0; }
-  .scene-layer[data-layer='subject'][data-arriving='false'][data-departing='false'][data-pose='neutral'] { animation: none; }
-}
-
 .desk-prop,
 .desk-contact-shadow {
   position: absolute;
@@ -141,10 +136,6 @@
 .desk-prop[data-has-tooltip='true']:is(:hover, :focus-visible) .desk-prop-tooltip {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .desk-prop:not([data-prop^='call-']) > img { transition: none; }
-  .desk-prop:not([data-prop^='call-']):has(.scene-call:enabled:hover) > img { transform: none; }
 }
 .scene-call:disabled { cursor: default; }
 .scene-call:focus-visible { outline: none; }

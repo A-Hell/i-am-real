@@ -10,7 +10,6 @@ import {
 } from '../scene/menuMotion';
 import '../styles/main-menu.css';
 
-const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const handStyle = {
   width: HAND_SIZE * HAND_SCALE,
   height: HAND_SIZE * HAND_SCALE,
@@ -57,8 +56,7 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
   const [panel, setPanel] = useState<'settings' | null>(null);
   const [audioSettings, setAudioSettings] = useState(getAudioSettings);
   const [displaySettings, setDisplaySettings] = useState(getDisplaySettings);
-  const [systemReduced, setSystemReduced] = useState(() => matchMedia(reducedMotionQuery).matches);
-  const motion = displaySettings.cameraMovement && !systemReduced;
+  const motion = displaySettings.cameraMovement;
 
   useEffect(() => subscribeAudioSettings(setAudioSettings), []);
   useEffect(() => subscribeDisplaySettings(setDisplaySettings), []);
@@ -74,14 +72,6 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
     const observer = new ResizeObserver(fit);
     observer.observe(frame);
     return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const preference = matchMedia(reducedMotionQuery);
-    const update = () => setSystemReduced(preference.matches);
-    preference.addEventListener('change', update);
-    update();
-    return () => preference.removeEventListener('change', update);
   }, []);
 
   useEffect(() => {
@@ -407,7 +397,6 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
                         </span>
                         <span className="hra-setting-name">
                           Camera Movement
-                          {systemReduced && <small>Reduced motion active</small>}
                         </span>
                       </span>
                       <div className="hra-onoff-group" role="group" aria-label="Camera Movement">
@@ -415,7 +404,6 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
                           type="button"
                           className="hra-onoff-btn"
                           aria-pressed={motion}
-                          disabled={systemReduced}
                           onClick={() => updateDisplaySettings({ cameraMovement: true })}
                         >
                           {motion ? '[ ON ]' : 'ON'}
@@ -424,7 +412,6 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
                           type="button"
                           className="hra-onoff-btn"
                           aria-pressed={!motion}
-                          disabled={systemReduced}
                           onClick={() => updateDisplaySettings({ cameraMovement: false })}
                         >
                           {!motion ? '[ OFF ]' : 'OFF'}

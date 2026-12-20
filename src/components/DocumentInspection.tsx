@@ -12,7 +12,7 @@ import type {
   SessionId,
   Verdict,
 } from '../contracts';
-import { playRoomRecording, playStampImpactSound } from '../scene/audio';
+import { playRoomRecording } from '../scene/audio';
 import { resolveDeskObject, resolveDocumentPortrait, resolveDocumentSeal, resolveVerdictSeal } from '../scene/assets';
 import { paginate, splitText } from '../scene/pagination';
 import { DeskOverlay } from './DeskOverlay';
@@ -504,19 +504,6 @@ export function DocumentInspection({
     }
     const ackKey = `${currentSessionId}:${cue.transitionId}`;
     if (acknowledgedRef.current === ackKey) return;
-
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reducedMotion) {
-      acknowledgedRef.current = ackKey;
-      setLocalStampInk(committedVerdict);
-      playStampImpactSound();
-      ack(currentSessionId, cue.transitionId);
-      liftDone();
-      return;
-    }
 
     let cancelled = false;
     setStampAnimating(true);

@@ -205,10 +205,3 @@
   0%, 100% { opacity: 0.78; }
   50% { opacity: 1; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .tutorial-highlight {
-    animation: none;
-    opacity: 1;
-  }
-}

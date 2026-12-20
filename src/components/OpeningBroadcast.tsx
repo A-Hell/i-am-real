@@ -23,8 +23,7 @@ export function OpeningBroadcast({ onDone }: { onDone: (allowMenuAudio: boolean)
     const media = audio.current!;
     const view = stage.current!;
     const abort = new AbortController();
-    const preference = matchMedia('(prefers-reduced-motion: reduce)');
-    let reduce = preference.matches || !getDisplaySettings().cameraMovement;
+    let reduce = !getDisplaySettings().cameraMovement;
     let timeline: BroadcastTimeline | undefined;
     let renderer: ReturnType<typeof createBroadcastRenderer> | undefined;
     let frame = 0;
@@ -129,10 +128,9 @@ export function OpeningBroadcast({ onDone }: { onDone: (allowMenuAudio: boolean)
     const mediaFailed = () => {
       if (timeline && (clock === 'audio' || attemptInProgress)) silent(position(performance.now()));
     };
-    const updateReduced = () => { reduce = preference.matches || !getDisplaySettings().cameraMovement; };
+    const updateReduced = () => { reduce = !getDisplaySettings().cameraMovement; };
     const displayUnsubscribe = subscribeDisplaySettings(updateReduced);
     const mixUnsubscribe = subscribeAudioSettings(applyMix);
-    preference.addEventListener('change', updateReduced);
     media.addEventListener('ended', mediaEnded);
     media.addEventListener('error', mediaFailed);
     media.src = assetUrl(broadcastMixPath);
@@ -159,7 +157,6 @@ export function OpeningBroadcast({ onDone }: { onDone: (allowMenuAudio: boolean)
       cancelAnimationFrame(frame);
       window.clearTimeout(loadDeadline);
       window.clearTimeout(audioDeadline);
-      preference.removeEventListener('change', updateReduced);
       media.removeEventListener('ended', mediaEnded);
       media.removeEventListener('error', mediaFailed);
       releaseAudio();

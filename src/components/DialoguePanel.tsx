@@ -39,10 +39,6 @@ export function DialoguePanel({ dialogue, subjectId, subjectName, canAdvance, on
 
   useEffect(() => {
     if (complete) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setSkipped(true);
-      return;
-    }
     const startedAt = performance.now() + (page === 0 ? pauseMs : 0);
     const chatter = speaker !== 'officer' ? dialogue.chatterProfile : null;
     const cadence = chatter ? Math.max(45, chatter.cadenceMs) : 60;

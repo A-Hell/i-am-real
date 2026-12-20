@@ -11,6 +11,14 @@ const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
 const listeners = new Set<(next: DisplaySettings) => void>();
 let current: DisplaySettings = readStoredDisplaySettings();
 
+function syncDocumentMotionAttribute(next: DisplaySettings): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.cameraMotion = next.cameraMovement ? 'on' : 'off';
+  }
+}
+
+syncDocumentMotionAttribute(current);
+
 function readStoredDisplaySettings(): DisplaySettings {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(DISPLAY_SETTINGS_KEY) : null;
@@ -45,6 +53,7 @@ export function subscribeDisplaySettings(listener: (next: DisplaySettings) => vo
 
 export function updateDisplaySettings(patch: Partial<DisplaySettings>): void {
   current = { ...current, ...patch };
+  syncDocumentMotionAttribute(current);
   persist(current);
   listeners.forEach((fn) => fn(current));
 }

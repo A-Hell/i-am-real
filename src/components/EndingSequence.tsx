@@ -4,6 +4,7 @@ import { assetUrl, documentPaperPath, endingTitlePath, resolveDocumentSeal } fro
 import { getAudioPlaybackContext, isAudioMuted, playTypewriterKeySound, stopRoomAmbience } from '../scene/audio';
 import { playRecording, preloadRecordedAudio, recordingReady } from '../scene/recordedAudio';
 import { createEndingAudio } from '../scene/endingAudio';
+import { getDisplaySettings } from '../scene/displaySettings';
 import { masterStyle, placeInMaster, stageStyle } from '../scene/geometry';
 import { formatShiftDuration, getShiftTimingSummary } from '../scene/shiftTimer';
 import { DialoguePanel } from './DialoguePanel';
@@ -21,7 +22,6 @@ const phoneDialogue = [
 ] as const;
 const phoneChatter = { basePitchHz: 197, pitchVarianceHz: 38, cadenceMs: 66 };
 const subtitle = 'Your claim is under review.';
-const motionQuery = '(prefers-reduced-motion: reduce)';
 const creditGroups = [
   ['Game Director', 'Armaghan'],
   ['Creative Direction · Game Design\nNarrative · Art Direction · Production', 'Armaghan'],
@@ -129,7 +129,7 @@ function HiddenEnding({ view, audio, advance, onCut }: {
       const level = intensityRef.current;
       const base = [0, 0.24, 0.42, 0.72][level];
       audio.play('heartbeat', [0, 0.45, 0.68, 0.9][level]);
-      if (!matchMedia(motionQuery).matches) pulse = veil.current?.animate?.([
+      if (getDisplaySettings().cameraMovement) pulse = veil.current?.animate?.([
         { opacity: base }, { opacity: base + 0.12, offset: 0.13 }, { opacity: base, offset: 0.45 },
         { opacity: base + 0.07, offset: 0.58 }, { opacity: base },
       ], { duration: 410, easing: 'ease-out' });
@@ -250,7 +250,6 @@ function Credits({
 }
 
 export function StandaloneCredits({ onDone }: { onDone: () => void }) {
-  const [reduced] = useState(() => matchMedia(motionQuery).matches);
   const finishedRef = useRef(false);
   const musicSourceRef = useRef<AudioBufferSourceNode | null>(null);
 
@@ -287,7 +286,7 @@ export function StandaloneCredits({ onDone }: { onDone: () => void }) {
   return (
     <main className="ending-viewport">
       <div className="ending-stage" style={stageStyle}>
-        <Credits reduced={reduced} onDone={handleDone} skipLabel="Back to Main Menu ›" />
+        <Credits reduced={false} onDone={handleDone} skipLabel="Back to Main Menu ›" />
       </div>
     </main>
   );
@@ -298,7 +297,6 @@ export function EndingSequence({ store, view, onReturn }: {
 }) {
   const [screen, setScreen] = useState<'room' | 'credits' | 'report'>(() =>
     view.phase === 'shift_complete' ? 'report' : 'room');
-  const [reduced] = useState(() => matchMedia(motionQuery).matches);
   const [audio] = useState(createEndingAudio);
   const music = useRef<ReturnType<EndingAudio['play']>>();
   const cutting = useRef(false);
@@ -365,7 +363,7 @@ export function EndingSequence({ store, view, onReturn }: {
   const timing = screen === 'report' ? getShiftTimingSummary(sessionId) : null;
   return <main className="ending-viewport">
     <div className="ending-stage" style={stageStyle}>
-      {screen === 'credits' && <Credits reduced={reduced} withIntroTitle onDone={finishCredits} />}
+      {screen === 'credits' && <Credits reduced={false} withIntroTitle onDone={finishCredits} />}
       {screen === 'report' && report && (
         <section className="ending-card ending-report" aria-label="Aggregate performance report">
           <div

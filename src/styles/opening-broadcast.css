@@ -81,8 +81,3 @@
 }
 
 @keyframes broadcast-menu-in { to { opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .broadcast-menu-fade { animation-duration: 120ms; animation-timing-function: steps(1, end); }
-  .broadcast-skip { transition: none; }
-}

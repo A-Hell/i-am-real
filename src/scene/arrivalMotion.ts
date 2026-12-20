@@ -73,8 +73,7 @@ export function playArrival(
   let entryDelayTimer: number | undefined;
 
   async function play() {
-    if (!subject?.animate || !door?.animate || !seat?.animate ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!subject?.animate || !door?.animate || !seat?.animate) return;
 
     if (!departing) {
       await new Promise<void>(resolve => {

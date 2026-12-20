@@ -113,9 +113,3 @@
 @media (max-width: 600px), (pointer: coarse) {
   .startup-fullscreen-hint { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .startup-stage::after,
-  .startup-fill,
-  .startup-progress .startup-play,
-  .startup-progress .startup-retry { transition: none; }
-}

@@ -494,11 +494,3 @@
   .hra-setting-row { grid-template-columns: minmax(0, 1fr) 54px; gap: 8px 12px; }
   .hra-slider { grid-column: 1 / -1; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .hra-setting-row, .hra-settings-panel .hra-onoff-btn, .hra-settings-panel .hra-back-button { transition: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .main-menu-choice, .main-menu-nav { transition: none; }
-}
