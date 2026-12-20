@@ -30,6 +30,14 @@ export const ALL_CANONICAL_CASES: readonly CaseAuthoringRecord[] = [
 ];
 
 /**
- * Active 11-subject campaign in canonical order (PH05-A01).
+ * Active 9-subject playable campaign in canonical order
+ * (Victor Hale and Clara Bennett retained in ALL_CANONICAL_CASES and configs,
+ * temporarily excluded from the active screening roster).
  */
-export const CAMPAIGN_CASES: readonly CaseAuthoringRecord[] = ALL_CANONICAL_CASES;
+const INACTIVE_SUBJECT_IDS = new Set(['victor', 'clara']);
+
+export const CAMPAIGN_CASES: readonly CaseAuthoringRecord[] = ALL_CANONICAL_CASES.filter(
+  (record) => !INACTIVE_SUBJECT_IDS.has(record.subjectId),
+);
+
+export const ACTIVE_SUBJECT_IDS = CAMPAIGN_CASES.map((record) => record.subjectId);

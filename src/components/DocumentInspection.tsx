@@ -346,7 +346,7 @@ function documentParts(document: DocumentView) {
   for (const item of sourceItems) {
     const len = 30 + (item.value?.length ?? 0);
     const cur = sections[sections.length - 1];
-    if (!cur || (overflowSections.length > 0 && sections.length === 1 && cur.length === 0 && sectionItems.length === 0) || cur.length >= 3 || secChars + len > 460) {
+    if (!cur || (overflowSections.length > 0 && sections.length === 1 && cur.length === 0 && sectionItems.length === 0) || cur.length >= 4 || secChars + len > 740) {
       sections.push([item]);
       secChars = len;
     } else {
@@ -359,11 +359,11 @@ function documentParts(document: DocumentView) {
     const sheets: DocumentTableCellView[][] = [[]];
     let weight = 0;
     for (const cell of row.cells) {
-      const segments = splitText(cell.value ?? '', 240);
+      const segments = splitText(cell.value ?? '', 340);
       for (const value of segments) {
         const cellWeight = 20 + value.length;
         const current = sheets[sheets.length - 1];
-        if (current.length > 0 && (current.length >= 5 || weight + cellWeight > 390)) {
+        if (current.length > 0 && (current.length >= 6 || weight + cellWeight > 620)) {
           sheets.push([]);
           weight = 0;
         }

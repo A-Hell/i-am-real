@@ -1,4 +1,4 @@
-import { SUBJECT_IDS } from '../contracts';
+import { ACTIVE_SUBJECT_IDS } from '../data/cases';
 import { deskAndRoomPaths, documentPaperPath, endingTitlePath, loadSprite, portraitPath, subjectArtPaths } from './assets';
 import { broadcastArtPaths, broadcastMixPath, broadcastTimelinePath, broadcastTitlePath, readBroadcastTimeline } from './broadcastAssets';
 import { endingAudioPaths } from './endingAudio';
@@ -43,7 +43,7 @@ const images = (paths: readonly string[], retainImage = false): AssetJob[] =>
   paths.map(path => ({ path, kind: 'image', retainImage }));
 const sounds = (paths: readonly string[]): AssetJob[] => paths.map(path => ({ path, kind: 'audio' }));
 
-const [firstSubject, ...laterSubjects] = SUBJECT_IDS;
+const [firstSubject, ...laterSubjects] = ACTIVE_SUBJECT_IDS;
 const paths: AssetJob[] = [
   ...images([splashPortrait, splashTitle], true),
   ...(Object.keys(fonts) as FontPath[]).map((path): AssetJob => ({ path, kind: 'font' })),
@@ -113,7 +113,7 @@ const network = limit(5);
 const preparation = limit(3);
 
 export function warmUpcomingSubject(caseIndex: number) {
-  const next = SUBJECT_IDS[caseIndex + 1];
+  const next = ACTIVE_SUBJECT_IDS[caseIndex + 1];
   if (snapshot.status !== 'ready' || !next) return;
   for (const path of [...subjectArtPaths(next), portraitPath(next)]) {
     void preparation(async () => { await loadSprite(assetUrl(path)); }).catch(() => {});

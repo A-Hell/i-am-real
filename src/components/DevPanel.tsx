@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { SUBJECT_IDS, type GameStoreAdapter, type SubjectId } from '../contracts';
+import { type GameStoreAdapter, type SubjectId } from '../contracts';
+import { ACTIVE_SUBJECT_IDS } from '../data/cases';
 import {
   devJumpToHiddenEnding,
   devJumpToNormalEnding,
@@ -10,17 +11,17 @@ import {
 import { applyDevStoreTransform } from '../store/gameStore';
 
 const SUBJECT_LABELS: Readonly<Record<SubjectId, string>> = {
-  mara: '01 — Mara Ellis',
-  elias: '02 — Elias Ward',
-  walter: '03 — Walter Finch',
-  nora: '04 — Nora Vale',
-  victor: '05 — Victor Hale',
-  daniel: '06 — Daniel Park',
-  adrian: '07 — Adrian Voss',
-  clara: '08 — Clara Bennett',
-  simon: '09 — Simon Crowe',
-  rajiv: '10 — Rajiv Sharma',
-  hayes: '11 — Arthur Hayes',
+  mara: 'Mara Ellis',
+  elias: 'Elias Ward',
+  walter: 'Walter Finch',
+  nora: 'Nora Vale',
+  victor: 'Victor Hale',
+  daniel: 'Daniel Park',
+  adrian: 'Adrian Voss',
+  clara: 'Clara Bennett',
+  simon: 'Simon Crowe',
+  rajiv: 'Rajiv Sharma',
+  hayes: 'Arthur Hayes',
 };
 
 export default function DevPanel({ store }: { store: GameStoreAdapter }) {
@@ -81,9 +82,9 @@ export default function DevPanel({ store }: { store: GameStoreAdapter }) {
           onChange={(e) => setSelectedSubject(e.target.value as SubjectId)}
           style={{ background: '#262019', color: '#e9d9b5', border: '1px solid #8b714a', padding: '4px' }}
         >
-          {SUBJECT_IDS.map((id) => (
+          {ACTIVE_SUBJECT_IDS.map((id, idx) => (
             <option key={id} value={id}>
-              {SUBJECT_LABELS[id]}
+              {String(idx + 1).padStart(2, '0')} — {SUBJECT_LABELS[id]}
             </option>
           ))}
         </select>

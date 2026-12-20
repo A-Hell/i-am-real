@@ -9,7 +9,7 @@ import {
   type UnorderedPairKey,
 } from '../../src/contracts';
 import type { CaseAuthoringRecord } from '../../src/contracts/authoring';
-import { ALL_CANONICAL_CASES } from '../../src/data/cases';
+import { ACTIVE_SUBJECT_IDS, ALL_CANONICAL_CASES, CAMPAIGN_CASES } from '../../src/data/cases';
 import {
   CANONICAL_DOCUMENTS_BY_SUBJECT,
   collectDocumentEvidenceIds,
@@ -294,13 +294,14 @@ test('Elias recovered loneliness confrontation, special exchanges, fishing memor
   assert.equal(continuityOpt.canAskNow, true);
 });
 
-test('full 11-case campaign progression, case-local resets, journal persistence, and both verdicts', () => {
+test('full active 9-case campaign progression, case-local resets, journal persistence, and both verdicts', () => {
   const store = createGameStore();
   assert.equal(store.dispatch({ type: 'start_session' }).accepted, true);
-  assert.equal(store.getView().totalCases, 11);
+  assert.equal(store.getView().totalCases, CAMPAIGN_CASES.length);
+  assert.equal(CAMPAIGN_CASES.length, 9);
 
-  for (let i = 0; i < SUBJECT_IDS.length; i += 1) {
-    const expectedSubject = SUBJECT_IDS[i];
+  for (let i = 0; i < ACTIVE_SUBJECT_IDS.length; i += 1) {
+    const expectedSubject = ACTIVE_SUBJECT_IDS[i];
     const beforeCall = store.getView();
     assert.equal(beforeCall.phase, 'awaiting_call');
     assert.equal(beforeCall.caseIndex, i);
@@ -396,7 +397,7 @@ test('full 11-case campaign progression, case-local resets, journal persistence,
 
   const credits = store.getView();
   assert.equal(credits.phase, 'ending_credits');
-  assert.equal(credits.caseIndex, 11);
+  assert.equal(credits.caseIndex, CAMPAIGN_CASES.length);
   assert.equal(credits.presentation.endingRoute, 'normal_shift_complete');
   assert.equal(credits.presentation.pendingTransition?.kind, 'credits_complete');
   assert.equal(credits.presentation.audioEvents.some((e) => e.cueId === 'music.ending_credits'), true);
@@ -425,7 +426,7 @@ test('full 11-case campaign progression, case-local resets, journal persistence,
 
   const end = store.getView();
   assert.equal(end.phase, 'shift_complete');
-  assert.equal(end.verdict.verdictHistory.length, 11);
+  assert.equal(end.verdict.verdictHistory.length, CAMPAIGN_CASES.length);
   assert.equal(end.availableInteractions.canCallSubject, false);
   assert.equal(end.availableInteractions.canAskQuestions, false);
   assert.equal(end.availableInteractions.canOpenNotebook, false);
@@ -442,15 +443,15 @@ test('full 11-case campaign progression, case-local resets, journal persistence,
 
   const report = end.verdict.postShiftReport!;
   assert.ok(report);
-  assert.equal(report.totalCompletedVerdicts, 11);
-  assert.equal(report.rows.length, 11);
-  const expectedCorrect = ALL_CANONICAL_CASES.filter((c, idx) => {
+  assert.equal(report.totalCompletedVerdicts, CAMPAIGN_CASES.length);
+  assert.equal(report.rows.length, CAMPAIGN_CASES.length);
+  const expectedCorrect = CAMPAIGN_CASES.filter((c, idx) => {
     const playerVerdict = idx % 2 === 0 ? 'approved' : 'terminated';
     const expected = c.groundTruth === 'human' ? 'approved' : 'terminated';
     return playerVerdict === expected;
   }).length;
   assert.equal(report.totalCorrectVerdicts, expectedCorrect);
-  assert.equal(report.accuracy, expectedCorrect / 11);
+  assert.equal(report.accuracy, expectedCorrect / CAMPAIGN_CASES.length);
 
   // Verify both verdict reactions are authored & reachable for every subject
   for (const record of ALL_CANONICAL_CASES) {
@@ -485,8 +486,8 @@ test('Hayes Project Continuity trigger locks investigation at zero balance and e
   const store = createGameStore();
   assert.equal(store.dispatch({ type: 'start_session' }).accepted, true);
 
-  // Advance through first 10 subjects
-  for (let i = 0; i < 10; i += 1) {
+  // Advance through all active subjects before Hayes
+  for (let i = 0; i < CAMPAIGN_CASES.length - 1; i += 1) {
     assert.equal(store.dispatch({ type: 'call_subject' }).accepted, true);
     const arr = store.getView();
     assert.equal(
@@ -500,7 +501,7 @@ test('Hayes Project Continuity trigger locks investigation at zero balance and e
     );
     assert.equal(store.dispatch({ type: 'begin_introduction' }).accepted, true);
     advanceDialogueToInvestigation(store);
-    const groundTruthVerdict = ALL_CANONICAL_CASES[i].groundTruth === 'human' ? 'approved' : 'terminated';
+    const groundTruthVerdict = CAMPAIGN_CASES[i].groundTruth === 'human' ? 'approved' : 'terminated';
     assert.equal(
       store.dispatch({
         type: 'apply_verdict',
@@ -610,7 +611,7 @@ test('Hayes Project Continuity trigger locks investigation at zero balance and e
   assert.equal(finale.presentation.characterState, 'standing');
   assert.equal(finale.presentation.pendingTransition?.kind, 'hidden_finale_complete');
   assert.equal(finale.presentation.audioEvents.some((e) => e.cueId === 'sfx.chair_scrape'), false);
-  assert.equal(finale.verdict.verdictHistory.length, 10); // Hayes never gets a verdict entry
+  assert.equal(finale.verdict.verdictHistory.length, CAMPAIGN_CASES.length - 1); // Hayes never gets a verdict entry
   assert.equal(finale.verdict.postShiftReport, null);
 
   // Stale transition & session checks on hidden finale
@@ -666,10 +667,10 @@ test('Hayes Project Continuity trigger locks investigation at zero balance and e
   assert.equal(terminal.availableInteractions.canApplyVerdict, false);
   const report = terminal.verdict.postShiftReport!;
   assert.ok(report);
-  assert.equal(report.rows.length, 10);
+  assert.equal(report.rows.length, CAMPAIGN_CASES.length - 1);
   assert.equal(report.rows.some((r) => r.subjectId === 'hayes'), false);
-  assert.equal(report.totalCompletedVerdicts, 10);
-  assert.equal(report.totalCorrectVerdicts, 10);
+  assert.equal(report.totalCompletedVerdicts, CAMPAIGN_CASES.length - 1);
+  assert.equal(report.totalCorrectVerdicts, CAMPAIGN_CASES.length - 1);
   assert.equal(report.accuracy, 1);
 
   // Restart safety from shift_complete

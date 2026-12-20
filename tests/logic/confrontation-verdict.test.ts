@@ -544,7 +544,7 @@ test('complete deterministic screening loop across Case 01 (Mara) and Case 02 (E
   const afterElias = store.getView();
   assert.equal(afterElias.phase, 'awaiting_call');
   assert.equal(afterElias.caseIndex, 2);
-  assert.equal(afterElias.totalCases, 11);
+  assert.equal(afterElias.totalCases, 9);
   assert.deepEqual(afterElias.verdict.verdictHistory, [
     { subjectId: 'mara', verdict: 'approved' },
     { subjectId: 'elias', verdict: 'terminated' },

@@ -102,7 +102,7 @@
         "residence": "No fixed address",
         "occupation": "Unemployed; previously maintenance worker",
         "citizenId": "019-3842",
-        "employer": ""
+        "employer": "None (Unemployed)"
       }
     },
     {
@@ -139,7 +139,7 @@
         "residence": "12 Willow Lane",
         "occupation": "Student",
         "citizenId": "082-6193",
-        "employer": ""
+        "employer": "Westfield Academy"
       }
     },
     {
@@ -202,8 +202,8 @@
         "age": "36",
         "residence": "14 Cedar Street",
         "occupation": "Electrician",
-        "citizenId": "",
-        "employer": ""
+        "citizenId": "051-4729",
+        "employer": "Independent / Self-employed"
       }
     },
     {
@@ -236,8 +236,8 @@
         "age": "62",
         "residence": "8 Westbury Avenue",
         "occupation": "Government administrative officer",
-        "citizenId": "",
-        "employer": ""
+        "citizenId": "024-1985",
+        "employer": "HRA Administration"
       }
     },
     {
@@ -277,7 +277,7 @@
         "age": "32",
         "residence": "7 Linden Court",
         "occupation": "Hotel receptionist",
-        "citizenId": "",
+        "citizenId": "071-5430",
         "employer": "Belmont Hotel"
       }
     },
@@ -324,8 +324,8 @@
         "age": "39",
         "residence": "No registered address",
         "occupation": "Independent journalist",
-        "citizenId": "",
-        "employer": ""
+        "citizenId": "038-9014",
+        "employer": "Independent"
       }
     },
     {
@@ -350,7 +350,7 @@
         "age": "41",
         "residence": "23 Maple Road",
         "occupation": "Grocery store manager",
-        "citizenId": "",
+        "citizenId": "044-6317",
         "employer": "Mill Street Grocery"
       }
     },
@@ -384,7 +384,7 @@
         "age": "58",
         "residence": "18 Wellington Avenue",
         "occupation": "Commissioner",
-        "citizenId": "",
+        "citizenId": "001-0118",
         "employer": "Human Recognition Authority"
       }
     },

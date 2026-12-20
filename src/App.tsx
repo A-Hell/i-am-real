@@ -15,8 +15,9 @@ import { stopRoomAmbience, unlockAudio } from './scene/audio';
 import { preloadRecordedAudio } from './scene/recordedAudio';
 import { getVisualFixture } from './scene/visualFixtures';
 import { preloadMenuArtwork } from './scene/menuAssets';
+import { clearSavedShift, continueSavedShift, hasSavedShift, persistShiftProgress } from './scene/shiftSave';
 import { syncShiftTimer } from './scene/shiftTimer';
-import { gameStore } from './store';
+import { gameStore, resetStoreForNewShift } from './store/gameStore';
 
 const DevPanel = import.meta.env.DEV ? lazy(() => import('./components/DevPanel')) : null;
 
@@ -40,8 +41,12 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
   );
   const [introHandoff, setIntroHandoff] = useState<{ allowAudio: boolean } | null>(null);
   const [userUnlockedAudio, setUserUnlockedAudio] = useState(false);
+  const [savedShiftAvailable, setSavedShiftAvailable] = useState(() => hasSavedShift());
   const game = useRef<HTMLDivElement | null>(null);
   useEffect(() => { if (skipBroadcast) void preloadMenuArtwork(); }, [skipBroadcast]);
+  useEffect(() => {
+    if (entry === 'menu') setSavedShiftAvailable(hasSavedShift());
+  }, [entry]);
   const finishLoading = useCallback(() => {
     setUserUnlockedAudio(true);
     setEntry('broadcast');
@@ -53,6 +58,20 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
       ...resolveEnvironment('chair'), ...resolveEnvironment('desk')];
     void Promise.allSettled(layers.map(decodeSprite));
   }, []);
+  const handleBeginNewShift = useCallback(() => {
+    clearSavedShift();
+    setSavedShiftAvailable(false);
+    resetStoreForNewShift(gameStore);
+    warmRoom();
+  }, [warmRoom]);
+  const handleContinueShift = useCallback(() => {
+    if (!continueSavedShift(gameStore)) {
+      handleBeginNewShift();
+      return;
+    }
+    warmRoom();
+    warmUpcomingSubject(gameStore.getView().caseIndex);
+  }, [handleBeginNewShift, warmRoom]);
   const revealRoom = useCallback(() => setEntry('blackout'), []);
   const finishBroadcast = useCallback((allowAudio: boolean) => {
     setIntroHandoff({ allowAudio });
@@ -87,7 +106,9 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
       )}
       {(entry === 'menu' || entry === 'blackout') && (
         <MainMenu
-          onBegin={warmRoom}
+          hasSavedShift={savedShiftAvailable}
+          onContinue={handleContinueShift}
+          onBegin={handleBeginNewShift}
           onCut={revealRoom}
           onComplete={finishOpening}
           startAudioOnMount={Boolean(introHandoff?.allowAudio || userUnlockedAudio)}
@@ -107,7 +128,19 @@ function GameEntry({ startInRoom = false, skipBroadcast = false }: { startInRoom
 function GameScreen({ developerControls, onReturn }: { developerControls: boolean; onReturn: () => void }) {
   const view = useSyncExternalStore(gameStore.subscribe, gameStore.getView);
   useEffect(() => { warmUpcomingSubject(view.caseIndex); }, [view.caseIndex]);
-  useEffect(() => { syncShiftTimer(view, developerControls); }, [developerControls, view]);
+  useEffect(() => {
+    syncShiftTimer(view, developerControls);
+    persistShiftProgress(gameStore);
+  }, [developerControls, view]);
+  useEffect(() => {
+    const flushSave = () => persistShiftProgress(gameStore);
+    window.addEventListener('pagehide', flushSave);
+    window.addEventListener('beforeunload', flushSave);
+    return () => {
+      window.removeEventListener('pagehide', flushSave);
+      window.removeEventListener('beforeunload', flushSave);
+    };
+  }, []);
   const isEnding = view.phase === 'hidden_ending_dialogue' || view.phase === 'hidden_ending_finale'
     || view.phase === 'ending_credits' || view.phase === 'shift_complete';
   useEffect(() => {

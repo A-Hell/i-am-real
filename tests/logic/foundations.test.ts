@@ -73,9 +73,9 @@ test('document normalization preserves present, empty, omitted, issuer, and prio
 
   const walterHra = CANONICAL_DOCUMENTS_BY_SUBJECT.walter[0];
   const employerField = walterHra.fields.find((f) => f.fieldId === 'employer');
-  assert.equal(employerField?.status, 'empty');
-  assert.equal(employerField?.value, '');
-  assert.equal(employerField?.evidenceId, null);
+  assert.equal(employerField?.status, 'present');
+  assert.equal(employerField?.value, 'None (Unemployed)');
+  assert.ok(employerField?.evidenceId);
 
   const danielPrev = CANONICAL_DOCUMENTS_BY_SUBJECT.daniel.find(
     (d) => d.recordId === 'daniel-previousScreening',

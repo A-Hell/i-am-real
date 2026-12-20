@@ -14,6 +14,11 @@ import {
   type EngineCatalog,
   type EngineState,
 } from '../engine';
+import {
+  extractSavedShift,
+  hydrateSavedShiftState,
+  type SavedShiftPayload,
+} from '../engine/persistence';
 
 const DEFAULT_CATALOG: EngineCatalog = {
   cases: CAMPAIGN_CASES,
@@ -22,6 +27,7 @@ const DEFAULT_CATALOG: EngineCatalog = {
 
 type DevMutator = (transform: (engine: EngineState, catalog: EngineCatalog) => EngineState) => void;
 const devMutators = new WeakMap<GameStoreAdapter, DevMutator>();
+const saveInspectors = new WeakMap<GameStoreAdapter, () => SavedShiftPayload | null>();
 
 export function applyDevStoreTransform(
   store: GameStoreAdapter,
@@ -33,6 +39,33 @@ export function applyDevStoreTransform(
   }
   mutator(transform);
   return true;
+}
+
+export function extractStoreSavedShift(store: GameStoreAdapter): SavedShiftPayload | null {
+  return saveInspectors.get(store)?.() ?? null;
+}
+
+export function restoreStoreFromSavedShift(
+  store: GameStoreAdapter,
+  payload: SavedShiftPayload,
+): boolean {
+  let restored = false;
+  applyDevStoreTransform(store, (engine, catalog) => {
+    const next = hydrateSavedShiftState(engine, payload, catalog);
+    if (!next) return engine;
+    restored = true;
+    return next;
+  });
+  return restored;
+}
+
+export function resetStoreForNewShift(store: GameStoreAdapter): void {
+  const view = store.getView();
+  if (view.phase === 'session_init') {
+    store.dispatch({ type: 'start_session' });
+    return;
+  }
+  store.dispatch({ type: 'restart_session' });
 }
 
 interface InternalStoreState {
@@ -90,6 +123,8 @@ export function createGameStore(catalog: EngineCatalog = DEFAULT_CATALOG): GameS
       view: nextView,
     });
   });
+
+  saveInspectors.set(adapter, () => extractSavedShift(zustandStore.getState().engine, catalog));
 
   return adapter;
 }

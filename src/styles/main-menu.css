@@ -487,6 +487,46 @@
   filter: brightness(1.08);
 }
 
+.hra-confirm-folder {
+  width: min(560px, 92vw);
+}
+
+.hra-confirm-panel {
+  padding: 26px 34px 26px;
+}
+
+.hra-confirm-copy {
+  margin: 0 0 24px;
+  color: #2b2217;
+  font: 600 17px/1.55 var(--hra-font-mono);
+}
+
+.hra-confirm-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.hra-settings-panel .hra-confirm-primary {
+  margin: 0;
+  padding: 10px 24px;
+  border: 1.5px solid #5c1c16;
+  background: linear-gradient(180deg, #913228 0%, #74241c 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 224, 214, 0.22);
+  color: #f4e6cc;
+  font: 700 18px/1 var(--hra-font-display);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.hra-settings-panel .hra-confirm-primary:hover {
+  filter: brightness(1.09);
+  transform: translateY(-1px);
+}
+
 @media (max-width: 640px) {
   .hra-settings-panel { padding: 20px 18px 18px; }
   .hra-settings-header { flex-direction: column; gap: 10px; }

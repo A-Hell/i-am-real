@@ -14,6 +14,11 @@ export interface ShiftTimingSummary {
   readonly completedCount: number;
 }
 
+export interface ShiftTimingSnapshot {
+  readonly elapsedShiftMs: number;
+  readonly completedSubjects: readonly SubjectTimeEntry[];
+}
+
 interface ActiveSubjectTimer {
   subjectId: SubjectId;
   subjectName: string;
@@ -22,6 +27,7 @@ interface ActiveSubjectTimer {
 
 interface SessionTimerState {
   sessionId: SessionId;
+  carriedShiftMs: number;
   shiftStartedAtMs: number | null;
   shiftEndedAtMs: number | null;
   activeSubject: ActiveSubjectTimer | null;
@@ -56,6 +62,7 @@ function ensureSession(sessionId: SessionId): SessionTimerState {
   if (!state || state.sessionId !== sessionId) {
     state = {
       sessionId,
+      carriedShiftMs: 0,
       shiftStartedAtMs: null,
       shiftEndedAtMs: null,
       activeSubject: null,
@@ -137,9 +144,13 @@ export function getShiftTimingSummary(sessionId: SessionId): ShiftTimingSummary 
   }
 
   const entries = Array.from(state.completedSubjects.values());
-  const totalShiftMs =
+  const activeElapsed =
     state.shiftStartedAtMs !== null
       ? Math.max(0, (state.shiftEndedAtMs ?? Date.now()) - state.shiftStartedAtMs)
+      : 0;
+  const totalShiftMs =
+    state.shiftStartedAtMs !== null || state.carriedShiftMs > 0
+      ? state.carriedShiftMs + activeElapsed
       : null;
 
   if (entries.length === 0) {
@@ -183,4 +194,53 @@ export function formatShiftDuration(ms: number | null): string {
     return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
   }
   return `${seconds}s`;
+}
+
+export function exportShiftTimingSnapshot(sessionId: SessionId, now = Date.now()): ShiftTimingSnapshot {
+  if (!state || state.sessionId !== sessionId) {
+    return { elapsedShiftMs: 0, completedSubjects: [] };
+  }
+  const activeElapsed =
+    state.shiftStartedAtMs !== null
+      ? Math.max(0, (state.shiftEndedAtMs ?? now) - state.shiftStartedAtMs)
+      : 0;
+  return {
+    elapsedShiftMs: state.carriedShiftMs + activeElapsed,
+    completedSubjects: Array.from(state.completedSubjects.values()),
+  };
+}
+
+export function restoreShiftTimingSnapshot(
+  sessionId: SessionId,
+  snapshot: ShiftTimingSnapshot | null | undefined,
+): void {
+  const completedSubjects = new Map<SubjectId, SubjectTimeEntry>();
+  if (snapshot && Array.isArray(snapshot.completedSubjects)) {
+    for (const entry of snapshot.completedSubjects) {
+      if (
+        entry &&
+        typeof entry.subjectId === 'string' &&
+        typeof entry.subjectName === 'string' &&
+        typeof entry.durationMs === 'number' &&
+        Number.isFinite(entry.durationMs)
+      ) {
+        completedSubjects.set(entry.subjectId, {
+          subjectId: entry.subjectId,
+          subjectName: entry.subjectName,
+          durationMs: Math.max(0, entry.durationMs),
+        });
+      }
+    }
+  }
+  state = {
+    sessionId,
+    carriedShiftMs:
+      snapshot && typeof snapshot.elapsedShiftMs === 'number' && Number.isFinite(snapshot.elapsedShiftMs)
+        ? Math.max(0, snapshot.elapsedShiftMs)
+        : 0,
+    shiftStartedAtMs: null,
+    shiftEndedAtMs: null,
+    activeSubject: null,
+    completedSubjects,
+  };
 }

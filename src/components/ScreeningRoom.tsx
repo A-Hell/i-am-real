@@ -78,6 +78,7 @@ function ScreeningSession({ store, view, audioReady }: { store: GameStoreAdapter
   const [heldStamp, setHeldStamp] = useState<Verdict | null>(null);
   const [stampPickup, setStampPickup] = useState<StampPickupOrigin | null>(null);
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  const [remainingBanner, setRemainingBanner] = useState<{ remaining: number; completed: number; total: number } | null>(null);
   const [tutorialDismissed, setTutorialDismissed] = useState(() => view.caseIndex !== 0);
   const [tourIndex, setTourIndex] = useState(0);
   const noticeTimerRef = useRef<number | null>(null);
@@ -117,6 +118,20 @@ function ScreeningSession({ store, view, audioReady }: { store: GameStoreAdapter
       showNotice('Review the Officer Handbook before beginning your shift.');
     }
   }, [phase, sessionId, showNotice, tutorialDismissed, view.caseIndex]);
+
+  useEffect(() => {
+    if (phase !== 'awaiting_call' || view.caseIndex < 1 || view.caseIndex >= view.totalCases) {
+      setRemainingBanner(null);
+      return;
+    }
+    setRemainingBanner({
+      remaining: view.totalCases - view.caseIndex,
+      completed: view.caseIndex,
+      total: view.totalCases,
+    });
+    const timer = window.setTimeout(() => setRemainingBanner(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [phase, view.caseIndex, view.totalCases]);
 
   const arrivalId = pendingTransition?.kind === 'subject_entrance_complete' ? pendingTransition.transitionId : undefined;
   const departureId = pendingTransition?.kind === 'subject_departure_complete' ? pendingTransition.transitionId : undefined;
@@ -366,6 +381,16 @@ function ScreeningSession({ store, view, audioReady }: { store: GameStoreAdapter
         onCancelHeldStamp={cancelHeldStamp}
         overlays={
           <>
+            {remainingBanner && phase === 'awaiting_call' && overlay === null && (
+              <div className="remaining-subjects-banner" role="status" aria-live="polite">
+                <strong>
+                  {remainingBanner.remaining} {remainingBanner.remaining === 1 ? 'subject' : 'subjects'} remaining
+                </strong>
+                <span>
+                  {remainingBanner.completed} / {remainingBanner.total} completed
+                </span>
+              </div>
+            )}
             {notice && overlay !== 'documents' && (
               <div key={notice.id} className="stage-notice" role="status" aria-live="polite">
                 {notice.text}

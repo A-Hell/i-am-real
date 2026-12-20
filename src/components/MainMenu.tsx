@@ -28,7 +28,17 @@ interface OpeningRun {
   played: Set<string>;
 }
 
-export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMount = false }: {
+export function MainMenu({
+  hasSavedShift = false,
+  onContinue,
+  onBegin,
+  onCut,
+  onComplete,
+  onCredits,
+  startAudioOnMount = false,
+}: {
+  hasSavedShift?: boolean;
+  onContinue?: () => void;
   onBegin: () => void;
   onCut: () => void;
   onComplete: () => void;
@@ -53,7 +63,7 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
 
   const [hallwayReady, setHallwayReady] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [panel, setPanel] = useState<'settings' | null>(null);
+  const [panel, setPanel] = useState<'settings' | 'confirm-new-shift' | null>(null);
   const [audioSettings, setAudioSettings] = useState(getAudioSettings);
   const [displaySettings, setDisplaySettings] = useState(getDisplaySettings);
   const motion = displaySettings.cameraMovement;
@@ -205,22 +215,41 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
     };
   }
 
-  function begin() {
+  function startOpening(action: () => void) {
     if (run.current || dialog.current?.open) return;
     audio.current?.begin(!motion);
     run.current = { start: performance.now(), camera: camera.current, motion, roomVisible: false, played: new Set() };
     viewport.current!.dataset.menuPhase = 'opening';
     setOpening(true);
-    onBegin();
+    action();
   }
 
-  function openSettings() {
+  function handleContinueClick() {
+    startOpening(() => { (onContinue ?? onBegin)(); });
+  }
+
+  function handleBeginClick() {
+    if (run.current || dialog.current?.open) return;
+    if (hasSavedShift) {
+      openDialog('confirm-new-shift');
+      return;
+    }
+    startOpening(onBegin);
+  }
+
+  function confirmBeginNewShift() {
+    dialog.current?.close();
+    setPanel(null);
+    startOpening(onBegin);
+  }
+
+  function openDialog(next: 'settings' | 'confirm-new-shift') {
     if (run.current) return;
-    if (panel === 'settings') {
+    if (panel === next) {
       dialog.current?.showModal();
       back.current?.focus();
     } else {
-      setPanel('settings');
+      setPanel(next);
     }
   }
 
@@ -234,10 +263,17 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
           <div className="menu-light-falloff" aria-hidden="true" />
           <div ref={lamp} className="menu-lamp" aria-hidden="true" />
           <nav className="main-menu-nav" aria-label="Main menu" aria-hidden={opening || undefined}
-            data-loading={!hallwayReady}>
+            data-loading={!hallwayReady} data-has-save={hasSavedShift}>
             <img className="main-menu-logo" src={menuArtwork('logo')} alt="I AM REAL!" draggable={false} />
-            <button type="button" className="main-menu-choice main-menu-primary" disabled={!hallwayReady || opening} onClick={begin}>Begin Shift</button>
-            <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={openSettings}>Settings</button>
+            {hasSavedShift ? (
+              <>
+                <button type="button" className="main-menu-choice main-menu-primary" disabled={!hallwayReady || opening} onClick={handleContinueClick}>Continue Shift</button>
+                <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={handleBeginClick}>Begin Shift</button>
+              </>
+            ) : (
+              <button type="button" className="main-menu-choice main-menu-primary" disabled={!hallwayReady || opening} onClick={handleBeginClick}>Begin Shift</button>
+            )}
+            <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={() => openDialog('settings')}>Settings</button>
             <button type="button" className="main-menu-choice" disabled={!hallwayReady || opening} onClick={() => {
               if (!onCredits || run.current) return;
               audio.current?.dispose();
@@ -248,7 +284,52 @@ export function MainMenu({ onBegin, onCut, onComplete, onCredits, startAudioOnMo
           <img ref={grip} className="opening-hand" style={handStyle} src={menuArtwork('grip')} alt="" draggable={false} />
         </div>
         <div className="main-menu-vignette" aria-hidden="true" />
-        <dialog ref={dialog} className="main-menu-dialog" aria-labelledby="main-menu-dialog-title">
+        <dialog
+          ref={dialog}
+          className="main-menu-dialog"
+          aria-labelledby="main-menu-dialog-title"
+          onClose={() => setPanel(null)}
+        >
+          {panel === 'confirm-new-shift' && (
+            <div
+              className="hra-settings-folder hra-confirm-folder"
+              style={{ '--hra-paper': `url('${assetUrl(documentPaperPath)}')` } as React.CSSProperties}
+            >
+              <div className="hra-settings-clip" aria-hidden="true" />
+              <div className="hra-settings-panel hra-confirm-panel">
+                <header className="hra-settings-header">
+                  <div className="hra-settings-brand">
+                    <img src={resolveDocumentSeal('hra')} alt="" draggable={false} />
+                    <div>
+                      <p className="hra-settings-kicker">Human Recognition Authority</p>
+                      <p className="hra-settings-sub">Shift Registry</p>
+                    </div>
+                  </div>
+                </header>
+                <h2 id="main-menu-dialog-title" className="hra-settings-title">Begin New Shift?</h2>
+                <p className="hra-confirm-copy">
+                  You have a shift in progress. Starting a new shift will overwrite your saved progress.
+                </p>
+                <footer className="hra-confirm-footer">
+                  <button
+                    type="button"
+                    className="hra-back-button"
+                    ref={back}
+                    onClick={() => dialog.current?.close()}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="hra-confirm-primary"
+                    onClick={confirmBeginNewShift}
+                  >
+                    Begin Shift
+                  </button>
+                </footer>
+              </div>
+            </div>
+          )}
           {panel === 'settings' && (
               <div
                 className="hra-settings-folder"

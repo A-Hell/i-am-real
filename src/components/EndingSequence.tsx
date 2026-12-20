@@ -444,19 +444,25 @@ export function EndingSequence({ store, view, onReturn }: {
                   <img src={resolveDocumentSeal('hra')} alt="" aria-hidden="true" draggable={false} />
                   <span>Certified by Central Screening Registry · Form HRA-EV04</span>
                 </div>
-                <button
-                  type="button"
-                  className="ending-report-return"
-                  autoFocus
-                  onClick={() => {
-                    if (returned.current) return;
-                    returned.current = true;
-                    audio.stop();
-                    onReturn();
-                  }}
-                >
-                  Return to Main Menu
-                </button>
+                <div className="ending-report-bottom-row">
+                  <button
+                    type="button"
+                    className="ending-report-return"
+                    autoFocus
+                    onClick={() => {
+                      if (returned.current) return;
+                      returned.current = true;
+                      audio.stop();
+                      onReturn();
+                    }}
+                  >
+                    Return to Main Menu
+                  </button>
+                  <p className="ending-report-share-note">
+                    <span>Enjoyed the game?</span>
+                    <span>Share it with a friend :)</span>
+                  </p>
+                </div>
               </footer>
             </div>
           </div>
